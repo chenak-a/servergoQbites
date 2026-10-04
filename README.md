@@ -1,4 +1,4 @@
-#  servergoQbites
+# Nexora API
 [![Go](https://img.shields.io/badge/-golang-00ADD8?logo=go&logoColor=ffffff)](https://golang.org/)
 [![GraphQL](https://img.shields.io/badge/-graphql-E10098?logo=GraphQL&logoColor=FFFFFF.)](https://graphql.org/)
 [![BitCoin](https://badgen.net/badge/icon/bitcoin?icon=bitcoin&label)](https://bitcoin.org)
@@ -6,7 +6,7 @@
 
 	
 
-<img src = "https://github.githubassets.com/images/mona-loading-dark.gif" height=20/> servergoQbites is graphql server for ai indicator project
+Nexora API serves market data and signal information over GraphQL.
 
 ## :hammer_and_wrench: Installation 
 run your mongodb database on port 27017
