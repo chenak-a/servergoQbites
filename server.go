@@ -1,9 +1,11 @@
 package main
 
 import (
+	"fmt"
 	"log"
 	"net/http"
 	"os"
+	"time"
 
 	"github.com/99designs/gqlgen/graphql/handler"
 	"github.com/99designs/gqlgen/graphql/playground"
@@ -23,10 +25,16 @@ func CorsMiddleware(next http.Handler) http.Handler {
 	})
 }
 func main() {
-
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = defaultPort
+	}
+
+	if len(os.Args) > 1 && os.Args[1] == "healthcheck" {
+		if err := checkHealth("http://127.0.0.1:" + port + "/"); err != nil {
+			log.Fatal(err)
+		}
+		return
 	}
 
 	srv := handler.NewDefaultServer(generated.NewExecutableSchema(generated.Config{Resolvers: &graph.Resolver{}}))
@@ -37,5 +45,18 @@ func main() {
 	log.Printf("connect to http://localhost:%s/ for GraphQL playground", port)
 	log.Fatal(http.ListenAndServe(":"+port, nil))
 	appengine.Main() // Start the server
+}
 
+func checkHealth(url string) error {
+	client := http.Client{Timeout: 2 * time.Second}
+	resp, err := client.Get(url)
+	if err != nil {
+		return fmt.Errorf("API health check request failed: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("API health check returned HTTP %d", resp.StatusCode)
+	}
+	return nil
 }
