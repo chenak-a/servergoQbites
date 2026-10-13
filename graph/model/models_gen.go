@@ -30,25 +30,27 @@ type Bigmome struct {
 }
 
 type Bot struct {
-	Stance     string    `json:"stance"`
-	BotMult    float64   `json:"botMult"`
-	BhMult     float64   `json:"bhMult"`
-	EmaGapPct  float64   `json:"emaGapPct"`
-	StartIdx   int       `json:"startIdx"`
-	T          []float64 `json:"t"`
-	Close      []float64 `json:"close"`
-	Ema        []float64 `json:"ema"`
-	DeepBreak  []float64 `json:"deepBreak"`
-	InMarket   []float64 `json:"inMarket"`
-	Equity     []float64 `json:"equity"`
-	Hold       []float64 `json:"hold"`
-	Entries    []int     `json:"entries"`
-	Trims      []int     `json:"trims"`
-	Exits      []int     `json:"exits"`
-	SwingBuys  []int     `json:"swingBuys"`
-	SwingSells []int     `json:"swingSells"`
-	CyclePhase string    `json:"cyclePhase"`
-	CycleDay   int       `json:"cycleDay"`
+	Stance     string           `json:"stance"`
+	BotMult    float64          `json:"botMult"`
+	BhMult     float64          `json:"bhMult"`
+	EmaGapPct  float64          `json:"emaGapPct"`
+	StartIdx   int              `json:"startIdx"`
+	T          []float64        `json:"t"`
+	Close      []float64        `json:"close"`
+	Ema        []float64        `json:"ema"`
+	DeepBreak  []float64        `json:"deepBreak"`
+	InMarket   []float64        `json:"inMarket"`
+	Equity     []float64        `json:"equity"`
+	Hold       []float64        `json:"hold"`
+	Entries    []int            `json:"entries"`
+	Trims      []int            `json:"trims"`
+	Exits      []int            `json:"exits"`
+	SwingBuys  []int            `json:"swingBuys"`
+	SwingSells []int            `json:"swingSells"`
+	CyclePhase string           `json:"cyclePhase"`
+	CycleDay   int              `json:"cycleDay"`
+	PaperT     []float64        `json:"paperT"`
+	Strategies []*PaperStrategy `json:"strategies"`
 }
 
 type CandlePage struct {
@@ -107,6 +109,14 @@ type Other struct {
 	Action      float64 `json:"ACTION"`
 	ACTIONconf  float64 `json:"ACTIONconf"`
 	ACTIONref   float64 `json:"ACTIONref"`
+}
+
+type PaperStrategy struct {
+	Name     string    `json:"name"`
+	Mult     float64   `json:"mult"`
+	Reason   string    `json:"reason"`
+	Equity   []float64 `json:"equity"`
+	Position []float64 `json:"position"`
 }
 
 type Query struct {

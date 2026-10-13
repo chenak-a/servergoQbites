@@ -76,8 +76,10 @@ type ComplexityRoot struct {
 		Exits      func(childComplexity int) int
 		Hold       func(childComplexity int) int
 		InMarket   func(childComplexity int) int
+		PaperT     func(childComplexity int) int
 		Stance     func(childComplexity int) int
 		StartIdx   func(childComplexity int) int
+		Strategies func(childComplexity int) int
 		SwingBuys  func(childComplexity int) int
 		SwingSells func(childComplexity int) int
 		T          func(childComplexity int) int
@@ -140,6 +142,14 @@ type ComplexityRoot struct {
 		BUYSELLconf func(childComplexity int) int
 		BUYSELLevel func(childComplexity int) int
 		Buysell     func(childComplexity int) int
+	}
+
+	PaperStrategy struct {
+		Equity   func(childComplexity int) int
+		Mult     func(childComplexity int) int
+		Name     func(childComplexity int) int
+		Position func(childComplexity int) int
+		Reason   func(childComplexity int) int
 	}
 
 	Query struct {
@@ -415,6 +425,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Bot.InMarket(childComplexity), true
+	case "Bot.paperT":
+		if e.ComplexityRoot.Bot.PaperT == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Bot.PaperT(childComplexity), true
 	case "Bot.stance":
 		if e.ComplexityRoot.Bot.Stance == nil {
 			break
@@ -427,6 +443,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Bot.StartIdx(childComplexity), true
+	case "Bot.strategies":
+		if e.ComplexityRoot.Bot.Strategies == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Bot.Strategies(childComplexity), true
 	case "Bot.swingBuys":
 		if e.ComplexityRoot.Bot.SwingBuys == nil {
 			break
@@ -663,6 +685,37 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Other.Buysell(childComplexity), true
+
+	case "PaperStrategy.equity":
+		if e.ComplexityRoot.PaperStrategy.Equity == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PaperStrategy.Equity(childComplexity), true
+	case "PaperStrategy.mult":
+		if e.ComplexityRoot.PaperStrategy.Mult == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PaperStrategy.Mult(childComplexity), true
+	case "PaperStrategy.name":
+		if e.ComplexityRoot.PaperStrategy.Name == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PaperStrategy.Name(childComplexity), true
+	case "PaperStrategy.position":
+		if e.ComplexityRoot.PaperStrategy.Position == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PaperStrategy.Position(childComplexity), true
+	case "PaperStrategy.reason":
+		if e.ComplexityRoot.PaperStrategy.Reason == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PaperStrategy.Reason(childComplexity), true
 
 	case "Query.bot":
 		if e.ComplexityRoot.Query.Bot == nil {
@@ -1148,6 +1201,17 @@ type Bot {
 	swingSells: [Int!]!
 	cyclePhase: String!
 	cycleDay: Int!
+	# Daily paper strategies (one closed UTC day per entry of paperT, seconds),
+	# with the same costs and next-day holding as the paper ledger.
+	paperT: [Float!]!
+	strategies: [PaperStrategy!]!
+}
+type PaperStrategy {
+	name: String!
+	mult: Float!
+	reason: String!
+	equity: [Float!]!
+	position: [Float!]!
 }
 type User {
 	nameuser: String!
@@ -1278,6 +1342,10 @@ func (ec *executionContext) childFields_Bot(ctx context.Context, field graphql.C
 		return ec.fieldContext_Bot_cyclePhase(ctx, field)
 	case "cycleDay":
 		return ec.fieldContext_Bot_cycleDay(ctx, field)
+	case "paperT":
+		return ec.fieldContext_Bot_paperT(ctx, field)
+	case "strategies":
+		return ec.fieldContext_Bot_strategies(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type Bot", field.Name)
 }
@@ -1396,6 +1464,22 @@ func (ec *executionContext) childFields_Other(ctx context.Context, field graphql
 		return ec.fieldContext_Other_ACTIONref(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type Other", field.Name)
+}
+
+func (ec *executionContext) childFields_PaperStrategy(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "name":
+		return ec.fieldContext_PaperStrategy_name(ctx, field)
+	case "mult":
+		return ec.fieldContext_PaperStrategy_mult(ctx, field)
+	case "reason":
+		return ec.fieldContext_PaperStrategy_reason(ctx, field)
+	case "equity":
+		return ec.fieldContext_PaperStrategy_equity(ctx, field)
+	case "position":
+		return ec.fieldContext_PaperStrategy_position(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type PaperStrategy", field.Name)
 }
 
 func (ec *executionContext) childFields_Rsi(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
@@ -2630,6 +2714,61 @@ func (ec *executionContext) fieldContext_Bot_cycleDay(_ context.Context, field g
 	return graphql.NewScalarFieldContext("Bot", field, false, false, errors.New("field of type Int does not have child fields"))
 }
 
+func (ec *executionContext) _Bot_paperT(ctx context.Context, field graphql.CollectedField, obj *model.Bot) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Bot_paperT(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.PaperT, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []float64) graphql.Marshaler {
+			return ec.marshalNFloat2ᚕfloat64ᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Bot_paperT(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("Bot", field, false, false, errors.New("field of type Float does not have child fields"))
+}
+
+func (ec *executionContext) _Bot_strategies(ctx context.Context, field graphql.CollectedField, obj *model.Bot) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Bot_strategies(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Strategies, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []*model.PaperStrategy) graphql.Marshaler {
+			return ec.marshalNPaperStrategy2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐPaperStrategyᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Bot_strategies(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Bot",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_PaperStrategy(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _CandlePage_data(ctx context.Context, field graphql.CollectedField, obj *model.CandlePage) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -3491,6 +3630,121 @@ func (ec *executionContext) _Other_ACTIONref(ctx context.Context, field graphql.
 }
 func (ec *executionContext) fieldContext_Other_ACTIONref(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	return graphql.NewScalarFieldContext("Other", field, false, false, errors.New("field of type Float does not have child fields"))
+}
+
+func (ec *executionContext) _PaperStrategy_name(ctx context.Context, field graphql.CollectedField, obj *model.PaperStrategy) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PaperStrategy_name(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Name, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_PaperStrategy_name(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PaperStrategy", field, false, false, errors.New("field of type String does not have child fields"))
+}
+
+func (ec *executionContext) _PaperStrategy_mult(ctx context.Context, field graphql.CollectedField, obj *model.PaperStrategy) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PaperStrategy_mult(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Mult, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v float64) graphql.Marshaler {
+			return ec.marshalNFloat2float64(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_PaperStrategy_mult(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PaperStrategy", field, false, false, errors.New("field of type Float does not have child fields"))
+}
+
+func (ec *executionContext) _PaperStrategy_reason(ctx context.Context, field graphql.CollectedField, obj *model.PaperStrategy) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PaperStrategy_reason(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Reason, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_PaperStrategy_reason(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PaperStrategy", field, false, false, errors.New("field of type String does not have child fields"))
+}
+
+func (ec *executionContext) _PaperStrategy_equity(ctx context.Context, field graphql.CollectedField, obj *model.PaperStrategy) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PaperStrategy_equity(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Equity, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []float64) graphql.Marshaler {
+			return ec.marshalNFloat2ᚕfloat64ᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_PaperStrategy_equity(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PaperStrategy", field, false, false, errors.New("field of type Float does not have child fields"))
+}
+
+func (ec *executionContext) _PaperStrategy_position(ctx context.Context, field graphql.CollectedField, obj *model.PaperStrategy) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PaperStrategy_position(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Position, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []float64) graphql.Marshaler {
+			return ec.marshalNFloat2ᚕfloat64ᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_PaperStrategy_position(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PaperStrategy", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
 func (ec *executionContext) _Query_crypto(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
@@ -5988,6 +6242,16 @@ func (ec *executionContext) _Bot(ctx context.Context, sel ast.SelectionSet, obj 
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
+		case "paperT":
+			out.Values[i] = ec._Bot_paperT(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "strategies":
+			out.Values[i] = ec._Bot_strategies(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
 		}
@@ -6419,6 +6683,64 @@ func (ec *executionContext) _Other(ctx context.Context, sel ast.SelectionSet, ob
 			}
 		case "ACTIONref":
 			out.Values[i] = ec._Other_ACTIONref(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.Deferred, int32(min(len(deferLabelToView), math.MaxInt32)))
+
+	ec.ProcessDeferredGroup(graphql.DeferredGroup{
+		Defers:   deferLabelToView,
+		Path:     graphql.GetPath(ctx),
+		FieldSet: deferredFieldSet,
+		Context:  ctx,
+	})
+
+	return out
+}
+
+var paperStrategyImplementors = []string{"PaperStrategy"}
+
+func (ec *executionContext) _PaperStrategy(ctx context.Context, sel ast.SelectionSet, obj *model.PaperStrategy) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, paperStrategyImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferredFieldSet := graphql.NewFieldSet(nil)
+	deferLabelToView := make(map[string]*graphql.FieldSetView)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("PaperStrategy")
+		case "name":
+			out.Values[i] = ec._PaperStrategy_name(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "mult":
+			out.Values[i] = ec._PaperStrategy_mult(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "reason":
+			out.Values[i] = ec._PaperStrategy_reason(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "equity":
+			out.Values[i] = ec._PaperStrategy_equity(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "position":
+			out.Values[i] = ec._PaperStrategy_position(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
@@ -7748,6 +8070,32 @@ func (ec *executionContext) marshalNOther2ᚖgithubᚗcomᚋchenakᚋhackernews�
 		return graphql.Null
 	}
 	return ec._Other(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNPaperStrategy2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐPaperStrategyᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.PaperStrategy) graphql.Marshaler {
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.marshalNPaperStrategy2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐPaperStrategy(ctx, sel, v[i])
+	})
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNPaperStrategy2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐPaperStrategy(ctx context.Context, sel ast.SelectionSet, v *model.PaperStrategy) graphql.Marshaler {
+	if v == nil {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
+		}
+		return graphql.Null
+	}
+	return ec._PaperStrategy(ctx, sel, v)
 }
 
 func (ec *executionContext) marshalNRsi2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐRsi(ctx context.Context, sel ast.SelectionSet, v *model.Rsi) graphql.Marshaler {

@@ -145,6 +145,17 @@ type Bot {
 	swingSells: [Int!]!
 	cyclePhase: String!
 	cycleDay: Int!
+	# Daily paper strategies (one closed UTC day per entry of paperT, seconds),
+	# with the same costs and next-day holding as the paper ledger.
+	paperT: [Float!]!
+	strategies: [PaperStrategy!]!
+}
+type PaperStrategy {
+	name: String!
+	mult: Float!
+	reason: String!
+	equity: [Float!]!
+	position: [Float!]!
 }
 type User {
 	nameuser: String!

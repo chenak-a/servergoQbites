@@ -116,29 +116,48 @@ func (c candleDoc) toModel() *model.Data {
 // timestamp arrays are stored as integers, so they are typed as such here and
 // widened to float64 where the GraphQL model expects it.
 type botDoc struct {
-	Stance     string    `bson:"stance"`
-	BotMult    float64   `bson:"botMult"`
-	BhMult     float64   `bson:"bhMult"`
-	EmaGapPct  float64   `bson:"emaGapPct"`
-	StartIdx   int       `bson:"startIdx"`
-	Time       []int64   `bson:"t"`
-	Close      []float64 `bson:"close"`
-	Ema        []float64 `bson:"ema"`
-	DeepBreak  []float64 `bson:"deepBreak"`
-	InMarket   []float64 `bson:"inMarket"`
-	Equity     []float64 `bson:"equity"`
-	Hold       []float64 `bson:"hold"`
-	Entries    []int     `bson:"entries"`
-	Trims      []int     `bson:"trims"`
-	Exits      []int     `bson:"exits"`
-	SwingBuys  []int     `bson:"swingBuys"`
-	SwingSells []int     `bson:"swingSells"`
-	CyclePhase string    `bson:"cyclePhase"`
-	CycleDay   int       `bson:"cycleDay"`
+	Stance     string             `bson:"stance"`
+	BotMult    float64            `bson:"botMult"`
+	BhMult     float64            `bson:"bhMult"`
+	EmaGapPct  float64            `bson:"emaGapPct"`
+	StartIdx   int                `bson:"startIdx"`
+	Time       []int64            `bson:"t"`
+	Close      []float64          `bson:"close"`
+	Ema        []float64          `bson:"ema"`
+	DeepBreak  []float64          `bson:"deepBreak"`
+	InMarket   []float64          `bson:"inMarket"`
+	Equity     []float64          `bson:"equity"`
+	Hold       []float64          `bson:"hold"`
+	Entries    []int              `bson:"entries"`
+	Trims      []int              `bson:"trims"`
+	Exits      []int              `bson:"exits"`
+	SwingBuys  []int              `bson:"swingBuys"`
+	SwingSells []int              `bson:"swingSells"`
+	CyclePhase string             `bson:"cyclePhase"`
+	CycleDay   int                `bson:"cycleDay"`
+	PaperT     []int64            `bson:"paperT"`
+	Strategies []paperStrategyDoc `bson:"strategies"`
+}
+
+type paperStrategyDoc struct {
+	Name     string    `bson:"name"`
+	Mult     float64   `bson:"mult"`
+	Reason   string    `bson:"reason"`
+	Equity   []float64 `bson:"equity"`
+	Position []float64 `bson:"position"`
 }
 
 func (b botDoc) toModel() *model.Bot {
+	strategies := make([]*model.PaperStrategy, len(b.Strategies))
+	for i, s := range b.Strategies {
+		strategies[i] = &model.PaperStrategy{
+			Name: s.Name, Mult: s.Mult, Reason: s.Reason,
+			Equity: nonNil(s.Equity), Position: nonNil(s.Position),
+		}
+	}
 	return &model.Bot{
+		PaperT:     int64sToFloats(b.PaperT),
+		Strategies: strategies,
 		Stance:     b.Stance,
 		BotMult:    b.BotMult,
 		BhMult:     b.BhMult,
@@ -173,6 +192,13 @@ func (u userDoc) toModel() *model.User {
 		balances = append(balances, &model.Balance{CryptoName: name, Totale: total})
 	}
 	return &model.User{Nameuser: u.UserName, Balance: balances}
+}
+
+func nonNil(in []float64) []float64 {
+	if in == nil {
+		return []float64{}
+	}
+	return in
 }
 
 func int64sToFloats(in []int64) []float64 {
