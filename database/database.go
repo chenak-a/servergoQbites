@@ -1,10 +1,12 @@
 package database
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/chenak/hackernews/graph/model"
@@ -47,11 +49,15 @@ var botDocKey = bson.M{"_key": "bot"}
 // Store reads the collections the Python pipeline writes. It holds one
 // connection pool for the life of the process and is safe for concurrent use.
 type Store struct {
-	db *mongo.Database
+	// market has everything the pipeline stores, and desk what belongs to the
+	// owner: the holdings and the practice accounts. Queries take collection.
+	market, desk *mongo.Database
 }
 
-// Connect opens the shared client and verifies the server is reachable.
-func Connect(ctx context.Context, uri string) (*Store, func(context.Context) error, error) {
+// Connect opens the shared client and verifies the server is reachable. desk
+// names the database of the owner's collections; when it is empty they are
+// beside the market data.
+func Connect(ctx context.Context, uri, desk string) (*Store, func(context.Context) error, error) {
 	ctx, cancel := context.WithTimeout(ctx, connectTimeout)
 	defer cancel()
 	client, err := mongo.Connect(ctx, options.Client().ApplyURI(uri))
@@ -61,18 +67,27 @@ func Connect(ctx context.Context, uri string) (*Store, func(context.Context) err
 	if err := client.Ping(ctx, nil); err != nil {
 		return nil, nil, fmt.Errorf("ping mongo: %w", err)
 	}
-	return &Store{db: client.Database(databaseName)}, client.Disconnect, nil
+	return &Store{market: client.Database(databaseName), desk: client.Database(cmp.Or(desk, databaseName))}, client.Disconnect, nil
+}
+
+// collection opens a collection in the database it belongs to. Every query goes
+// through it, so none can read the owner's data from the wrong one.
+func (s *Store) collection(name string) *mongo.Collection {
+	if name == holdingsColl || name == holdingsLiveColl || strings.HasPrefix(name, paperPrefix) {
+		return s.desk.Collection(name)
+	}
+	return s.market.Collection(name)
 }
 
 // Ping reports whether the database is currently reachable.
 func (s *Store) Ping(ctx context.Context) error {
-	return s.db.Client().Ping(ctx, nil)
+	return s.market.Client().Ping(ctx, nil)
 }
 
 // loadDatastore fetches the asset-registry document for an asset.
 func (s *Store) loadDatastore(ctx context.Context, name string) (datastoreDoc, error) {
 	var ds datastoreDoc
-	err := s.db.Collection(datastoreColl).FindOne(ctx, bson.M{"name": name}).Decode(&ds)
+	err := s.collection(datastoreColl).FindOne(ctx, bson.M{"name": name}).Decode(&ds)
 	if errors.Is(err, mongo.ErrNoDocuments) {
 		return ds, fmt.Errorf("asset %q: %w", name, ErrNotFound)
 	}
@@ -136,7 +151,7 @@ func (s *Store) Candles(ctx context.Context, name string, before *float64, limit
 	if err != nil {
 		return nil, err
 	}
-	coll := s.db.Collection(ds.TimeFrame.CandleColl)
+	coll := s.collection(ds.TimeFrame.CandleColl)
 
 	var first candleDoc
 	err = coll.FindOne(ctx, bson.M{},
@@ -182,7 +197,7 @@ func (s *Store) Bot(ctx context.Context, name string) (*model.Bot, error) {
 		return &model.Bot{Stance: stanceUnknown}, nil
 	}
 	var bot botDoc
-	err = s.db.Collection(ds.TimeFrame.BotColl).FindOne(ctx, botDocKey).Decode(&bot)
+	err = s.collection(ds.TimeFrame.BotColl).FindOne(ctx, botDocKey).Decode(&bot)
 	if errors.Is(err, mongo.ErrNoDocuments) {
 		return &model.Bot{Stance: stanceUnknown}, nil
 	}
@@ -195,7 +210,7 @@ func (s *Store) Bot(ctx context.Context, name string) (*model.Bot, error) {
 // User returns a user's crypto balances.
 func (s *Store) User(ctx context.Context, name string) (*model.User, error) {
 	var u userDoc
-	err := s.db.Collection(userColl).FindOne(ctx, bson.M{"UserName": name}).Decode(&u)
+	err := s.collection(userColl).FindOne(ctx, bson.M{"UserName": name}).Decode(&u)
 	if errors.Is(err, mongo.ErrNoDocuments) {
 		return nil, fmt.Errorf("user %q: %w", name, ErrNotFound)
 	}
@@ -210,7 +225,7 @@ func (s *Store) User(ctx context.Context, name string) (*model.User, error) {
 // pairs are quoted in USDT, everything else is an equity/ETF. Both slices are
 // non-nil so the GraphQL fields marshal as [] rather than null.
 func (s *Store) ListSymbols(ctx context.Context) (crypto []string, stocks []string, err error) {
-	held, err := s.db.Collection(holdingsColl).Distinct(ctx, "_id", bson.M{})
+	held, err := s.collection(holdingsColl).Distinct(ctx, "_id", bson.M{})
 	if err != nil {
 		return nil, nil, err
 	}
@@ -218,7 +233,7 @@ func (s *Store) ListSymbols(ctx context.Context) (crypto []string, stocks []stri
 	if len(held) > 0 {
 		shown["name"] = bson.M{"$in": held}
 	}
-	names, err := s.db.Collection(datastoreColl).Distinct(ctx, "name", shown)
+	names, err := s.collection(datastoreColl).Distinct(ctx, "name", shown)
 	if err != nil {
 		return nil, nil, err
 	}

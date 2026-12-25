@@ -55,7 +55,7 @@ func (s *Store) ImportTrades(ctx context.Context, from, until float64, assets []
 			SetUpdate(bson.M{"$set": bson.M{"trades": h.Trades, "tradesFrom": h.TradesFrom, "tradesUntil": h.TradesUntil}}))
 	}
 	if len(writes) > 0 {
-		if _, err := s.db.Collection(holdingsColl).BulkWrite(ctx, writes); err != nil {
+		if _, err := s.collection(holdingsColl).BulkWrite(ctx, writes); err != nil {
 			return nil, err
 		}
 	}

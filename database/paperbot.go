@@ -13,6 +13,8 @@ import (
 )
 
 const (
+	// The names of all practice accounts, trades and curves start with it.
+	paperPrefix      = "paperbot_"
 	paperAccountColl = "paperbot_account"
 	paperTradesColl  = "paperbot_trades"
 	paperCurveColl   = "paperbot_curve"
@@ -39,7 +41,7 @@ func (s *Store) PaperChallenger(ctx context.Context) (*model.PaperBot, error) {
 
 func (s *Store) paperAccount(ctx context.Context, id, trades, curve string) (*model.PaperBot, error) {
 	var bot model.PaperBot
-	err := s.db.Collection(paperAccountColl).FindOne(ctx, bson.M{"_id": id}).Decode(&bot)
+	err := s.collection(paperAccountColl).FindOne(ctx, bson.M{"_id": id}).Decode(&bot)
 	if errors.Is(err, mongo.ErrNoDocuments) {
 		return nil, nil
 	}
@@ -61,7 +63,7 @@ func (s *Store) paperAccount(ctx context.Context, id, trades, curve string) (*mo
 // latest decodes the newest MaxPaperRows documents by field into out, newest first.
 func (s *Store) latest(ctx context.Context, collection, field string, out any) error {
 	opts := options.Find().SetSort(bson.M{field: -1}).SetLimit(MaxPaperRows)
-	cursor, err := s.db.Collection(collection).Find(ctx, bson.M{}, opts)
+	cursor, err := s.collection(collection).Find(ctx, bson.M{}, opts)
 	if err != nil {
 		return err
 	}

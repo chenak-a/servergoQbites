@@ -1,0 +1,58 @@
+package database
+
+import (
+	"context"
+	"slices"
+	"testing"
+
+	"go.mongodb.org/mongo-driver/bson"
+	"go.mongodb.org/mongo-driver/mongo/integration/mtest"
+)
+
+// With a desk database everything of the owner is read from and written to it, and only that.
+func TestDeskHasWhatBelongsToTheOwner(t *testing.T) {
+	ctx, ok := context.Background(), mtest.CreateSuccessResponse(bson.E{Key: "n", Value: 1})
+	for _, tt := range []struct {
+		name    string
+		replies []bson.D
+		call    func(s *Store) error
+		want    []string
+	}{
+		{"candles", []bson.D{btc, found(bar(1)), found(bar(1))},
+			func(s *Store) error { _, err := s.Candles(ctx, "BTCUSDT", nil, 3); return err },
+			[]string{"market.btc_candles", "market.datastore"}},
+		{"symbols", []bson.D{distinct("BTCUSDT"), distinct("BTCUSDT")},
+			func(s *Store) error { _, _, err := s.ListSymbols(ctx); return err },
+			[]string{"desk.holdings", "market.datastore"}},
+		{"a sold holding", []bson.D{ok, found(), found()},
+			func(s *Store) error { _, err := s.RemoveHolding(ctx, "BTCUSDT"); return err },
+			[]string{"desk.holdings", "desk.holdings_live"}},
+		{"a changed holding", ledger(found(), found(), 1),
+			func(s *Store) error { _, err := s.SetHolding(ctx, *entry("NVDA", 1, 60, "USD")); return err },
+			[]string{"desk.holdings", "desk.holdings_live"}},
+		{"the live account", []bson.D{accounts(1), found()},
+			func(s *Store) error { _, err := s.GuardAccount(ctx); return err },
+			[]string{"desk.paperbot_account"}},
+		{"its curve", []bson.D{accounts(1), found()},
+			func(s *Store) error { _, err := s.GuardCurve(ctx, nil); return err },
+			[]string{"desk.paperbot_account", "desk.paperbot_curve_portfolio"}},
+		{"its past", []bson.D{found()},
+			func(s *Store) error { _, err := s.GuardPast(ctx); return err },
+			[]string{"desk.paperbot_past"}},
+	} {
+		runMocked(t, tt.name, tt.replies, func(mt *mtest.T, s *Store) {
+			s.market, s.desk = mt.Client.Database("market"), mt.Client.Database("desk")
+			if err := tt.call(s); err != nil {
+				mt.Fatal(err)
+			}
+			var got []string
+			for _, e := range mt.GetAllStartedEvents() {
+				got = append(got, e.Command.Lookup("$db").StringValue()+"."+e.Command.Lookup(e.CommandName).StringValue())
+			}
+			slices.Sort(got)
+			if got = slices.Compact(got); !slices.Equal(got, tt.want) {
+				mt.Errorf("used %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
