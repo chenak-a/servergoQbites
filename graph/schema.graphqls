@@ -178,6 +178,16 @@ type Query {
 	guardPast: GuardPast
 
 	"""
+	Daily rate of the US dollar in Canadian dollars. A day without trading has no entry, and
+	neither has today until it is over: `guardAccount.usdcad` is the rate of now. Null until
+	the pipeline has stored it, which starts with the first holding.
+	"""
+	dollarRates(
+		"Return only the days from this time on (epoch milliseconds, UTC) and the last one before it, so the rate at the start is always known. Omit for all of them."
+		since: Float
+	): DollarRates
+
+	"""
 	What the owner holds at their own broker, sorted by symbol, and what the trading rule
 	does with it. The rule only simulates: the owner has to place the orders.
 	"""
@@ -1452,6 +1462,14 @@ type GuardLinePast {
 	close: [Float!]!
 	"The average."
 	level: [Float!]!
+}
+
+"Canadian dollars for one US dollar at the end of each day. The lists share one index."
+type DollarRates {
+	"The days, epoch milliseconds, UTC midnight, oldest first."
+	t: [Float!]!
+	"The rate at the end of that day: `1.4` is CAD 1.40 for USD 1."
+	cad: [Float!]!
 }
 
 "What the owner holds of one asset."

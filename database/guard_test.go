@@ -3,6 +3,8 @@ package database
 import (
 	"context"
 	"errors"
+	"math"
+	"slices"
 	"testing"
 	"time"
 
@@ -124,4 +126,46 @@ func TestGuardCurve(t *testing.T) {
 			mt.Errorf("points = %v, err = %v; want an empty list", got, err)
 		}
 	})
+}
+
+func TestDollarRates(t *testing.T) {
+	// Days 3 to 5 have no usable rate and day 6 has no entry. The day that began now
+	// is still running, and the one after it has no rate at all.
+	now := time.Now().UnixMilli()
+	stored := found(bson.D{
+		{Key: "day", Value: bson.A{1 * dayMs, 2 * dayMs, 3 * dayMs, 4 * dayMs, 5 * dayMs, 7 * dayMs, now, now + dayMs}},
+		{Key: "close", Value: bson.A{1.1, 1.2, math.NaN(), math.Inf(1), 0.0, 1.4, 1.5}},
+	})
+	from := func(day float64) *float64 { day *= dayMs; return &day }
+	for _, tt := range []struct {
+		name  string
+		since *float64
+		days  []float64
+		cad   []float64
+	}{
+		{"every day", nil, []float64{1 * dayMs, 2 * dayMs, 7 * dayMs}, []float64{1.1, 1.2, 1.4}},
+		{"from a day with an entry", from(2), []float64{1 * dayMs, 2 * dayMs, 7 * dayMs}, []float64{1.1, 1.2, 1.4}},
+		{"from a day without one", from(6), []float64{2 * dayMs, 7 * dayMs}, []float64{1.2, 1.4}},
+		{"after the last day", from(8), []float64{7 * dayMs}, []float64{1.4}},
+	} {
+		runMocked(t, tt.name, []bson.D{stored}, func(mt *mtest.T, s *Store) {
+			got, err := s.DollarRates(context.Background(), tt.since)
+			if err != nil || got == nil || !slices.Equal(got.T, tt.days) || !slices.Equal(got.Cad, tt.cad) {
+				mt.Errorf("rates = %+v, err = %v; want %v on %v", got, err, tt.cad, tt.days)
+			}
+			if cmd := lastFind(mt); cmd.Lookup("find").StringValue() != "rule_inputs" || cmd.Lookup("filter", "_id").StringValue() != "CAD=X" {
+				mt.Errorf("asked for %v", cmd)
+			}
+		})
+	}
+	for name, reply := range map[string]bson.D{
+		"never stored":        found(),
+		"stored without days": found(bson.D{{Key: "day", Value: bson.A{}}, {Key: "close", Value: bson.A{}}}),
+	} {
+		runMocked(t, name, []bson.D{reply}, func(mt *mtest.T, s *Store) {
+			if got, err := s.DollarRates(context.Background(), nil); got != nil || err != nil {
+				mt.Errorf("rates = %+v, err = %v; want neither", got, err)
+			}
+		})
+	}
 }

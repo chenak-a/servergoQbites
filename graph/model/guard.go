@@ -163,6 +163,11 @@ type GuardLinePast struct {
 	Level []float64 `json:"level" bson:"level"`
 }
 
+type DollarRates struct {
+	T   []float64 `json:"t" bson:"day"`
+	Cad []float64 `json:"cad" bson:"close"`
+}
+
 // Holding is written by the API. Live is written by the paper bot, in a
 // collection of its own.
 type Holding struct {

@@ -132,6 +132,11 @@ type ComplexityRoot struct {
 		Pct       func(childComplexity int) int
 	}
 
+	DollarRates struct {
+		Cad func(childComplexity int) int
+		T   func(childComplexity int) int
+	}
+
 	Formula struct {
 		Aroon func(childComplexity int) int
 		Ema   func(childComplexity int) int
@@ -527,6 +532,7 @@ type ComplexityRoot struct {
 		Candles         func(childComplexity int, name string, before *float64, limit int) int
 		Crypto          func(childComplexity int, name string) int
 		CryptoMeta      func(childComplexity int, name string) int
+		DollarRates     func(childComplexity int, since *float64) int
 		FallGuard       func(childComplexity int, name string) int
 		GuardAccount    func(childComplexity int) int
 		GuardCurve      func(childComplexity int, since *float64) int
@@ -775,6 +781,7 @@ type QueryResolver interface {
 	GuardAccount(ctx context.Context) (*model.GuardAccount, error)
 	GuardCurve(ctx context.Context, since *float64) ([]*model.GuardPoint, error)
 	GuardPast(ctx context.Context) (*model.GuardPast, error)
+	DollarRates(ctx context.Context, since *float64) (*model.DollarRates, error)
 	Holdings(ctx context.Context) ([]*model.Holding, error)
 }
 
@@ -1167,6 +1174,19 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.DepthBand.Pct(childComplexity), true
+
+	case "DollarRates.cad":
+		if e.ComplexityRoot.DollarRates.Cad == nil {
+			break
+		}
+
+		return e.ComplexityRoot.DollarRates.Cad(childComplexity), true
+	case "DollarRates.t":
+		if e.ComplexityRoot.DollarRates.T == nil {
+			break
+		}
+
+		return e.ComplexityRoot.DollarRates.T(childComplexity), true
 
 	case "Formula.aroon":
 		if e.ComplexityRoot.Formula.Aroon == nil {
@@ -2909,6 +2929,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.CryptoMeta(childComplexity, args["name"].(string)), true
+	case "Query.dollarRates":
+		if e.ComplexityRoot.Query.DollarRates == nil {
+			break
+		}
+
+		args, err := ec.field_Query_dollarRates_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Query.DollarRates(childComplexity, args["since"].(*float64)), true
 	case "Query.fallGuard":
 		if e.ComplexityRoot.Query.FallGuard == nil {
 			break
@@ -4089,6 +4120,16 @@ type Query {
 	rule was chosen on. These are not trades of the bot. Null until the bot has run once.
 	"""
 	guardPast: GuardPast
+
+	"""
+	Daily rate of the US dollar in Canadian dollars. A day without trading has no entry, and
+	neither has today until it is over: ` + "`" + `guardAccount.usdcad` + "`" + ` is the rate of now. Null until
+	the pipeline has stored it, which starts with the first holding.
+	"""
+	dollarRates(
+		"Return only the days from this time on (epoch milliseconds, UTC) and the last one before it, so the rate at the start is always known. Omit for all of them."
+		since: Float
+	): DollarRates
 
 	"""
 	What the owner holds at their own broker, sorted by symbol, and what the trading rule
@@ -5367,6 +5408,14 @@ type GuardLinePast {
 	level: [Float!]!
 }
 
+"Canadian dollars for one US dollar at the end of each day. The lists share one index."
+type DollarRates {
+	"The days, epoch milliseconds, UTC midnight, oldest first."
+	t: [Float!]!
+	"The rate at the end of that day: ` + "`" + `1.4` + "`" + ` is CAD 1.40 for USD 1."
+	cad: [Float!]!
+}
+
 "What the owner holds of one asset."
 input HoldingInput {
 	"Exchange symbol or US ticker, for example ` + "`" + `BTCUSDT` + "`" + ` or ` + "`" + `AAPL` + "`" + `: up to 12 capital letters and digits."
@@ -5738,6 +5787,16 @@ func (ec *executionContext) childFields_DepthBand(ctx context.Context, field gra
 		return ec.fieldContext_DepthBand_imbalance(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type DepthBand", field.Name)
+}
+
+func (ec *executionContext) childFields_DollarRates(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "t":
+		return ec.fieldContext_DollarRates_t(ctx, field)
+	case "cad":
+		return ec.fieldContext_DollarRates_cad(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type DollarRates", field.Name)
 }
 
 func (ec *executionContext) childFields_Formula(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
@@ -7213,6 +7272,20 @@ func (ec *executionContext) field_Query_crypto_args(ctx context.Context, rawArgs
 		return nil, err
 	}
 	args["name"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Query_dollarRates_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "since",
+		func(ctx context.Context, v any) (*float64, error) {
+			return ec.unmarshalOFloat2ᚖfloat64(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["since"] = arg0
 	return args, nil
 }
 
@@ -8845,6 +8918,52 @@ func (ec *executionContext) _DepthBand_imbalance(ctx context.Context, field grap
 }
 func (ec *executionContext) fieldContext_DepthBand_imbalance(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	return graphql.NewScalarFieldContext("DepthBand", field, false, false, errors.New("field of type Float does not have child fields"))
+}
+
+func (ec *executionContext) _DollarRates_t(ctx context.Context, field graphql.CollectedField, obj *model.DollarRates) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_DollarRates_t(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.T, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []float64) graphql.Marshaler {
+			return ec.marshalNFloat2ᚕfloat64ᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_DollarRates_t(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("DollarRates", field, false, false, errors.New("field of type Float does not have child fields"))
+}
+
+func (ec *executionContext) _DollarRates_cad(ctx context.Context, field graphql.CollectedField, obj *model.DollarRates) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_DollarRates_cad(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Cad, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []float64) graphql.Marshaler {
+			return ec.marshalNFloat2ᚕfloat64ᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_DollarRates_cad(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("DollarRates", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
 func (ec *executionContext) _Formula_rsi(ctx context.Context, field graphql.CollectedField, obj *model.Formula) (ret graphql.Marshaler) {
@@ -16194,6 +16313,50 @@ func (ec *executionContext) fieldContext_Query_guardPast(_ context.Context, fiel
 	return fc, nil
 }
 
+func (ec *executionContext) _Query_dollarRates(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Query_dollarRates(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Query().DollarRates(ctx, fc.Args["since"].(*float64))
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.DollarRates) graphql.Marshaler {
+			return ec.marshalODollarRates2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐDollarRates(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_Query_dollarRates(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_DollarRates(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Query_dollarRates_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _Query_holdings(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -21400,6 +21563,49 @@ func (ec *executionContext) _DepthBand(ctx context.Context, sel ast.SelectionSet
 	return out
 }
 
+var dollarRatesImplementors = []string{"DollarRates"}
+
+func (ec *executionContext) _DollarRates(ctx context.Context, sel ast.SelectionSet, obj *model.DollarRates) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, dollarRatesImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferredFieldSet := graphql.NewFieldSet(nil)
+	deferLabelToView := make(map[string]*graphql.FieldSetView)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("DollarRates")
+		case "t":
+			out.Values[i] = ec._DollarRates_t(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "cad":
+			out.Values[i] = ec._DollarRates_cad(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.Deferred, int32(min(len(deferLabelToView), math.MaxInt32)))
+
+	ec.ProcessDeferredGroup(graphql.DeferredGroup{
+		Defers:   deferLabelToView,
+		Path:     graphql.GetPath(ctx),
+		FieldSet: deferredFieldSet,
+		Context:  ctx,
+	})
+
+	return out
+}
+
 var formulaImplementors = []string{"Formula"}
 
 func (ec *executionContext) _Formula(ctx context.Context, sel ast.SelectionSet, obj *model.Formula) graphql.Marshaler {
@@ -24406,6 +24612,28 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 					}
 				}()
 				res = ec._Query_guardPast(ctx, field)
+				if res == graphql.RequiredNull {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			rrm := func(ctx context.Context) graphql.Marshaler {
+				return ec.OperationContext.RootResolverMiddleware(ctx,
+					func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return rrm(innerCtx) })
+		case "dollarRates":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._Query_dollarRates(ctx, field)
 				if res == graphql.RequiredNull {
 					atomic.AddUint32(&fs.Invalids, 1)
 				}
@@ -27877,6 +28105,13 @@ func (ec *executionContext) marshalOBought2ᚖgithubᚗcomᚋchenakᚋhackernews
 		return graphql.Null
 	}
 	return ec._Bought(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalODollarRates2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐDollarRates(ctx context.Context, sel ast.SelectionSet, v *model.DollarRates) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return ec._DollarRates(ctx, sel, v)
 }
 
 func (ec *executionContext) unmarshalOFloat2ᚖfloat64(ctx context.Context, v any) (*float64, error) {

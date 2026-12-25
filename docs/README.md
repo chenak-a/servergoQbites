@@ -173,6 +173,7 @@ Nasdaq 100 closes far enough under its 200 day average. It costs 2% per side.
 | `guardStances` | Where the rule stands today on every registered asset, with both results: the end of each `fallGuard`. |
 | `guardAccount`, `guardCurve` | The live paper account: the owner's holdings together (`own` is `true`), or $10,000 over six assets and a cash part while none is recorded. |
 | `guardPast` | The $10,000 account replayed since June 2018. |
+| `dollarRates` | What a US dollar was worth in Canadian dollars at the end of each day since 2005, to show past amounts in either. |
 | `holdings` | What the owner holds. The rule takes over each one from the price at that moment, and `live` says what it did with it since. |
 
 `part` is how much of an asset the rule holds: `1` is all of it, `0.5` half and
@@ -369,7 +370,7 @@ An operation's cost is the sum over its top-level fields, aliases included:
 | `bot` | 10,000 + 5,000 × (40 + fields) |
 | `orderBook` | 10,000 + 150 × (10 + fields) |
 | `fallGuard`, `guardPast` | 10,000 + 5,000 × (10 + fields) |
-| `guardCurve`, `holdings` and every mutation | 10,000 + 10,000 × (10 + fields) |
+| `guardCurve`, `dollarRates`, `holdings` and every mutation | 10,000 + 10,000 × (10 + fields) |
 | `guardAccount` | 10,000 + 500 × (10 + fields) |
 | `guardStances` | 10,000 + 100 × (10 + fields) |
 | `cryptoMeta`, `User`, `symbols` | 10,000 + fields |
@@ -403,7 +404,7 @@ The API serves whatever the pipeline last wrote:
 | `guardAccount`, `holdings.live` | every few seconds; `stale` says when the bot has stopped |
 | `guardCurve` | a point per minute for two days, then one per hour for 90 days, then one per day |
 | `fallGuard`, `guardStances` | with the asset's prices, so also a few minutes after it is added; the rule itself decides once a day |
-| `guardPast` | once a day |
+| `guardPast`, `dollarRates` | once a day |
 | `orderBook` | about every second, crypto only; `ageMs` and `stale` say how current it is |
 
 A response is not a consistent snapshot across fields. The forming candle is

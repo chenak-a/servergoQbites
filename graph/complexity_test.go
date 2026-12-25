@@ -132,6 +132,7 @@ const (
         lines { bitcoin { t close level } nasdaq { t close level } }
       }
     }`
+	uiDollarRates = `query DollarRates($since: Float) { dollarRates(since: $since) { t cad } }`
 	holdingFields = `{
         symbol units price currency source addedAt boughtOn
         trades { day units money currency given }
@@ -187,6 +188,7 @@ func TestComplexityBudget(t *testing.T) {
 		{"ui rule account", uiGuardAccount, nil, true},
 		{"ui rule curve", uiGuardCurve, nil, true},
 		{"ui rule past", uiGuardPast, nil, true},
+		{"ui dollar rates", uiDollarRates, nil, true},
 		{"ui holdings", uiHoldings, nil, true},
 		{"ui holding curves", uiHoldingCurves, nil, true},
 		{"ui set holding", uiSetHolding, map[string]any{"holding": holding}, true},
@@ -222,6 +224,7 @@ func TestComplexityBudget(t *testing.T) {
 		{"order book lists repeated by aliases", `{ orderBook(name: "X") {` + aliased(900, "trades { price size notional fills large id t side }") + "} }", nil, false},
 		{"rule on every asset at once", "{" + aliased(20, `fallGuard(name: "X") { drop }`) + "}", nil, false},
 		{"aliased holdings", "{" + aliased(10, `holdings { symbol }`) + "}", nil, false},
+		{"aliased dollar rates", "{" + aliased(10, `dollarRates { t }`) + "}", nil, false},
 		{"aliased mutations", "mutation {" + aliased(10, `removeHolding(symbol: "X") { symbol }`) + "}", nil, false},
 		{"aliased users", "{" + aliased(100, `User(nameuser: "X") { nameuser }`) + "}", nil, false},
 		{"aliased one-bar candles", "{" + aliased(100, `candles(name: "X", limit: 1) { hasMore }`) + "}", nil, false},

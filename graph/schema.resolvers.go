@@ -111,6 +111,11 @@ func (r *queryResolver) GuardPast(ctx context.Context) (*model.GuardPast, error)
 	return r.Store.GuardPast(ctx)
 }
 
+// DollarRates is the resolver for the dollarRates field.
+func (r *queryResolver) DollarRates(ctx context.Context, since *float64) (*model.DollarRates, error) {
+	return r.Store.DollarRates(ctx, since)
+}
+
 // Holdings is the resolver for the holdings field.
 func (r *queryResolver) Holdings(ctx context.Context) ([]*model.Holding, error) {
 	return r.Store.Holdings(ctx)

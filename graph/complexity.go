@@ -39,6 +39,8 @@ const (
 	stanceRows = 100
 	// The rule's live account: a few lists and the trades made so far.
 	accountRows = 500
+	// The dollar's rate since 2005: near 6,000 days in two lists, 260 more a year.
+	dollarRows = 10_000
 	// The holdings, with up to 2,160 hourly values each.
 	holdingRows = 10_000
 )
@@ -67,6 +69,7 @@ func NewConfig(resolvers generated.ResolverRoot) generated.Config {
 	q.GuardPast = func(fields int) int { return loadCost(guardRows, bookLoad, fields) }
 	q.GuardCurve = func(fields int, _ *float64) int { return loadCost(database.MaxGuardPoints, bookLoad, fields) }
 	q.GuardAccount = func(fields int) int { return loadCost(accountRows, bookLoad, fields) }
+	q.DollarRates = func(fields int, _ *float64) int { return loadCost(dollarRows, bookLoad, fields) }
 	q.Holdings = func(fields int) int { return loadCost(holdingRows, bookLoad, fields) }
 	// Every mutation returns the holdings.
 	m := &cfg.Complexity.Mutation

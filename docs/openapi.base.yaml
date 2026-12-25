@@ -71,9 +71,9 @@ paths:
         default and cap; `crypto` costs the same at 5,000 bars; `bot` costs
         10,000 + 5,000 × (40 + selected fields); `orderBook` costs 10,000 +
         150 × (10 + selected fields); `fallGuard` and `guardPast` cost 10,000 +
-        5,000 × (10 + selected fields); `guardCurve`, `holdings` and every
-        mutation cost 10,000 + 10,000 × (10 + selected fields); other queries
-        cost less. Aliased fields each count. `candles` returns at
+        5,000 × (10 + selected fields); `guardCurve`, `dollarRates`, `holdings`
+        and every mutation cost 10,000 + 10,000 × (10 + selected fields); other
+        queries cost less. Aliased fields each count. `candles` returns at
         most 5,000 bars per call, and one such call with every field fits. The
         same error code rejects a query with more than 1,000 selections once its
         fragments are expanded, more than 20 levels of nesting, an alias over

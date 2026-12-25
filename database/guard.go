@@ -3,6 +3,7 @@ package database
 import (
 	"context"
 	"errors"
+	"math"
 	"time"
 
 	"github.com/chenak/hackernews/graph/model"
@@ -19,6 +20,9 @@ const (
 	guardID        = "guard"
 	portfolioID    = "portfolio"
 	guardCurveColl = "paperbot_curve_"
+	// What the rule reads from outside; dollarID is the US dollar in Canadian dollars.
+	ruleInputsColl = "rule_inputs"
+	dollarID       = "CAD=X"
 	// The bot updates every few seconds.
 	guardFresh = 2 * time.Minute
 	// MaxGuardPoints caps the points of the live curve that are served.
@@ -97,6 +101,33 @@ func (s *Store) GuardCurve(ctx context.Context, since *float64) ([]*model.GuardP
 	points := []*model.GuardPoint{}
 	err = s.all(ctx, guardCurveColl+id, filter, &points, options.Find().SetSort(bson.M{"_id": 1}).SetLimit(MaxGuardPoints))
 	return points, err
+}
+
+// DollarRates returns the US dollar's daily rate from since on, or nil until the
+// pipeline has stored one. A day without trading has no entry, so it begins with
+// the last day before since.
+func (s *Store) DollarRates(ctx context.Context, since *float64) (*model.DollarRates, error) {
+	stored, err := findByID[model.DollarRates](ctx, s, ruleInputsColl, dollarID)
+	if err != nil || stored == nil {
+		return nil, err
+	}
+	rates, now := &model.DollarRates{}, float64(time.Now().UnixMilli())
+	for i := range min(len(stored.T), len(stored.Cad)) {
+		day, cad := stored.T[i], stored.Cad[i]
+		// The day that is still running is stored too.
+		over := day+dayMs <= now
+		if !over || !(cad > 0) || math.IsInf(cad, 1) {
+			continue
+		}
+		if since != nil && day < *since { // Only the last of these days stays.
+			rates.T, rates.Cad = rates.T[:0], rates.Cad[:0]
+		}
+		rates.T, rates.Cad = append(rates.T, day), append(rates.Cad, cad)
+	}
+	if len(rates.T) == 0 {
+		return nil, nil
+	}
+	return rates, nil
 }
 
 // findByID decodes one document, or returns nil when it does not exist.

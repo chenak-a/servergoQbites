@@ -23,6 +23,7 @@ Every query, mutation, type and field the Nexora API serves. For concepts, error
 | [`guardAccount`](#query-guardaccount) | [`GuardAccount`](#type-guardaccount) | The live practice account of the trading rule: the owner's holdings as they stood when the rule took them over, or USD 10,000 over six assets while nothing is held. No real orders are placed. Null until the bot has run once. |
 | [`guardCurve`](#query-guardcurve) | [[`GuardPoint`](#type-guardpoint)!]! | What `guardAccount` was worth over time, oldest first: every minute of the last 2 days, every hour of the last 90 days and every day before that, up to 10,000 points. |
 | [`guardPast`](#query-guardpast) | [`GuardPast`](#type-guardpast) | The account of USD 10,000 over six assets, replayed since June 2018 on the same past the rule was chosen on. These are not trades of the bot. Null until the bot has run once. |
+| [`dollarRates`](#query-dollarrates) | [`DollarRates`](#type-dollarrates) | Daily rate of the US dollar in Canadian dollars. A day without trading has no entry, and neither has today until it is over: `guardAccount.usdcad` is the rate of now. Null until the pipeline has stored it, which starts with the first holding. |
 | [`holdings`](#query-holdings) | [[`Holding`](#type-holding)!]! | What the owner holds at their own broker, sorted by symbol, and what the trading rule does with it. The rule only simulates: the owner has to place the orders. |
 
 <a id="query-crypto"></a>
@@ -252,6 +253,22 @@ rule was chosen on. These are not trades of the bot. Null until the bot has run 
 
 **Returns** [`GuardPast`](#type-guardpast)
 
+<a id="query-dollarrates"></a>
+
+### `dollarRates`
+
+Daily rate of the US dollar in Canadian dollars. A day without trading has no entry, and
+neither has today until it is over: `guardAccount.usdcad` is the rate of now. Null until
+the pipeline has stored it, which starts with the first holding.
+
+**Arguments**
+
+| Name | Type | Description |
+|---|---|---|
+| `since` | `Float` | Return only the days from this time on (epoch milliseconds, UTC) and the last one before it, so the rate at the start is always known. Omit for all of them. |
+
+**Returns** [`DollarRates`](#type-dollarrates)
+
 <a id="query-holdings"></a>
 
 ### `holdings`
@@ -347,7 +364,7 @@ Forgets a holding, if there is one.
 
 ## Types
 
-[`Ai`](#type-ai) · [`Aroon`](#type-aroon) · [`AssetTradesInput`](#type-assettradesinput) · [`balance`](#type-balance) · [`Bigmome`](#type-bigmome) · [`BookGroup`](#type-bookgroup) · [`BookLevel`](#type-booklevel) · [`Bot`](#type-bot) · [`Bought`](#type-bought) · [`BUY`](#type-buy) · [`CandlePage`](#type-candlepage) · [`crypto`](#type-crypto) · [`CryptoMeta`](#type-cryptometa) · [`Data`](#type-data) · [`DepthBand`](#type-depthband) · [`Formula`](#type-formula) · [`GainLoss`](#type-gainloss) · [`GuardAccount`](#type-guardaccount) · [`GuardDip`](#type-guarddip) · [`GuardLine`](#type-guardline) · [`GuardLinePast`](#type-guardlinepast) · [`GuardLines`](#type-guardlines) · [`GuardLinesPast`](#type-guardlinespast) · [`GuardNext`](#type-guardnext) · [`GuardOrder`](#type-guardorder) · [`GuardPanel`](#type-guardpanel) · [`GuardPast`](#type-guardpast) · [`GuardPeriod`](#type-guardperiod) · [`GuardPoint`](#type-guardpoint) · [`GuardPosition`](#type-guardposition) · [`GuardStance`](#type-guardstance) · [`GuardTrade`](#type-guardtrade) · [`HCL`](#type-hcl) · [`Holding`](#type-holding) · [`HoldingGains`](#type-holdinggains) · [`HoldingInput`](#type-holdinginput) · [`HoldingLive`](#type-holdinglive) · [`HoldingPoint`](#type-holdingpoint) · [`HoldingTrade`](#type-holdingtrade) · [`HoldingTradeInput`](#type-holdingtradeinput) · [`Macd`](#type-macd) · [`mome`](#type-mome) · [`Money`](#type-money) · [`NamedValue`](#type-namedvalue) · [`OrderBook`](#type-orderbook) · [`Other`](#type-other) · [`PaperBot`](#type-paperbot) · [`PaperEntry`](#type-paperentry) · [`PaperFill`](#type-paperfill) · [`PaperLevel`](#type-paperlevel) · [`PaperOrder`](#type-paperorder) · [`PaperPoint`](#type-paperpoint) · [`PaperSlot`](#type-paperslot) · [`PaperStrategy`](#type-paperstrategy) · [`PaperTrade`](#type-papertrade) · [`Print`](#type-print) · [`Rsi`](#type-rsi) · [`Scorecard`](#type-scorecard) · [`Sell`](#type-sell) · [`Sensitivity`](#type-sensitivity) · [`SignalHitRate`](#type-signalhitrate) · [`SignalIntegrity`](#type-signalintegrity) · [`Smallmome`](#type-smallmome) · [`StressWindow`](#type-stresswindow) · [`SweepResult`](#type-sweepresult) · [`SweepRow`](#type-sweeprow) · [`Symbols`](#type-symbols) · [`TradeBook`](#type-tradebook) · [`TradeBookGroup`](#type-tradebookgroup) · [`TradeBookMinute`](#type-tradebookminute) · [`TradeBookRange`](#type-tradebookrange) · [`TradeBookRow`](#type-tradebookrow) · [`TradeFlow`](#type-tradeflow) · [`User`](#type-user) · [`Validation`](#type-validation) · [`Wall`](#type-wall) · [`WallEvent`](#type-wallevent) · [`Zscore`](#type-zscore)
+[`Ai`](#type-ai) · [`Aroon`](#type-aroon) · [`AssetTradesInput`](#type-assettradesinput) · [`balance`](#type-balance) · [`Bigmome`](#type-bigmome) · [`BookGroup`](#type-bookgroup) · [`BookLevel`](#type-booklevel) · [`Bot`](#type-bot) · [`Bought`](#type-bought) · [`BUY`](#type-buy) · [`CandlePage`](#type-candlepage) · [`crypto`](#type-crypto) · [`CryptoMeta`](#type-cryptometa) · [`Data`](#type-data) · [`DepthBand`](#type-depthband) · [`DollarRates`](#type-dollarrates) · [`Formula`](#type-formula) · [`GainLoss`](#type-gainloss) · [`GuardAccount`](#type-guardaccount) · [`GuardDip`](#type-guarddip) · [`GuardLine`](#type-guardline) · [`GuardLinePast`](#type-guardlinepast) · [`GuardLines`](#type-guardlines) · [`GuardLinesPast`](#type-guardlinespast) · [`GuardNext`](#type-guardnext) · [`GuardOrder`](#type-guardorder) · [`GuardPanel`](#type-guardpanel) · [`GuardPast`](#type-guardpast) · [`GuardPeriod`](#type-guardperiod) · [`GuardPoint`](#type-guardpoint) · [`GuardPosition`](#type-guardposition) · [`GuardStance`](#type-guardstance) · [`GuardTrade`](#type-guardtrade) · [`HCL`](#type-hcl) · [`Holding`](#type-holding) · [`HoldingGains`](#type-holdinggains) · [`HoldingInput`](#type-holdinginput) · [`HoldingLive`](#type-holdinglive) · [`HoldingPoint`](#type-holdingpoint) · [`HoldingTrade`](#type-holdingtrade) · [`HoldingTradeInput`](#type-holdingtradeinput) · [`Macd`](#type-macd) · [`mome`](#type-mome) · [`Money`](#type-money) · [`NamedValue`](#type-namedvalue) · [`OrderBook`](#type-orderbook) · [`Other`](#type-other) · [`PaperBot`](#type-paperbot) · [`PaperEntry`](#type-paperentry) · [`PaperFill`](#type-paperfill) · [`PaperLevel`](#type-paperlevel) · [`PaperOrder`](#type-paperorder) · [`PaperPoint`](#type-paperpoint) · [`PaperSlot`](#type-paperslot) · [`PaperStrategy`](#type-paperstrategy) · [`PaperTrade`](#type-papertrade) · [`Print`](#type-print) · [`Rsi`](#type-rsi) · [`Scorecard`](#type-scorecard) · [`Sell`](#type-sell) · [`Sensitivity`](#type-sensitivity) · [`SignalHitRate`](#type-signalhitrate) · [`SignalIntegrity`](#type-signalintegrity) · [`Smallmome`](#type-smallmome) · [`StressWindow`](#type-stresswindow) · [`SweepResult`](#type-sweepresult) · [`SweepRow`](#type-sweeprow) · [`Symbols`](#type-symbols) · [`TradeBook`](#type-tradebook) · [`TradeBookGroup`](#type-tradebookgroup) · [`TradeBookMinute`](#type-tradebookminute) · [`TradeBookRange`](#type-tradebookrange) · [`TradeBookRow`](#type-tradebookrow) · [`TradeFlow`](#type-tradeflow) · [`User`](#type-user) · [`Validation`](#type-validation) · [`Wall`](#type-wall) · [`WallEvent`](#type-wallevent) · [`Zscore`](#type-zscore)
 
 <a id="type-ai"></a>
 
@@ -559,6 +576,17 @@ Resting orders within a distance of the mid price.
 | `bid` | `Float`! | Value of the buy orders within that distance below `mid`, in the quote currency. |
 | `ask` | `Float`! | Value of the sell orders within that distance above `mid`, in the quote currency. |
 | `imbalance` | `Float`! | (`bid` − `ask`) / (`bid` + `ask`): 1 is all buy orders, −1 all sell orders, 0 balanced. |
+
+<a id="type-dollarrates"></a>
+
+### `DollarRates`
+
+Canadian dollars for one US dollar at the end of each day. The lists share one index.
+
+| Field | Type | Description |
+|---|---|---|
+| `t` | [`Float`!]! | The days, epoch milliseconds, UTC midnight, oldest first. |
+| `cad` | [`Float`!]! | The rate at the end of that day: `1.4` is CAD 1.40 for USD 1. |
 
 <a id="type-formula"></a>
 

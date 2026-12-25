@@ -72,9 +72,9 @@ paths:
         default and cap; `crypto` costs the same at 5,000 bars; `bot` costs
         10,000 + 5,000 × (40 + selected fields); `orderBook` costs 10,000 +
         150 × (10 + selected fields); `fallGuard` and `guardPast` cost 10,000 +
-        5,000 × (10 + selected fields); `guardCurve`, `holdings` and every
-        mutation cost 10,000 + 10,000 × (10 + selected fields); other queries
-        cost less. Aliased fields each count. `candles` returns at
+        5,000 × (10 + selected fields); `guardCurve`, `dollarRates`, `holdings`
+        and every mutation cost 10,000 + 10,000 × (10 + selected fields); other
+        queries cost less. Aliased fields each count. `candles` returns at
         most 5,000 bars per call, and one such call with every field fits. The
         same error code rejects a query with more than 1,000 selections once its
         fragments are expanded, more than 20 levels of nesting, an alias over
@@ -545,6 +545,11 @@ components:
             - $ref: '#/components/schemas/GuardPast'
             - type: 'null'
           description: "The account of USD 10,000 over six assets, replayed since June 2018 on the same past the\nrule was chosen on. These are not trades of the bot. Null until the bot has run once."
+        dollarRates:
+          oneOf:
+            - $ref: '#/components/schemas/DollarRates'
+            - type: 'null'
+          description: "Daily rate of the US dollar in Canadian dollars. A day without trading has no entry, and\nneither has today until it is over: `guardAccount.usdcad` is the rate of now. Null until\nthe pipeline has stored it, which starts with the first holding.\n\nArguments:\n\n* `since: Float` Return only the days from this time on (epoch milliseconds, UTC) and the last one before it, so the rate at the start is always known. Omit for all of them."
         holdings:
           type: array
           items:
@@ -888,6 +893,20 @@ components:
         imbalance:
           type: number
           description: "(`bid` − `ask`) / (`bid` + `ask`): 1 is all buy orders, −1 all sell orders, 0 balanced."
+    DollarRates:
+      type: object
+      description: "Canadian dollars for one US dollar at the end of each day. The lists share one index."
+      properties:
+        t:
+          type: array
+          items:
+            type: number
+          description: "The days, epoch milliseconds, UTC midnight, oldest first."
+        cad:
+          type: array
+          items:
+            type: number
+          description: "The rate at the end of that day: `1.4` is CAD 1.40 for USD 1."
     Formula:
       type: object
       description: "Technical indicators of one bar. Lengths are in bars of the asset's timeframe (4 hours for crypto, 1 day for equities)."
