@@ -1,186 +1,1629 @@
-# GraphQL schema example
-#
-# https://gqlgen.com/getting-started/
+"""
+Nexora market-data API.
 
+Access to the candles, indicators, trading signals and backtests that the
+Nexora pipeline (`nexora-engine`) computes and stores in MongoDB. Every field is
+computed by the pipeline; this API only serves it. The one thing it writes is
+what the owner says they hold (`Mutation`). It never places an order.
+
+Conventions used throughout:
+
+* **Assets** are identified by `name`, the exchange symbol: crypto pairs end in
+  `USDT` (for example `BTCUSDT`), anything else is an equity or ETF (`AAPL`).
+* **Time** is UTC. The unit is stated on every timestamp field because it
+  differs by type: candle `opentime` and order book times are epoch
+  **milliseconds**, bot and validation times are epoch **seconds**.
+* **Ratios** in `Validation` are fractions (`0.36` means 36%). Fields whose
+  name ends in `Pct`, and `GainLoss`/`projection`, are already in percent.
+* **Causality**: a value on a bar uses only that bar and earlier ones, with
+  one documented exception, `Other.BUYSELL`, which is dated back to where a
+  top was. Anything that trades or scores must use `Other.ACTION`.
+"""
+schema {
+	query: Query
+	mutation: Mutation
+}
+
+"The read-only entry points."
+type Query {
+	"""
+	An asset's metadata plus its most recent candles (up to 5,000, ascending).
+
+	Errors with `asset "<name>": not found` when the asset is not registered.
+	"""
+	crypto(
+		"Exchange symbol, for example `BTCUSDT` or `AAPL`."
+		name: String!
+	): crypto! @deprecated(reason: "Transfers up to 5,000 candles per call. Use `cryptoMeta` for the header and `candles` for paged history.")
+
+	"""
+	A page of candles, ascending by `opentime`, for lazy or infinite-scroll loading.
+
+	Omit `before` for the most recent `limit` bars. To load older history, pass
+	the `opentime` of the oldest bar you already have as `before`, and repeat
+	while `hasMore` is true. Errors with `asset "<name>": not found` when the
+	asset is not registered; an asset with no stored bars returns an empty page.
+	"""
+	candles(
+		"Exchange symbol, for example `BTCUSDT` or `AAPL`."
+		name: String!
+		"Return only bars that opened strictly before this time (epoch milliseconds, UTC). Omit for the latest bars."
+		before: Float
+		"Maximum bars to return. Values above 5,000 are capped at 5,000; zero or negative uses the default of 1,500."
+		limit: Int!
+	): CandlePage!
+
+	"""
+	An asset's header metadata without any candles: timeframe, projection and
+	trailing price changes. Cheap enough to poll.
+
+	Errors with `asset "<name>": not found` when the asset is not registered.
+	"""
+	cryptoMeta(
+		"Exchange symbol, for example `BTCUSDT` or `AAPL`."
+		name: String!
+	): CryptoMeta!
+
+	"""
+	A user's crypto balances as last synced by the pipeline.
+
+	Errors with `user "<nameuser>": not found` for an unknown user.
+	"""
+	User(
+		"The user's name as registered with the pipeline."
+		nameuser: String!
+	): User!
+
+	"""
+	The assets to show, split by class and sorted alphabetically: the registered ones the
+	owner holds, or every registered one while no holding is recorded.
+	"""
+	symbols: Symbols!
+
+	"""
+	The trading bot's backtest, paper strategies and validation for one asset.
+
+	Returns a `Bot` with `stance: "UNKNOWN"` and empty series when the
+	pipeline has not computed one yet (the asset is too new, or the first run
+	has not finished). Errors with `asset "<name>": not found` when the asset is
+	not registered.
+	"""
+	bot(
+		"Exchange symbol, for example `BTCUSDT` or `AAPL`."
+		name: String!
+	): Bot!
+
+	"""
+	The live order book and recent public trades of a crypto pair, with the
+	large resting orders ("walls") in it. Rewritten about once a second.
+
+	Null when there is no book: equities have none, and a crypto pair has none
+	until the order book collector has run for it. When the collector stops or
+	loses the exchange, the last book is returned with `stale: true`; never treat
+	that one as the current market. Public market data is anonymous: nothing here
+	identifies who placed an order or traded.
+	"""
+	orderBook(
+		"Exchange symbol of a crypto pair, for example `BTCUSDT`."
+		name: String!
+	): OrderBook
+
+	"""
+	How many shares of a stock changed hands at each price, today and over the
+	last 5 trading days. Refreshed every few minutes while the US market is open.
+
+	This is not an order book: it shows finished trades, not waiting orders, and
+	the source does not say who bought or sold. Null for crypto pairs, which have
+	`orderBook`, and for a stock the trade book collector has not run for.
+	"""
+	tradeBook(
+		"Ticker of a stock or ETF, for example `AAPL`."
+		name: String!
+	): TradeBook
+
+	"""
+	The live paper account of the call-delta strategy: long-term buys, and sells that
+	protect the money. No real orders are placed. Null until the bot has run once.
+	"""
+	paperBot: PaperBot @deprecated(reason: "Stopped on 25 December 2026 and no longer updated. Use `guardAccount`.")
+
+	"""
+	The challenger: a new buy and sell model on trial beside `paperBot`, with its own
+	practice money. No real orders are placed. Null when it has never run.
+	"""
+	paperChallenger: PaperBot @deprecated(reason: "Stopped on 25 December 2026 and no longer updated. Use `guardAccount`.")
+
+	"""
+	The trading rule replayed on one asset since June 2018, against buying it once and
+	keeping it. Both start with the same money and pay the same fee.
+
+	Null until the pipeline has computed it. Errors with `asset "<name>": not found`
+	when the asset is not registered.
+	"""
+	fallGuard(
+		"Exchange symbol, for example `BTCUSDT` or `AAPL`."
+		name: String!
+	): GuardPanel
+
+	"""
+	Where the trading rule stands today on every asset of `symbols`, sorted by symbol: the
+	end of each `fallGuard`, without the history. An asset is missing until the pipeline
+	has computed it, a few minutes after it is added.
+	"""
+	guardStances: [GuardStance!]!
+
+	"""
+	The live practice account of the trading rule: the owner's holdings as they stood when
+	the rule took them over, or USD 10,000 over six assets while nothing is held. No real
+	orders are placed. Null until the bot has run once.
+	"""
+	guardAccount: GuardAccount
+
+	"""
+	What `guardAccount` was worth over time, oldest first: every minute of the last
+	2 days, every hour of the last 90 days and every day before that, up to 10,000 points.
+
+	A holding that is added or removed moves every earlier point by its worth at that time,
+	so the curve only shows what the prices and the rule did.
+	"""
+	guardCurve(
+		"Return only points from this time on (epoch milliseconds, UTC). Omit for all of them."
+		since: Float
+	): [GuardPoint!]!
+
+	"""
+	The account of USD 10,000 over six assets, replayed since June 2018 on the same past the
+	rule was chosen on. These are not trades of the bot. Null until the bot has run once.
+	"""
+	guardPast: GuardPast
+
+	"""
+	What the owner holds at their own broker, sorted by symbol, and what the trading rule
+	does with it. The rule only simulates: the owner has to place the orders.
+	"""
+	holdings: [Holding!]!
+}
+
+"""
+The write operations. They record what the owner holds, and each returns every holding
+as it is afterwards. None of them places an order.
+"""
+type Mutation {
+	"""
+	Records what the owner holds of one asset, in place of what was recorded before.
+
+	The rule takes the holding over from now on. When `units` is within 3% of what the rule
+	holds already, it carries on and only the amount and the price paid are corrected. The
+	pipeline starts to follow an asset it does not know yet, which takes a few minutes.
+	Without `boughtOn` a day typed in before is forgotten, a broker's list of trades is not.
+	Errors when the symbol cannot be a ticker or a value is out of range.
+	"""
+	setHolding(
+		"What the owner holds now."
+		holding: HoldingInput!
+	): [Holding!]!
+
+	"""
+	Records the holdings of a broker's report, 1 to 50 assets, each as `setHolding` does.
+	The days they were bought are kept.
+
+	Holdings of an earlier report that this one no longer has are removed, unless the rule
+	is out of them itself: those stay, with no units. Nothing changes when one of the
+	entries is not valid.
+	"""
+	importHoldings(
+		"One entry per asset."
+		holdings: [HoldingInput!]!
+		"When the report was made, epoch milliseconds. Now if it does not say."
+		asOf: Float
+	): [Holding!]!
+
+	"""
+	Records when the held assets were bought, from a broker's list of trades.
+
+	The trades of an asset replace those recorded for the same days before, so a list can be
+	sent twice, and the days of several lists add up. They also replace a day typed in by
+	hand. An asset without trades keeps what is recorded for these days. Nothing changes when
+	an asset is not held or a trade is not valid.
+	"""
+	importTrades(
+		"The first day the list covers, epoch milliseconds, UTC."
+		from: Float!
+		"The last day it covers."
+		until: Float!
+		"Every held asset the list speaks for, also those it has no trade of."
+		assets: [AssetTradesInput!]!
+	): [Holding!]!
+
+	"Forgets a holding, if there is one."
+	removeHolding(
+		"Exchange symbol or ticker."
+		symbol: String!
+	): [Holding!]!
+}
+
+"Assets split by asset class."
+type Symbols {
+	"Crypto pairs quoted in USDT, for example `BTCUSDT`. Trade on 4-hour bars."
+	crypto: [String!]!
+	"Equities and ETFs quoted in USD, for example `AAPL`. Trade on daily bars."
+	stocks: [String!]!
+}
+
+"An asset's metadata with its most recent candles. Returned by the deprecated `crypto` query."
 type crypto {
+	"Exchange symbol."
 	name: String!
+	"Timeframe of the candles: `4h` for crypto, `1d` for equities."
 	time: String!
+	"Summed percent return of the stored signal history's BUY→SELL legs. In-sample; not a forecast. See `CryptoMeta.projection`."
 	projection: Float!
+	"Trailing price changes, in percent."
 	gainlose: GainLoss!
+	"The most recent candles (up to 5,000), ascending by `opentime`."
 	data: [Data!]!
+}
 
-}
-type Data {
-	hcl: HCL!
-	formula: Formula!
-	ai: Ai!
-}
-# A window of candles for lazy / infinite-scroll loading. `data` is ascending by
-# time; `hasMore` is true when older bars exist before the window; `earliest` is
-# the opentime of the very first stored bar (the backfill floor).
+"One page of candles from `candles`."
 type CandlePage {
+	"Candles ascending by `opentime`. Empty when the asset has no stored bars."
 	data: [Data!]!
+	"True when bars older than the first one in `data` exist. Pass `data[0].hcl.opentime` as `before` to fetch them."
 	hasMore: Boolean!
+	"`opentime` of the oldest stored bar (epoch milliseconds, UTC), the backfill floor. 0 when the asset has no bars."
 	earliest: Float!
 }
-# Lean per-asset metadata (no candle array) so the header/watchlist can render
-# without transferring the full multi-year series.
+
+"An asset's header metadata, without candles."
 type CryptoMeta {
+	"Exchange symbol."
 	name: String!
+	"Timeframe of the asset's candles: `4h` for crypto, `1d` for equities."
 	time: String!
+	"""
+	Summed percent return of every BUY→SELL leg in the stored signal history,
+	each traded on the bar the signal became known (`Other.ACTION`). Not
+	compounded, no costs, and in-sample: the signals are the current model's.
+	Treat it as a description of the history, not a forecast.
+	"""
 	projection: Float!
+	"Trailing price changes, in percent."
 	gainlose: GainLoss!
 }
-type GainLoss{
+
+"Price change from the previous bar's close of each timeframe to the latest price, in percent (`-3.7` means −3.7%). 0 when the provider had no data."
+type GainLoss {
+	"Change versus the previous monthly close."
 	M: Float!
+	"Change versus the previous weekly close."
 	W: Float!
+	"Change versus the previous daily close."
 	D: Float!
 }
+
+"One candle: its prices, indicators and signal."
+type Data {
+	"Open, high, low, close and volume."
+	hcl: HCL!
+	"Technical indicators computed on this bar and the ones before it."
+	formula: Formula!
+	"The model's trading signal on this bar."
+	ai: Ai!
+}
+
+"Open, high, low, close and volume of one bar. The latest bar may still be forming; its prices update until it closes."
 type HCL {
+	"When the bar opened, epoch milliseconds, UTC."
 	opentime: Float!
+	"First traded price."
 	Open: Float!
+	"Highest traded price."
 	High: Float!
+	"Lowest traded price."
 	Low: Float!
+	"Last traded price, or the latest price while the bar is forming."
 	Close: Float!
+	"Traded volume in the base asset (BTC for `BTCUSDT`, shares for equities)."
 	Volume: Float!
 }
-type Rsi {
-	value: Float!
-	k: Float!
-	d: Float!
-}
-type Aroon {
-	up: Float!
-	down: Float!
-}
-type Macd {
-	line: Float!
-	histogram: Float!
-}
-type Zscore {
-	value: Float!
-	mid: Float!
-	hi: Float!
-	lo: Float!
-}
+
+"Technical indicators of one bar. Lengths are in bars of the asset's timeframe (4 hours for crypto, 1 day for equities)."
 type Formula {
+	"Relative strength index and its stochastic oscillator."
 	rsi: Rsi!
+	"Aroon trend indicator."
 	aroon: Aroon!
+	"Moving-average convergence/divergence."
 	macd: Macd!
+	"Rolling z-score of the close and its ±2σ price bands."
 	z: Zscore!
+	"The 200-day trend EMA of the close: a 1,200-bar EMA on 4-hour crypto, 200 bars on daily equities. The bot's regime line."
 	ema: Float!
 }
+
+"Relative strength index (RSI) and stochastic RSI."
+type Rsi {
+	"14-bar RSI from exponentially weighted gains and losses, 0–100."
+	value: Float!
+	"Stochastic RSI %K: where the RSI sits in its 14-bar range, smoothed over 3 bars, 0–100."
+	k: Float!
+	"Stochastic RSI %D: %K smoothed over a further 3 bars, 0–100."
+	d: Float!
+}
+
+"Aroon indicator over 14 bars: how recently the highest and lowest closes occurred."
+type Aroon {
+	"100 when the 14-bar high was this bar, falling to 0 as it ages."
+	up: Float!
+	"100 when the 14-bar low was this bar, falling to 0 as it ages."
+	down: Float!
+}
+
+"MACD with the standard 12/26/9 lengths."
+type Macd {
+	"MACD line: 12-bar EMA minus 26-bar EMA of the close, in price units."
+	line: Float!
+	"""
+	The 9-bar EMA of `line`, which is the MACD **signal line**, not the
+	histogram. The histogram is `line - histogram`. The name is kept for
+	compatibility.
+	"""
+	histogram: Float!
+}
+
+"""
+Rolling z-score of the close over the last 180 bars (30 days on 4-hour crypto,
+about 8.5 months on daily equities), and the same window's bands in price
+space, so `Close == hi` exactly when `value == 2`.
+"""
+type Zscore {
+	"(close − mean) / standard deviation of the last 180 closes. 0 until 30 bars of history exist."
+	value: Float!
+	"Mean of the last 180 closes."
+	mid: Float!
+	"Mean + 2 standard deviations, in price."
+	hi: Float!
+	"Mean − 2 standard deviations, in price. A close below it is a −2σ deep-value reading."
+	lo: Float!
+}
+
+"The model's output on one bar. Only `other` is populated; the remaining blocks belong to a retired neural-network ensemble and are always 0."
 type Ai {
-	bigmome: Bigmome!
-	sell: Sell!
-	smallmome: Smallmome!
-	buy: BUY!
-	mome: mome!
+	"Retired; always 0."
+	bigmome: Bigmome! @deprecated(reason: "Retired DNN ensemble output; always 0.")
+	"Retired; always 0."
+	sell: Sell! @deprecated(reason: "Retired DNN ensemble output; always 0.")
+	"Retired; always 0."
+	smallmome: Smallmome! @deprecated(reason: "Retired DNN ensemble output; always 0.")
+	"Retired; always 0."
+	buy: BUY! @deprecated(reason: "Retired DNN ensemble output; always 0.")
+	"Retired; always 0."
+	mome: mome! @deprecated(reason: "Retired DNN ensemble output; always 0.")
+	"The live trading signal."
 	other: Other!
 }
+
+"Retired DNN momentum outputs. Every field is always 0."
 type Bigmome {
+	"Always 0."
 	BUY2: Float!
+	"Always 0."
 	BUY1: Float!
+	"Always 0."
 	ambi: Float!
 }
+
+"Retired DNN topping-model outputs. Every field is always 0."
 type Sell {
+	"Always 0."
 	amb0: Float!
+	"Always 0."
 	amb1: Float!
+	"Always 0."
 	amb2: Float!
+	"Always 0."
 	amb3: Float!
+	"Always 0."
 	amb99: Float!
 }
+
+"Retired DNN short-momentum outputs. Every field is always 0."
 type Smallmome {
+	"Always 0."
 	amo: Float!
+	"Always 0."
 	ci: Float!
 }
+
+"Retired DNN buy-model outputs. Every field is always 0."
 type BUY {
+	"Always 0."
 	ambb: Float!
+	"Always 0."
 	ambb5: Float!
+	"Always 0."
 	ww6: Float!
+	"Always 0."
 	ww7: Float!
 }
+
+"Retired DNN momentum outputs. Every field is always 0."
 type mome {
+	"Always 0."
 	amb14: Float!
+	"Always 0."
 	amb15: Float!
+	"Always 0."
 	amb13: Float!
+	"Always 0."
 	amb55: Float!
+	"Always 0."
 	amb14p: Float!
+	"Always 0."
 	amb15p: Float!
+	"Always 0."
 	amb13p: Float!
+	"Always 0."
 	amb55p: Float!
 }
+
+"""
+The trading signal on one bar, in two views:
+
+* `BUYSELL*` marks **where** a bottom or top was. A top is dated back to its
+  peak, which is only known bars later, so these fields look ahead. Use them
+  to draw markers, never to trade or score.
+* `ACTION*` marks the bar the signal became **known** and tradeable. This is
+  what the bot, the paper strategies and the signal log use.
+"""
 type Other {
-	amo: Float!
-	amo1: Float!
+	"Always 0."
+	amo: Float! @deprecated(reason: "Retired DNN output; always 0.")
+	"Always 0."
+	amo1: Float! @deprecated(reason: "Retired DNN output; always 0.")
+	"""
+	Signal at the bar where it happened: `0` HOLD, `1` BUY (confirmed
+	deep-value bottom, "zbuy"), `2` SELL (cycle top, "peak", dated back to the
+	peak), `3` ACCUMULATE (actionable dip below BUY conviction), `4` WATCH
+	(low-conviction dip, chart only, never traded).
+	"""
 	BUYSELL: Float!
+	"Label of `BUYSELL`: `\"\"`, `zbuy`, `peak`, `accumulate` or `watch`."
 	BUYSELLevel: String!
+	"Model confidence of `BUYSELL`, 0–1: the zbuy model's recovery probability for buys, the peak model's topping probability for sells. A probability, not a measured hit rate (see `SignalHitRate`)."
 	BUYSELLconf: Float!
-	# Signal on the bar it becomes known and tradeable (BUYSELL marks where a
-	# top/bottom was; a top is only confirmed bars later). 0 = HOLD.
+	"""
+	Signal on the bar it became known: `0` HOLD, `1` BUY, `2` SELL, `3`
+	ACCUMULATE (`4` WATCH never appears here). A BUY acts on its own bar; a SELL
+	acts on the bar whose drawdown confirmed the top, after the peak itself.
+	"""
 	ACTION: Float!
+	"Model confidence of `ACTION`, 0–1."
 	ACTIONconf: Float!
-	# Open time (ms) of the bar the action refers to: the top for a SELL.
+	"`opentime` (epoch milliseconds) of the bar the action refers to: the bar itself for a BUY or ACCUMULATE, the peak bar for a SELL. 0 for HOLD."
 	ACTIONref: Float!
 }
-# Backend-computed trading-bot state (regime + signals + backtest). Computed in
-# the Python pipeline and merely displayed by the frontend.
+
+"""
+The trading bot's full backtest over the asset's history, computed by the
+pipeline after each bar closes.
+
+Bar-indexed series (`t` through `hold`) all have the same length and share
+an index; `entries` through `swingSells` are indices into them. History before
+the bot's paper start replays the current model's signals, so it is
+in-sample.
+"""
 type Bot {
+	"`RISK_ON` when more than 1% is invested on the latest bar, `CASH` otherwise, `UNKNOWN` when no backtest exists yet."
 	stance: String!
+	"Bot equity on the latest bar as a multiple of its value at `startIdx` (`136.9` = ×136.9), net of a 1% fee per side."
 	botMult: Float!
+	"Buy & hold over the same span, as a multiple, without costs."
 	bhMult: Float!
+	"Latest close versus the 200-day trend EMA, in percent (`-2.5` = 2.5% below)."
 	emaGapPct: Float!
+	"Index of the first traded bar. Earlier bars only warm up the 200-day EMA (1,200 bars on 4-hour data)."
 	startIdx: Int!
+	"Bar open times, epoch **seconds**, UTC."
 	t: [Float!]!
+	"Close of each bar."
 	close: [Float!]!
+	"200-day trend EMA of each bar."
 	ema: [Float!]!
+	"The deep-break line, 8% below `ema`. Closing below it while armed exits to cash."
 	deepBreak: [Float!]!
+	"Share of bot equity invested on each bar, 0–1."
 	inMarket: [Float!]!
+	"Bot equity on each bar, 1.0 at `startIdx`."
 	equity: [Float!]!
+	"Buy & hold equity on each bar, 1.0 at `startIdx`."
 	hold: [Float!]!
+	"Bars where the bot entered a trend position."
 	entries: [Int!]!
+	"Bars where the bot sold a slice at a confirmed peak."
 	trims: [Int!]!
+	"Bars where the bot exited to cash on a deep break or the catastrophe stop."
 	exits: [Int!]!
+	"Bars where the bot bought a deep dip below the EMA (a bear-market swing)."
 	swingBuys: [Int!]!
+	"Bars where a bear-market swing was sold, at a bounce peak or the 20% knife stop."
 	swingSells: [Int!]!
+	"Bitcoin halving-cycle phase on the latest bar: `ACCUMULATION`, `BULL`, `DISTRIBUTION` or `BEAR`. Empty for equities."
 	cyclePhase: String!
+	"Days since the last Bitcoin halving on the latest bar. 0 for equities."
 	cycleDay: Int!
-	# Daily paper strategies (one closed UTC day per entry of paperT, seconds),
-	# with the same costs and next-day holding as the paper ledger.
+	"Closed UTC days the paper strategies are sampled on, epoch **seconds**."
 	paperT: [Float!]!
+	"Daily paper strategies replayed over the same span, with paper-ledger costs (0.15% per side crypto, 0.12% equities)."
 	strategies: [PaperStrategy!]!
+	"Risk-adjusted, luck-corrected scoring of the bot and the paper strategies. Null until the pipeline has computed it."
+	validation: Validation
 }
+
+"One daily paper strategy. `equity` and `position` align with `Bot.paperT`."
 type PaperStrategy {
+	"Rule name: `buy_hold`, `ema200`, `candidate`, `trend_blend`, `regime` or `blend_trim`."
 	name: String!
+	"Final equity as a multiple of the start."
 	mult: Float!
+	"Why the rule holds its latest position, for example `above_ema`, `stop_armed` or `bear`."
 	reason: String!
+	"Equity on each day, 1.0 minus the entry cost on the first day."
 	equity: [Float!]!
+	"Share invested on each day, 0–1. Decided at the daily close and held the next day."
 	position: [Float!]!
 }
+
+"A user's account."
 type User {
+	"The user's name."
 	nameuser: String!
-	balance:[balance!]!
-	
+	"One entry per asset held."
+	balance: [balance!]!
 }
+
+"Holding of one asset."
 type balance {
+	"Exchange symbol, for example `BTCUSDT`."
 	cryptoName: String!
+	"Value of the holding as last synced by the pipeline."
 	totale: Float!
 }
 
-type Query {
-  	crypto(name: String!): crypto!
-	# Lazy-loaded candle window. `before` is a cursor (opentime); omit it for the
-	# most recent `limit` bars, or pass the oldest loaded opentime to backfill.
-	candles(name: String!, before: Float, limit: Int!): CandlePage!
-	cryptoMeta(name: String!): CryptoMeta!
-	User(nameuser: String!): User!
-	# Registered assets split by class: crypto pairs (quoted in USDT) and
-	# equities/ETFs (quoted in USD).
-	symbols: Symbols!
-	bot(name: String!): Bot!
+"""
+Validation of the bot and paper strategies: what a reviewer needs before
+trusting a growth multiple. Scores use daily returns, each net of its own
+costs, over the bot's span.
+"""
+type Validation {
+	"Strategy configurations tried before the live ones were chosen: logged trials plus an estimated 100 unlogged ones. Used to deflate Sharpe ratios and correct p-values."
+	nTrials: Int!
+	"Return periods per year used to annualise: 365 for crypto, 252 for equities."
+	periodsPerYear: Int!
+	"`buy_hold` first, then `bot`, then each paper strategy."
+	scorecards: [Scorecard!]!
+	"Every buy & hold drawdown deeper than 35%, peak to trough, oldest first."
+	stress: [StressWindow!]!
+	"Hit rate of each signal type (`zbuy`, `peak`)."
+	signals: [SignalHitRate!]!
+	"How the bot's result moves when its thresholds are nudged. Null when not computed."
+	sensitivity: Sensitivity
+	"How much of the signal history was recorded when it happened. Null until the signal log has run."
+	integrity: SignalIntegrity
 }
 
-type Symbols {
-	crypto: [String!]!
-	stocks: [String!]!
+"Risk-adjusted performance of one strategy. Ratios are fractions (`0.55` = 55%)."
+type Scorecard {
+	"`buy_hold`, `bot`, or a `PaperStrategy.name`."
+	name: String!
+	"Final equity as a multiple of the start."
+	mult: Float!
+	"Compound annual growth rate."
+	cagr: Float!
+	"Annualised mean daily return divided by its standard deviation (risk-free rate 0)."
+	sharpe: Float!
+	"Like `sharpe`, but only returns below zero count as risk."
+	sortino: Float!
+	"Worst peak-to-trough loss, ≤ 0 (`-0.78` = −78%)."
+	maxDd: Float!
+	"`cagr` divided by the magnitude of `maxDd`."
+	calmar: Float!
+	"Share of days spent below a previous equity high."
+	underwaterPct: Float!
+	"Longest run of return periods below a previous equity high (calendar days for crypto, trading days for equities)."
+	longestUnderwaterDays: Int!
+	"Mean return on buy & hold's up days as a share of buy & hold's. 1 for buy & hold itself."
+	upCapture: Float!
+	"Mean return on buy & hold's down days as a share of buy & hold's. Below `upCapture` is what timing should achieve."
+	downCapture: Float!
+	"Deflated Sharpe ratio (Bailey & López de Prado): probability the true Sharpe is above zero, given `nTrials` tries and the returns' skew and kurtosis."
+	deflatedSharpe: Float!
+	"One-sided p-value that this Sharpe beats buy & hold's (Jobson–Korkie test with Memmel's correction; assumes normal, independent returns). 1 for buy & hold itself."
+	beatsHoldP: Float!
+	"`beatsHoldP` corrected for `nTrials` tries (Šidák). Below 0.05 means the edge survives the search that produced it."
+	beatsHoldPAdj: Float!
+	"Average share of capital invested."
+	exposure: Float!
+	"Cost charged per buy or sell, as a fraction of the amount traded (`0.01` = 1%). 0 for buy & hold."
+	costPerSide: Float!
+}
+
+"A buy & hold drawdown deeper than 35%, from peak to trough."
+type StressWindow {
+	"Day of the peak, epoch **seconds**, UTC."
+	start: Float!
+	"Day of the trough, epoch **seconds**, UTC."
+	end: Float!
+	"Buy & hold return over the window, < −0.35."
+	depth: Float!
+	"Each strategy's return over the same window, keyed by `Scorecard.name`."
+	returns: [NamedValue!]!
+}
+
+"A named number."
+type NamedValue {
+	"`Scorecard.name` of the strategy."
+	name: String!
+	"Return over the window, as a fraction."
+	value: Float!
+}
+
+"""
+How often one signal type was right, against the base rate of acting on any
+bar. A BUY is right when price rises 10% before it falls 8%, within 15 days of
+the bar it became known; a SELL is right on the mirror image (−10% before
++8%). Events that resolve neither way count as misses.
+"""
+type SignalHitRate {
+	"`zbuy` (BUY signals) or `peak` (SELL signals)."
+	kind: String!
+	"Events with a full 15 days of later data."
+	events: Int!
+	"Events that were right."
+	hits: Int!
+	"`hits / events`."
+	rate: Float!
+	"Lower bound of the 95% Wilson interval of `rate`."
+	ciLow: Float!
+	"Upper bound of the 95% Wilson interval of `rate`."
+	ciHigh: Float!
+	"Hit rate of acting on every bar since the bot's start. The signal has an edge only when `ciLow` is above it."
+	baseRate: Float!
+	"Recent events still inside their 15-day window, excluded from `events`."
+	pending: Int!
+}
+
+"""
+The bot re-run with each hand-tuned threshold moved −25% and +25%, one at a
+time, plus once with the halving-cycle overlay switched off. Signals are
+unchanged; only the trading rules move.
+"""
+type Sensitivity {
+	"Result with the live settings."
+	base: SweepResult!
+	"One row per nudge."
+	rows: [SweepRow!]!
+	"Lowest Sharpe across the ±25% rows."
+	sharpeMin: Float!
+	"Highest Sharpe across the ±25% rows."
+	sharpeMax: Float!
+	"Worst relative change in the multiple across the ±25% rows (`-0.33` = 33% lower)."
+	worstMultChange: Float!
+}
+
+"The bot's result under one setting."
+type SweepResult {
+	"Final equity multiple."
+	mult: Float!
+	"Annualised Sharpe of daily returns."
+	sharpe: Float!
+	"Worst peak-to-trough loss, ≤ 0."
+	maxDd: Float!
+}
+
+"The bot's result with one threshold changed."
+type SweepRow {
+	"`regime_buf` (deep-break buffer), `regime_cat` (catastrophe stop), `regime_redep` (redeploy band), `peak_trim` (trim size), `swing_stop` (bear-swing knife stop), or `cycle_overlay` (overlay switched off)."
+	param: String!
+	"Multiplier applied to the live value: 0.75 or 1.25. 0 for `cycle_overlay`."
+	factor: Float!
+	"The threshold's value in this run, as a fraction. 0 for `cycle_overlay`."
+	value: Float!
+	"Final equity multiple."
+	mult: Float!
+	"Annualised Sharpe of daily returns."
+	sharpe: Float!
+	"Worst peak-to-trough loss, ≤ 0."
+	maxDd: Float!
+}
+
+"""
+Audit of the append-only signal log against the signals published now. Every
+logged signal is counted once in `live`, `backfilled` or `late`; `vanished`
+overlaps them.
+"""
+type SignalIntegrity {
+	"Signals in the log."
+	logged: Int!
+	"Logged within two bars of their bar closing: proven to have been known at the time."
+	live: Int!
+	"Seeded in the log's first batch. Not proof of when they were known."
+	backfilled: Int!
+	"Added long after their bar closed: the model added a signal to the past. Should be 0."
+	late: Int!
+	"Logged once but no longer published: the model removed a signal from the past. Should be 0."
+	vanished: Int!
+	"When the log's first batch was written, epoch **milliseconds**, UTC."
+	firstLoggedMs: Float!
+	"Close of the earliest bar whose signal was logged live, epoch **milliseconds**, UTC. 0 when none was."
+	liveSinceMs: Float!
+}
+
+"""
+A paper account of equal slots, one per asset. Each asset is decided once a day at
+its close and filled at the next open. Money is in USD.
+"""
+type PaperBot {
+	"When the bot started, epoch milliseconds, UTC."
+	startedAt: Float!
+	"When the bot last updated the account, epoch milliseconds, UTC."
+	updatedAt: Float!
+	"True when the bot has not updated for 5 minutes."
+	stale: Boolean!
+	"Share of the traded value paid on every buy and every sell: `0.02` is 2%."
+	fee: Float!
+	"Money the account started with."
+	start: Float!
+	"What the account is worth now."
+	equity: Float!
+	"What it would be worth had every asset been bought at the start, with the same fee, and kept."
+	hold: Float!
+	"""
+	What `paperBot` was worth when the challenger started, at the prices the challenger
+	started from. `paperBot.equity / rivalStart - 1` compares with `equity / start - 1` here.
+	Null for `paperBot` itself.
+	"""
+	rivalStart: Float
+	"One entry per asset."
+	slots: [PaperSlot!]!
+	"The bot's own trades, newest first (up to 500). They are never changed afterwards."
+	trades: [PaperTrade!]!
+	"The account at the end of each UTC day, oldest first (up to 500)."
+	curve: [PaperPoint!]!
+}
+
+"One asset's share of the paper account."
+type PaperSlot {
+	"Exchange symbol or ticker."
+	symbol: String!
+	"Latest price."
+	price: Float!
+	"Open time of the bar `price` comes from, epoch milliseconds, UTC."
+	priceAt: Float!
+	"What the slot is worth now, cash or shares."
+	value: Float!
+	"What the slot would be worth had the asset been bought at the start and kept."
+	hold: Float!
+	"Units held. 0 while in cash."
+	shares: Float!
+	"The open position. Null while in cash."
+	entry: PaperEntry
+	"A decision waiting for the next open. Null when there is none."
+	order: PaperOrder
+	"What decides this asset: its own trend, the market's, or both."
+	levels: [PaperLevel!]!
+	"What the rule would have traded over all of history, oldest first. A replay, not trades of the bot."
+	replay: [PaperFill!]!
+}
+
+"An open position."
+type PaperEntry {
+	"When it was bought, epoch milliseconds, UTC."
+	t: Float!
+	"Price paid per unit."
+	price: Float!
+	"Money put in, the fee included."
+	paid: Float!
+}
+
+"A decision that is filled at the next open."
+type PaperOrder {
+	"`buy` or `sell`."
+	side: String!
+	"Open time of the day whose close decided it, epoch milliseconds, UTC."
+	decidedOn: Float!
+	"Why, as in `PaperTrade.reason`."
+	reason: String!
+}
+
+"""
+The strength of one trend, as the delta of a call option on the price struck at its
+moving average, and the levels at which the rule acts.
+"""
+type PaperLevel {
+	"`own` for the asset's price, `market` for BTC (coins) or SPY (stocks)."
+	source: String!
+	"Now: near 0 is a strong downtrend, near 1 a strong uptrend."
+	delta: Float!
+	"The rule buys once `delta` is this high. Above 1 it never is: a trend that calm does not pay for the fees."
+	buyDelta: Float!
+	"The rule sells once `delta` is this low. Below what is usual for a dip bought by zbuy, until its trend has recovered. Below 0 it never is."
+	sellDelta: Float!
+	"Yearly volatility, `0.4` = 40%."
+	volatility: Float!
+	"Price that would give a buy at today's average and volatility. Null when no price would."
+	buyAt: Float
+	"Price that would give a sell. Null when no price would."
+	sellAt: Float
+}
+
+"A trade in a replay of history."
+type PaperFill {
+	"When it would have been filled, epoch milliseconds, UTC."
+	t: Float!
+	"`buy` or `sell`."
+	side: String!
+	"Opening price it would have been filled at."
+	price: Float!
+	"Why, as in `PaperTrade.reason`."
+	reason: String!
+}
+
+"A trade the paper bot made."
+type PaperTrade {
+	"Exchange symbol or ticker."
+	symbol: String!
+	"`buy` or `sell`."
+	side: String!
+	"Open time of the bar it was filled at, epoch milliseconds, UTC."
+	t: Float!
+	"Fill price."
+	price: Float!
+	"Value traded, before the fee."
+	value: Float!
+	"Fee paid."
+	fee: Float!
+	"""
+	`trend` (the trend became strong enough), `zbuy` (the AI found a dip), `own
+	protect` or `market protect` (that trend broke), `stop` (a dip kept falling), `zsell` (the
+	challenger's model gave a sell signal), `start` (the rule was already
+	invested when the bot started) or `catch up` (revised prices changed the decision).
+	"""
+	reason: String!
+	"Result of the whole position after both fees, `0.25` = +25%. Null for a buy."
+	gain: Float
+}
+
+"The account at the end of one UTC day."
+type PaperPoint {
+	"Start of the day, epoch milliseconds, UTC."
+	day: Float!
+	"Value of the account."
+	equity: Float!
+	"Value had everything been bought at the start and kept."
+	hold: Float!
+	"Money put in by then."
+	start: Float!
+}
+
+"Shares of one stock traded at each price, from one-minute bars of regular trading hours. Prices are in USD."
+type TradeBook {
+	"Ticker."
+	name: String!
+	"Provider of the bars, for example `twelvedata`."
+	source: String!
+	"End of the latest minute included, epoch milliseconds, UTC."
+	t: Float!
+	"When the collector last refreshed this, epoch milliseconds, UTC."
+	updatedAt: Float!
+	"Milliseconds between refreshes while the market is open."
+	everyMs: Float!
+	"Closing price of the latest minute."
+	last: Float!
+	"The trade book over the latest trading day and over the latest 5, in that order."
+	ranges: [TradeBookRange!]!
+	"The latest 30 minutes of the latest trading day, newest first."
+	minutes: [TradeBookMinute!]!
+}
+
+"The trade book over a number of trading days."
+type TradeBookRange {
+	"Trading days covered, the current one included."
+	days: Int!
+	"Start of the first minute covered, epoch milliseconds, UTC."
+	from: Float!
+	"All shares traded in this time, those outside the listed rows included."
+	shares: Float!
+	"The same trades in narrower and wider rows, finest first: about 0.02%, 0.1%, 0.25% and 0.5% of the price per row."
+	groups: [TradeBookGroup!]!
+}
+
+"The trade book at one row width."
+type TradeBookGroup {
+	"Width of one row, in price."
+	bucketSize: Float!
+	"Lower edge of the row with the most shares. It may lie outside `rows`."
+	mostTraded: Float!
+	"Highest price first, without gaps: up to 12 rows above and below the one holding `last`, within the prices traded."
+	rows: [TradeBookRow!]!
+}
+
+"""
+Shares traded in one price row. A minute's shares are spread evenly between its
+lowest and highest price, because the source does not list single trades.
+"""
+type TradeBookRow {
+	"Lower edge of the row. It reaches up to, but not including, this plus `bucketSize`."
+	price: Float!
+	"Shares traded in the row."
+	shares: Float!
+}
+
+"One minute of trading."
+type TradeBookMinute {
+	"Start of the minute, epoch milliseconds, UTC."
+	t: Float!
+	"First price of the minute."
+	open: Float!
+	"Last price of the minute."
+	close: Float!
+	"Shares traded in the minute."
+	shares: Float!
+}
+
+"""
+The order book of one crypto pair at one moment, and the trades leading up to
+it. Prices are in the quote currency, sizes in the base asset (BTC for
+`BTCUSDT`), notionals in the quote currency.
+"""
+type OrderBook {
+	"Exchange symbol."
+	name: String!
+	"Exchange the book comes from, for example `coinbase`. It is that venue's book only, not the whole market's."
+	source: String!
+	"The exchange's own name of the pair, for example `BTC-USD`."
+	product: String!
+	"`live`, `reconnecting` (the exchange feed was lost) or `stopped` (the collector was shut down)."
+	status: String!
+	"True when this is not the current market: `status` is not `live`, or `ageMs` is over 5,000."
+	stale: Boolean!
+	"Milliseconds since the collector last heard from the exchange, measured when this was read."
+	ageMs: Float!
+	"When the collector last heard from the exchange, by the collector's clock, epoch milliseconds, UTC."
+	receivedAt: Float!
+	"Time of the book by the exchange's clock, epoch milliseconds, UTC. Compare it with the other times in this type."
+	t: Float!
+	"Highest price someone is bidding."
+	bestBid: Float!
+	"Lowest price someone is asking."
+	bestAsk: Float!
+	"Halfway between `bestBid` and `bestAsk`."
+	mid: Float!
+	"`bestAsk` minus `bestBid`, in price."
+	spread: Float!
+	"The spread in basis points of `mid` (1 = 0.01%)."
+	spreadBps: Float!
+	"Width of one row of `bids` and `asks`, in price: about 0.02% of the price, rounded up to 1, 2 or 5 × a power of ten."
+	bucketSize: Float!
+	"Up to 20 price buckets with buy orders, highest first. A bucket holds the orders from its `price` up to one `bucketSize` above."
+	bids: [BookLevel!]!
+	"Up to 20 price buckets with sell orders, lowest first. A bucket holds the orders from its `price` down to one `bucketSize` below."
+	asks: [BookLevel!]!
+	"The same book in wider and narrower rows, finest first: about 0.002%, 0.02%, 0.1% and 0.4% of the price per row (1, 10, 50 and 200 for BTC near 47,000)."
+	groups: [BookGroup!]!
+	"Depth and imbalance within 0.1%, 0.5%, 1% and 2% of `mid`, in that order."
+	depth: [DepthBand!]!
+	"Walls standing now, bids first, nearest to `mid` first: up to the 8 largest per side."
+	walls: [Wall!]!
+	"The last 20 walls that were consumed or pulled, newest first. Walls that were moved to another price, or cancelled away from the market, are left out: market makers do both all day."
+	wallEvents: [WallEvent!]!
+	"The last 50 prints, newest first."
+	trades: [Print!]!
+	"The last 20 prints flagged `large`, newest first. They can be much older than `trades`."
+	largeTrades: [Print!]!
+	"Aggressive buying against selling over the last minute."
+	flow: TradeFlow!
+}
+
+"""
+The order book at one row width. Rows follow the rules of `OrderBook.bids` and
+`OrderBook.asks`: up to 20 per side, within 10% of `mid`.
+"""
+type BookGroup {
+	"Width of one row, in price."
+	bucketSize: Float!
+	"Buy orders, highest price first."
+	bids: [BookLevel!]!
+	"Sell orders, lowest price first."
+	asks: [BookLevel!]!
+}
+
+"One row of the order book: every order in one price bucket."
+type BookLevel {
+	"The bucket's outer edge: its lowest price for bids, its highest for asks."
+	price: Float!
+	"Total size of the orders in the bucket, in the base asset."
+	size: Float!
+	"Size from the best price through this bucket, in the base asset."
+	total: Float!
+}
+
+"Resting orders within a distance of the mid price."
+type DepthBand {
+	"Distance from `mid`, in percent (`0.5` = 0.5%)."
+	pct: Float!
+	"Value of the buy orders within that distance below `mid`, in the quote currency."
+	bid: Float!
+	"Value of the sell orders within that distance above `mid`, in the quote currency."
+	ask: Float!
+	"(`bid` − `ask`) / (`bid` + `ask`): 1 is all buy orders, −1 all sell orders, 0 balanced."
+	imbalance: Float!
+}
+
+"""
+A wall: one exact price holding far more than the levels around it. It must be
+worth at least $100,000 and exceed the median level of its side (within 2% of
+`mid`) by 10 scaled median absolute deviations, for 5 seconds. These are the
+collector's defaults and can be configured.
+
+A wall can be one order or many, by one participant or many: public data does
+not tell.
+"""
+type Wall {
+	"`bid` (buy orders, holding the price up) or `ask` (sell orders, holding it down)."
+	side: String!
+	"The exact price."
+	price: Float!
+	"Size resting there now, in the base asset."
+	size: Float!
+	"`price` × `size`, in the quote currency."
+	notional: Float!
+	"Distance from `mid`, in percent."
+	distancePct: Float!
+	"When the wall was first seen, epoch milliseconds, UTC, by the exchange's clock. It may be older: tracking starts with the collector. Its age is `OrderBook.t - since`."
+	since: Float!
+	"Size that has traded against this price since then, in the base asset. A wall that absorbs volume and still stands is really holding the price."
+	absorbed: Float!
+}
+
+"""
+How a wall ended, meaning at least half of it went:
+
+* `consumed`: trades at that price explain at least half of what vanished.
+* `pulled`: it was cancelled while the price was within 0.3% and approaching,
+  and no wall of similar size appeared on the same side at the same moment.
+
+A pulled wall is a **hint** of spoofing (showing size with no intention to
+trade), not proof: anyone may withdraw a large order as the price nears.
+"""
+type WallEvent {
+	"`bid` or `ask`."
+	side: String!
+	"The exact price."
+	price: Float!
+	"Size that stood there before it went, in the base asset."
+	size: Float!
+	"`consumed` or `pulled`."
+	outcome: String!
+	"Share of the vanished size that trades explain, 0–1."
+	fillRatio: Float!
+	"Size that traded against the wall over its whole life, in the base asset."
+	absorbed: Float!
+	"Distance from `mid` when it ended, in percent. Negative when the price had passed it."
+	distancePct: Float!
+	"When the wall was first seen, epoch milliseconds, UTC, by the exchange's clock."
+	since: Float!
+	"When it ended, epoch milliseconds, UTC, by the exchange's clock."
+	endedAt: Float!
+}
+
+"""
+One public trade print. The fills one incoming order made at the same instant
+are added up, because the exchange publishes each of them as a separate trade.
+"""
+type Print {
+	"The exchange's id of its first fill. Increases with time; unique within a pair."
+	id: Float!
+	"When it traded, epoch milliseconds, UTC, by the exchange's clock."
+	t: Float!
+	"Side of the incoming order: `buy` took sell orders, `sell` took buy orders."
+	side: String!
+	"Average price of its fills."
+	price: Float!
+	"Size traded, in the base asset."
+	size: Float!
+	"Value traded, in the quote currency."
+	notional: Float!
+	"How many resting orders it filled against."
+	fills: Int!
+	"True for a large trade: at least $10,000 by default, and in the top 1% of the prints before it."
+	large: Boolean!
+}
+
+"Volume of incoming orders by side: who was in a hurry."
+type TradeFlow {
+	"Seconds covered: 60, or less while the collector has not seen a full minute of trades."
+	seconds: Float!
+	"Size bought by incoming orders, in the base asset."
+	buy: Float!
+	"Size sold by incoming orders, in the base asset."
+	sell: Float!
+	"The part of `buy` from large trades."
+	largeBuy: Float!
+	"The part of `sell` from large trades."
+	largeSell: Float!
+	"Number of prints."
+	prints: Int!
+}
+
+"""
+The trading rule ("Fall Guard") on one asset: stay invested and step aside from the big
+falls. `t`, `equity`, `hold` and `part` share one index, one entry per day.
+"""
+type GuardPanel {
+	"When the pipeline computed it, epoch milliseconds, UTC."
+	updatedAt: Float!
+	"Money both start with, in USD."
+	start: Float!
+	"Share of the traded value paid on every buy and every sell: `0.02` is 2%."
+	fee: Float!
+	"The days, epoch milliseconds, UTC. The last one is still running."
+	t: [Float!]!
+	"What the rule is worth at the end of each day, in USD."
+	equity: [Float!]!
+	"What buying once and keeping is worth, in USD."
+	hold: [Float!]!
+	"Units that buying once bought: `hold` divided by it is the asset's closing price. Null until the pipeline has computed it again."
+	holdUnits: Float
+	"Share of the money that is invested: `1`, `0.5` or `0`."
+	part: [Float!]!
+	"The rule's biggest fall from a high: `-0.3` is 30% down."
+	drop: Float!
+	"The biggest fall from a high of buying once and keeping."
+	holdDrop: Float!
+	"What the rule bought and sold, oldest first."
+	trades: [GuardTrade!]!
+	"Time of the last trade, epoch milliseconds, UTC. Null when there was none."
+	since: Float
+	"Why the last trade was made, as in `GuardTrade.reason`."
+	reason: String!
+	"The rule does not sell before this time (epoch milliseconds, UTC), after a strong zbuy. Null when it may."
+	keepUntil: Float
+	"True for a coin in the bad year of Bitcoin's four-year cycle."
+	inBadYear: Boolean!
+}
+
+"Where the trading rule stands on one asset, and how it did against buying once and keeping."
+type GuardStance {
+	"Exchange symbol or ticker."
+	symbol: String!
+	"Share of the money that is invested today: `1`, `0.5` or `0`."
+	part: Float!
+	"Time of the last trade, epoch milliseconds, UTC. Null when there was none."
+	since: Float
+	"Why the last trade was made, as in `GuardTrade.reason`."
+	reason: String!
+	"The rule does not sell before this time (epoch milliseconds, UTC), after a strong zbuy. Null when it may."
+	keepUntil: Float
+	"True for a coin in the bad year of Bitcoin's four-year cycle."
+	inBadYear: Boolean!
+	"First day of the history, epoch milliseconds, UTC."
+	from: Float!
+	"Money both started with on that day, in USD."
+	start: Float!
+	"What the rule made of it, in USD."
+	equity: Float!
+	"What buying once and keeping made of it, in USD."
+	hold: Float!
+	"The rule's biggest fall from a high: `-0.3` is 30% down."
+	drop: Float!
+	"The biggest fall from a high of buying once and keeping."
+	holdDrop: Float!
+}
+
+"The practice account of the trading rule. Money is in USD."
+type GuardAccount {
+	"True for the owner's holdings, false for the USD 10,000 account."
+	own: Boolean!
+	"When the bot started, epoch milliseconds, UTC."
+	startedAt: Float!
+	"When the bot last updated the account, epoch milliseconds, UTC."
+	updatedAt: Float!
+	"True when the bot has not updated for 2 minutes."
+	stale: Boolean!
+	"Share of the traded value paid on every buy and every sell: `0.02` is 2%."
+	fee: Float!
+	"Money the account started with. For holdings, what they were worth when they were taken over."
+	start: Float!
+	"What the account is worth now."
+	equity: Float!
+	"What it would be worth had the holdings simply been kept, or for the USD 10,000 account the same assets been bought in equal parts at the start with the same fee."
+	hold: Float!
+	"Money that is not invested. It earns interest."
+	cash: Float!
+	"Fees paid so far."
+	fees: Float!
+	"The account's biggest fall from a high: `-0.3` is 30% down."
+	drop: Float!
+	"The biggest fall from a high of buying and keeping."
+	holdDrop: Float!
+	"One entry per asset."
+	positions: [GuardPosition!]!
+	"What the rule will trade at the next market open."
+	orders: [GuardOrder!]!
+	"What the bot bought and sold, oldest first."
+	trades: [GuardTrade!]!
+	"The averages that decide."
+	lines: GuardLines!
+	"When the rule decides next."
+	next: GuardNext!
+	"The bad years of Bitcoin's four-year cycle, oldest first. The last one is an estimate."
+	badYears: [GuardPeriod!]!
+	"True while a bad year keeps the coins out."
+	inBadYear: Boolean!
+	"Canadian dollars for one US dollar. Null while the rate is unknown."
+	usdcad: Float
+}
+
+"What the practice account holds of one asset."
+type GuardPosition {
+	"Exchange symbol or ticker."
+	symbol: String!
+	"Units held, `dip` included. 0 while out."
+	units: Float!
+	"Latest price."
+	price: Float!
+	"Time of `price`, epoch milliseconds, UTC."
+	priceAt: Float!
+	"What the units are worth now."
+	value: Float!
+	"Money put into the units held, fees included."
+	paid: Float!
+	"Gain on the units held: `0.1` is 10%. Null while out."
+	gain: Float
+	"Share of the whole account."
+	share: Float!
+	"Share of the asset's own money that is invested, without `dip`: `1`, `0.5` or `0`."
+	part: Float!
+	"The asset's own money that waits to be invested."
+	waiting: Float!
+	"Time of the last trade, epoch milliseconds, UTC. Null before the first one."
+	since: Float
+	"Why the last trade was made, as in `GuardTrade.reason`."
+	reason: String!
+	"The rule does not sell before this time (epoch milliseconds, UTC), after a strong zbuy. Null when it may."
+	keepUntil: Float
+	"What the account's cash part bought of this coin. Null when nothing."
+	dip: GuardDip
+	"""
+	False for a holding that is only kept, because the rule itself was out of the asset when
+	it was taken over. The rule does not trade it before it holds the asset in full again.
+	"""
+	joined: Boolean!
+}
+
+"A purchase of the account's cash part, after a strong zbuy."
+type GuardDip {
+	"What it is worth now."
+	value: Float!
+	"Money put in, the fee included."
+	paid: Float!
+	"Price paid per unit."
+	price: Float!
+	"When it was bought, epoch milliseconds, UTC."
+	since: Float!
+	"When it is sold at the latest, epoch milliseconds, UTC. Another strong zbuy moves it."
+	until: Float!
+}
+
+"A trade that waits for the market to open."
+type GuardOrder {
+	"Exchange symbol or ticker."
+	symbol: String!
+	"`buy` or `sell`."
+	side: String!
+	"Money to trade at today's price, in USD."
+	value: Float!
+	"Why, as in `GuardTrade.reason`."
+	reason: String!
+	"When it is traded, epoch milliseconds, UTC."
+	at: Float!
+}
+
+"A trade of the rule."
+type GuardTrade {
+	"Exchange symbol or ticker."
+	symbol: String!
+	"`buy` or `sell`."
+	side: String!
+	"When it was made, epoch milliseconds, UTC."
+	t: Float!
+	"Price per unit, in USD."
+	price: Float!
+	"Money traded, the fee included, in USD."
+	value: Float!
+	"Fee paid, in USD."
+	fee: Float!
+	"""
+	Why: `start` (the first purchase), `line` (the average was crossed), `zbuy` (a zbuy of
+	80% or more), `calendar` (the bad year began or ended), `level` (the parts were made
+	equal again), `dip` and `dip end` (the cash part bought after a zbuy, and sold again).
+	"""
+	reason: String!
+	"Gain on what was sold: `0.1` is 10%. Null for a purchase."
+	gain: Float
+}
+
+"The two averages that decide."
+type GuardLines {
+	"Bitcoin's 20-week average, for the coins."
+	bitcoin: GuardLine!
+	"The Nasdaq 100's 200-day average, for the stocks."
+	nasdaq: GuardLine!
+}
+
+"An average with a band around it. A close under the band means out, a close over it back in."
+type GuardLine {
+	"Latest price."
+	price: Float!
+	"The last daily close, which is what counts."
+	close: Float!
+	"Day of `close`, epoch milliseconds, UTC."
+	closedOn: Float!
+	"The average."
+	level: Float!
+	"A close under this means out."
+	sellAt: Float!
+	"A close over this means back in."
+	buyAt: Float!
+	"True while out."
+	out: Boolean!
+	"Day of the close that decided it, epoch milliseconds, UTC."
+	since: Float!
+}
+
+"When the rule decides next. Times are epoch milliseconds, UTC."
+type GuardNext {
+	"The next decision on the coins, once Bitcoin's day has closed."
+	coins: Float!
+	"The next open of the US market, when stocks are traded."
+	stocks: Float!
+	"The first open of the next month, when the parts and the calendar are checked."
+	month: Float!
+	"True while the US market is open."
+	usOpen: Boolean!
+	"When the latest session closes or closed."
+	usCloses: Float!
+	"The last day the coins were decided for."
+	coinsDecided: Float!
+	"The last US session the stocks were decided for."
+	stocksDecided: Float!
+}
+
+"A stretch of time, epoch milliseconds, UTC."
+type GuardPeriod {
+	"The first moment."
+	from: Float!
+	"The first moment after it."
+	until: Float!
+}
+
+"The practice account at one moment, in USD."
+type GuardPoint {
+	"The minute, epoch milliseconds, UTC."
+	t: Float!
+	"What the account was worth."
+	equity: Float!
+	"What buying and keeping was worth."
+	hold: Float!
+}
+
+"The practice account replayed over history, in USD. `t`, `equity` and `hold` share one index."
+type GuardPast {
+	"The days, epoch milliseconds, UTC."
+	t: [Float!]!
+	"What the account would have been worth."
+	equity: [Float!]!
+	"What buying and keeping would have been worth."
+	hold: [Float!]!
+	"The account's biggest fall from a high: `-0.3` is 30% down."
+	drop: Float!
+	"The biggest fall from a high of buying and keeping."
+	holdDrop: Float!
+	"What would have been bought and sold, oldest first."
+	trades: [GuardTrade!]!
+	"The averages that decide, day by day over the last year."
+	lines: GuardLinesPast!
+}
+
+"The two averages that decide, day by day."
+type GuardLinesPast {
+	"Bitcoin and its 20-week average."
+	bitcoin: GuardLinePast!
+	"The Nasdaq 100 and its 200-day average."
+	nasdaq: GuardLinePast!
+}
+
+"A price and its average, day by day. The lists share one index."
+type GuardLinePast {
+	"The days, epoch milliseconds, UTC."
+	t: [Float!]!
+	"The daily close."
+	close: [Float!]!
+	"The average."
+	level: [Float!]!
+}
+
+"What the owner holds of one asset."
+input HoldingInput {
+	"Exchange symbol or US ticker, for example `BTCUSDT` or `AAPL`: up to 12 capital letters and digits."
+	symbol: String!
+	"Coins or shares held now. Above 0."
+	units: Float!
+	"Average price paid per unit, in `currency`. Above 0."
+	price: Float!
+	"`USD` or `CAD`."
+	currency: String!
+	"What all of it cost in Canadian dollars at the time, if the broker says so. Else the dollar's rate on the days it was bought counts."
+	paidCad: Float
+	"The day all of it was bought, epoch milliseconds, UTC. In place of every trade recorded before."
+	boughtOn: Float
+}
+
+"What a broker's list of trades says about one asset."
+input AssetTradesInput {
+	"Symbol of a holding."
+	symbol: String!
+	"Its trades in the days the list covers, in any order."
+	trades: [HoldingTradeInput!]!
+}
+
+"A purchase or a sale at the owner's broker."
+input HoldingTradeInput {
+	"The day, epoch milliseconds, UTC."
+	day: Float!
+	"Units bought, or below 0 for units sold."
+	units: Float!
+	"The money it cost or brought in, with the fee, in `currency`. Never below 0."
+	money: Float!
+	"`USD` or `CAD`."
+	currency: String!
+	"Whether the units were a staking reward and `money` only their worth."
+	given: Boolean! = false
+}
+
+"A purchase or a sale at the owner's broker, as it was recorded: in the shares of that day, so before any later split."
+type HoldingTrade {
+	"The day, epoch milliseconds, UTC."
+	day: Float!
+	"Units bought, or below 0 for units sold."
+	units: Float!
+	"The money it cost or brought in, with the fee, in `currency`."
+	money: Float!
+	"`USD` or `CAD`."
+	currency: String!
+	"Whether the units were a staking reward and `money` only their worth."
+	given: Boolean!
+}
+
+"What the owner holds of one asset at their own broker."
+type Holding {
+	"Exchange symbol or ticker."
+	symbol: String!
+	"Units the owner holds, as last recorded. `0` once they sold with the rule. `live.held` is what the rule holds."
+	units: Float!
+	"Average price paid per unit, in `currency`."
+	price: Float!
+	"`USD` or `CAD`."
+	currency: String!
+	"The day typed in by hand, epoch milliseconds, UTC. `live.bought` has what a broker's list says too."
+	boughtOn: Float
+	"What was bought and sold, in any order: from a broker's list, or all of it on the day typed in. Empty when nothing is known."
+	trades: [HoldingTrade!]!
+	"`hand` when it was typed in, `wealthsimple` when it came from a report."
+	source: String!
+	"When the rule took it over, epoch milliseconds, UTC."
+	addedAt: Float!
+	"What the rule does with it. Null until the bot has seen it: seconds, or minutes for an asset the pipeline has to load first."
+	live: HoldingLive
+}
+
+"""
+A holding in the hands of the rule, simulated beside the owner's real account. Money is
+in USD and starts as the holding itself: `value` and `hold` are equal until the first trade.
+"""
+type HoldingLive {
+	"When the bot last updated it, epoch milliseconds, UTC."
+	updatedAt: Float!
+	"When the bot took it over, epoch milliseconds, UTC."
+	startedAt: Float!
+	"Price at that moment."
+	startPrice: Float!
+	"Units the rule holds now."
+	held: Float!
+	"Average price the owner paid per unit, in USD at today's rate."
+	paid: Float!
+	"Latest price."
+	price: Float!
+	"Time of `price`, epoch milliseconds, UTC."
+	priceAt: Float!
+	"What the holding is worth in the rule's hands: units held and the money of those sold."
+	value: Float!
+	"What the units the rule took over are worth when simply kept."
+	hold: Float!
+	"Share of the holding's money that is invested: `1`, `0.5` or `0`."
+	part: Float!
+	"""
+	False while the holding is only kept, because the rule itself was out of the asset when
+	it was taken over. Once the rule holds the asset in full, every one of its trades counts.
+	"""
+	joined: Boolean!
+	"The rule does not sell before this time (epoch milliseconds, UTC), after a strong zbuy. Null when it may."
+	keepUntil: Float
+	"Time of the last trade, or when it was taken over, epoch milliseconds, UTC."
+	since: Float!
+	"Why the last trade was made, as in `GuardTrade.reason`. `own` before the first one."
+	reason: String!
+	"What the rule itself holds of this asset today, whatever the owner has: `1`, `0.5` or `0`."
+	rulePart: Float!
+	"Since when, epoch milliseconds, UTC. Null when it never traded the asset."
+	ruleSince: Float
+	"What the rule will trade at the next market open."
+	orders: [GuardOrder!]!
+	"What the rule traded since it took the holding over, oldest first."
+	trades: [GuardTrade!]!
+	"The value every hour, oldest first, up to 90 days."
+	curve: [HoldingPoint!]!
+	"When the units the owner holds were bought. Null while there are none."
+	bought: Bought
+	"What their gains are counted from. Null while there are none."
+	gains: HoldingGains
+}
+
+"When the units the owner holds were bought."
+type Bought {
+	"Every day some of them were bought, ascending, epoch milliseconds, UTC. Empty when none is known."
+	days: [Float!]!
+	"A part of them was there before this day, the first of the broker's list of trades. Null when there is no such part."
+	before: Float
+	"Whether every unit has a day or was there before `before`."
+	complete: Boolean!
+}
+
+"""
+What the gains of the units the owner holds are counted from. The gain is what they are worth
+now, `units` times `live.price`, less this. Units sold and dividends are not in it.
+"""
+type HoldingGains {
+	"""
+	Today: what they were worth when the day began in New York, or for those bought today the
+	money paid. A stock's day begins at the last close, and without a session it gains nothing.
+	In CAD at today's rate. Null while that price is missing.
+	"""
+	day: Money
+	"""
+	This year: what they were worth when it began, or for those bought since the money paid.
+	Null when it is not known which were there.
+	"""
+	year: Money
+	"All time: the money paid."
+	all: Money!
+}
+
+"An amount in both currencies."
+type Money {
+	"US dollars."
+	usd: Float!
+	"Canadian dollars."
+	cad: Float!
+}
+
+"A holding at one moment, in USD."
+type HoldingPoint {
+	"Epoch milliseconds, UTC."
+	t: Float!
+	"What it was worth in the rule's hands."
+	value: Float!
+	"What it was worth when simply kept."
+	hold: Float!
 }

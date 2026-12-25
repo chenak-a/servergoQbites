@@ -13,3 +13,6 @@ CLAUDE.md
 
 # OS
 .DS_Store
+
+# Rendered from docs/openapi.yaml by `npx @redocly/cli build-docs`
+docs/index.html

@@ -1,8 +1,11 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"fmt"
+	"io"
 	"log"
 	"net/http"
 	"os"
@@ -13,22 +16,29 @@ import (
 
 	"github.com/99designs/gqlgen/graphql/handler"
 	"github.com/99designs/gqlgen/graphql/handler/extension"
+	"github.com/99designs/gqlgen/graphql/handler/lru"
+	"github.com/99designs/gqlgen/graphql/handler/transport"
 	"github.com/99designs/gqlgen/graphql/playground"
 	"github.com/chenak/hackernews/database"
 	"github.com/chenak/hackernews/graph"
 	"github.com/chenak/hackernews/graph/generated"
+	"github.com/vektah/gqlparser/v2/ast"
 )
 
 const (
 	defaultPort     = "8090"
 	defaultMongoURI = "mongodb://localhost:27017"
-	// Generous for the UI's candle query (~40 fields) but blocks aliased fan-out.
-	maxQueryComplexity = 1000
-	readHeaderTimeout  = 5 * time.Second
-	writeTimeout       = 30 * time.Second
-	idleTimeout        = 120 * time.Second
-	shutdownTimeout    = 10 * time.Second
-	healthTimeout      = 3 * time.Second
+	// The UI's largest query is about 1.5 KB and a broker's list of trades up to
+	// 100 KB for every 1,000 of them. The header limit bounds queries sent in the
+	// URL of a GET.
+	maxRequestBytes   = 1 << 20
+	maxHeaderBytes    = 64 << 10
+	readHeaderTimeout = 5 * time.Second
+	readTimeout       = 10 * time.Second
+	writeTimeout      = 30 * time.Second
+	idleTimeout       = 120 * time.Second
+	shutdownTimeout   = 10 * time.Second
+	healthTimeout     = 3 * time.Second
 )
 
 // healthcheck probes this process's /healthz; the distroless image has no
@@ -82,6 +92,45 @@ func parseOrigins(csv string) map[string]bool {
 	return out
 }
 
+// limitBody rejects bodies over maxRequestBytes with 413. It reads the body up
+// front because gqlgen reports a failed read with status 200.
+func limitBody(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxRequestBytes))
+		if err != nil {
+			status, msg := http.StatusBadRequest, "could not read request body"
+			var tooLarge *http.MaxBytesError
+			if errors.As(err, &tooLarge) {
+				status = http.StatusRequestEntityTooLarge
+				msg = fmt.Sprintf("request body exceeds %d bytes", tooLarge.Limit)
+			}
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(status)
+			fmt.Fprintf(w, `{"errors":[{"message":%q}],"data":null}`, msg)
+			return
+		}
+		r.Body = io.NopCloser(bytes.NewReader(body))
+		next.ServeHTTP(w, r)
+	})
+}
+
+// newQueryHandler serves /query with the query-size, complexity, body-size and
+// CORS rules applied.
+//
+// It takes JSON only. A form or a WebSocket needs no CORS preflight, so with
+// those any website open in the owner's browser could run mutations here.
+func newQueryHandler(resolvers generated.ResolverRoot, origins map[string]bool) http.Handler {
+	srv := handler.New(generated.NewExecutableSchema(graph.NewConfig(resolvers)))
+	srv.AddTransport(transport.GET{})
+	srv.AddTransport(transport.POST{})
+	srv.SetQueryCache(lru.New[*ast.QueryDocument](1000))
+	srv.Use(extension.Introspection{})
+	srv.Use(extension.AutomaticPersistedQuery{Cache: lru.New[string](100)})
+	srv.Use(graph.QueryGuard{})
+	srv.Use(extension.FixedComplexityLimit(graph.MaxComplexity))
+	return corsMiddleware(origins, limitBody(srv))
+}
+
 func main() {
 	if len(os.Args) > 1 && os.Args[1] == "healthcheck" {
 		os.Exit(healthcheck(getenv("PORT", defaultPort)))
@@ -95,14 +144,9 @@ func main() {
 		log.Fatal(err)
 	}
 
-	srv := handler.NewDefaultServer(generated.NewExecutableSchema(generated.Config{
-		Resolvers: &graph.Resolver{Store: store},
-	}))
-	srv.Use(extension.FixedComplexityLimit(maxQueryComplexity))
-
 	origins := parseOrigins(os.Getenv("CORS_ALLOWED_ORIGINS"))
 	mux := http.NewServeMux()
-	mux.Handle("/query", corsMiddleware(origins, srv))
+	mux.Handle("/query", newQueryHandler(&graph.Resolver{Store: store}, origins))
 	mux.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) {
 		ctx, cancel := context.WithTimeout(r.Context(), healthTimeout)
 		defer cancel()
@@ -121,6 +165,8 @@ func main() {
 		Addr:              ":" + port,
 		Handler:           mux,
 		ReadHeaderTimeout: readHeaderTimeout,
+		ReadTimeout:       readTimeout,
+		MaxHeaderBytes:    maxHeaderBytes,
 		WriteTimeout:      writeTimeout,
 		IdleTimeout:       idleTimeout,
 	}

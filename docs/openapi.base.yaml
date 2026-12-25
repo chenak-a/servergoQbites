@@ -1,0 +1,476 @@
+openapi: 3.1.0
+info:
+  title: Nexora API
+  version: 1.0.0
+  summary: Market data, signals, backtests and paper accounts for the Nexora trading terminal.
+  description: |
+    The Nexora API serves what the Nexora pipeline (`nexora-engine`) computes:
+    candles, technical indicators, model trading signals, the trading bot's
+    backtest, and the validation that says how far to trust it.
+
+    The API is **GraphQL over HTTP**. There is one data endpoint, `/query`; the
+    operation you send decides what comes back. This document describes the HTTP
+    layer (endpoints, status codes, errors and worked examples). The data models
+    under `components.schemas` are generated from the GraphQL schema, which is
+    the source of truth; the full field reference is in `docs/reference.md`, and
+    the running server answers introspection queries.
+
+    ## Conventions
+
+    * Assets are identified by exchange symbol: crypto pairs end in `USDT`
+      (`BTCUSDT`), everything else is an equity or ETF (`AAPL`).
+    * All times are UTC. Candle `opentime` and order book times are epoch
+      **milliseconds**; bot and validation times are epoch **seconds**. Each
+      field says which.
+    * Validation ratios are fractions (`0.36` = 36%); `*Pct`, `GainLoss` and
+      `projection` are percent.
+    * A response contains only the fields you select, so no response property is
+      required in these models; GraphQL non-null fields are never `null` when
+      selected.
+
+    ## Authentication
+
+    None. The API is meant to listen on localhost only (the compose file binds
+    it to `127.0.0.1:8090`). Do not expose it to a network without putting
+    authentication in front of it: its mutations change the owner's holdings.
+  license:
+    name: MIT
+    identifier: MIT
+# No authentication: see "Authentication" above.
+security: []
+servers:
+  - url: http://localhost:8090
+    description: API server (docker compose `server` service)
+  - url: http://localhost:5173
+    description: Through the web UI's dev proxy (same origin as the dashboard)
+tags:
+  - name: GraphQL
+    description: The data endpoint.
+  - name: Operations
+    description: Health checks and the interactive playground.
+paths:
+  /query:
+    post:
+      tags: [GraphQL]
+      operationId: graphqlPost
+      summary: Run a GraphQL query or mutation
+      description: |
+        Send a GraphQL operation as JSON. The only mutations are `setHolding`,
+        `importHoldings`, `importTrades` and `removeHolding`, which record what
+        the owner holds and when it was bought; there are no subscriptions.
+
+        **Status codes.** A request that parses and validates returns `200`,
+        even when a resolver fails (for example an unknown asset): check the
+        `errors` array, not just the status. A query that cannot be parsed or
+        does not match the schema returns `422`. A body that is not JSON, or a
+        content type or method the server does not accept, returns `400`.
+
+        **Limits.** An operation may cost at most 1,000,000 points; larger ones
+        fail with `COMPLEXITY_LIMIT_EXCEEDED` and no data. `candles` costs
+        10,000 + bars × (100 + selected fields), where bars is `limit` after its
+        default and cap; `crypto` costs the same at 5,000 bars; `bot` costs
+        10,000 + 5,000 × (40 + selected fields); `orderBook` costs 10,000 +
+        150 × (10 + selected fields); `fallGuard` and `guardPast` cost 10,000 +
+        5,000 × (10 + selected fields); `guardCurve`, `holdings` and every
+        mutation cost 10,000 + 10,000 × (10 + selected fields); other queries
+        cost less. Aliased fields each count. `candles` returns at
+        most 5,000 bars per call, and one such call with every field fits. The
+        same error code rejects a query with more than 1,000 selections once its
+        fragments are expanded, more than 20 levels of nesting, an alias over
+        64 characters, or more than two `__schema` or `__type` fields. A body
+        over 1 MiB returns `413`. The server times out a response after 30
+        seconds.
+
+        **Freshness.** Data changes only when the pipeline writes it: the
+        forming bar's prices about every minute for crypto (hourly for
+        equities), and every derived field after each bar closes. Polling more
+        often than once a minute returns the same data, except for `orderBook`
+        (every second), `guardAccount` and `holdings` (every few seconds).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GraphQLRequest'
+            examples:
+              symbols:
+                summary: List registered assets
+                value:
+                  query: '{ symbols { crypto stocks } }'
+              cryptoMeta:
+                summary: Header metadata for one asset, with variables
+                value:
+                  query: 'query Meta($name: String!) { cryptoMeta(name: $name) { name time projection gainlose { M W D } } }'
+                  variables: { name: BTCUSDT }
+                  operationName: Meta
+              latestCandles:
+                summary: The two most recent candles with indicators and signal
+                value:
+                  query: |
+                    query Latest($name: String!) {
+                      candles(name: $name, limit: 2) {
+                        hasMore earliest
+                        data {
+                          hcl { opentime Open High Low Close Volume }
+                          formula { rsi { value k d } aroon { up down } macd { line histogram } z { value mid hi lo } ema }
+                          ai { other { BUYSELL BUYSELLevel BUYSELLconf ACTION ACTIONconf ACTIONref } }
+                        }
+                      }
+                    }
+                  variables: { name: BTCUSDT }
+              olderCandles:
+                summary: Backfill the page before a known bar
+                description: Pass the `opentime` of the oldest bar you hold as `before`; repeat while `hasMore` is true.
+                value:
+                  query: 'query Older($name: String!, $before: Float!) { candles(name: $name, before: $before, limit: 1500) { hasMore data { hcl { opentime Close } } } }'
+                  variables: { name: BTCUSDT, before: 1794268800000 }
+              botSummary:
+                summary: The bot's stance and headline multiples
+                value:
+                  query: '{ bot(name: "BTCUSDT") { stance botMult bhMult emaGapPct cyclePhase cycleDay strategies { name mult reason } } }'
+              botValidation:
+                summary: Risk-adjusted, luck-corrected scorecard
+                value:
+                  query: |
+                    {
+                      bot(name: "BTCUSDT") {
+                        validation {
+                          nTrials
+                          scorecards { name sharpe maxDd calmar beatsHoldPAdj costPerSide }
+                          signals { kind events rate ciLow ciHigh baseRate }
+                          integrity { logged live backfilled late vanished }
+                        }
+                      }
+                    }
+              setHolding:
+                summary: Record what the owner holds of one asset
+                description: Returns every holding. `live` is null until the paper bot has seen the new one.
+                value:
+                  query: 'mutation Set($holding: HoldingInput!) { setHolding(holding: $holding) { symbol units price currency live { value hold part } } }'
+                  variables: { holding: { symbol: NVDA, units: 12.5, price: 141.2, currency: USD } }
+              orderBook:
+                summary: The live order book's top, walls and latest trades
+                description: Null when there is no book. Check `stale` before using the prices.
+                value:
+                  query: |
+                    query Book($name: String!) {
+                      orderBook(name: $name) {
+                        source stale ageMs t bestBid bestAsk spread
+                        depth { pct imbalance }
+                        walls { side price notional distancePct since absorbed }
+                        wallEvents { side price outcome fillRatio endedAt }
+                        trades { t side price size large }
+                      }
+                    }
+                  variables: { name: BTCUSDT }
+              user:
+                summary: A user's balances
+                value:
+                  query: '{ User(nameuser: "chenak") { nameuser balance { cryptoName totale } } }'
+      responses:
+        '200':
+          description: The operation ran. `data` holds the selected fields; `errors` lists any field that failed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GraphQLResponse'
+              examples:
+                symbols:
+                  summary: symbols
+                  value:
+                    data:
+                      symbols:
+                        crypto: [BTCUSDT, ETHUSDT]
+                        stocks: [AAPL, EXPE, GOOGL, MSFT, NVDA, SPY, TSLA]
+                cryptoMeta:
+                  summary: cryptoMeta
+                  value:
+                    data:
+                      cryptoMeta:
+                        name: BTCUSDT
+                        time: 4h
+                        projection: 357.44
+                        gainlose: { M: -3.695405480317584, W: -7.292780365520539, D: -0.9253742528496062 }
+                latestCandles:
+                  summary: candles (latest two bars)
+                  value:
+                    data:
+                      candles:
+                        hasMore: true
+                        earliest: 1417406400000
+                        data:
+                          - hcl: { opentime: 1794268800000, Open: 75257.77, High: 75340.23, Low: 74253.01, Close: 74460.87, Volume: 1013.58570578 }
+                            formula:
+                              rsi: { value: 39.92511961516374, k: 82.28943866216459, d: 82.30053661714682 }
+                              aroon: { up: 35.714285714285715, down: 64.28571428571429 }
+                              macd: { line: -587.9756141632533, histogram: -603.8596982937423 }
+                              z: { value: -2.0268662143536718, mid: 79903.27205555556, hi: 85273.53479614695, lo: 74533.00931496416 }
+                              ema: 76450.19750366786
+                            ai: { other: { BUYSELL: 0, BUYSELLevel: '', BUYSELLconf: 0, ACTION: 0, ACTIONconf: 0, ACTIONref: 0 } }
+                          - hcl: { opentime: 1794283200000, Open: 74460.87, High: 74637.63, Low: 74430.73, Close: 74562.85, Volume: 33.17653961 }
+                            formula:
+                              rsi: { value: 40.92034985331897, k: 82.3400507065138, d: 85.44394051631691 }
+                              aroon: { up: 28.57142857142857, down: 57.14285714285714 }
+                              macd: { line: -583.561707091445, histogram: -599.8001000532829 }
+                              z: { value: -1.9574909774937816, mid: 79856.26, hi: 85264.62209296381, lo: 74447.89790703618 }
+                              ema: 76447.05454362844
+                            ai: { other: { BUYSELL: 0, BUYSELLevel: '', BUYSELLconf: 0, ACTION: 0, ACTIONconf: 0, ACTIONref: 0 } }
+                botSummary:
+                  summary: bot (summary)
+                  value:
+                    data:
+                      bot:
+                        stance: RISK_ON
+                        botMult: 136.92074261094223
+                        bhMult: 263.687272341479
+                        emaGapPct: -2.464718300628732
+                        cyclePhase: ACCUMULATION
+                        cycleDay: 934
+                        strategies:
+                          - { name: candidate, mult: 364.60085252830896, reason: flat }
+                          - { name: ema200, mult: 230.00025581968887, reason: below_ema }
+                          - { name: buy_hold, mult: 268.7158629715741, reason: hold }
+                          - { name: trend_blend, mult: 278.341626705624, reason: above_0_of_4 }
+                          - { name: regime, mult: 255.24497306119275, reason: bear }
+                          - { name: blend_trim, mult: 159.40704629766125, reason: blend_0.00_x1.00 }
+                botValidation:
+                  summary: bot (validation)
+                  value:
+                    data:
+                      bot:
+                        validation:
+                          nTrials: 128
+                          scorecards:
+                            - { name: buy_hold, sharpe: 1.072538148765682, maxDd: -0.84, calmar: 0.76, beatsHoldPAdj: 1, costPerSide: 0 }
+                            - { name: bot, sharpe: 1.0454754845990168, maxDd: -0.7843995211097139, calmar: 0.6974134249440116, beatsHoldPAdj: 1, costPerSide: 0.01 }
+                            - { name: candidate, sharpe: 1.3049811646662883, maxDd: -0.54, calmar: 1.27, beatsHoldPAdj: 0.999999998746335, costPerSide: 0.0015 }
+                          signals:
+                            - { kind: zbuy, events: 50, rate: 0.36, ciLow: 0.2414, ciHigh: 0.4986, baseRate: 0.3298 }
+                            - { kind: peak, events: 69, rate: 0.4058, ciLow: 0.2979, ciHigh: 0.5236, baseRate: 0.2429 }
+                          integrity: { logged: 145, live: 1, backfilled: 144, late: 0, vanished: 0 }
+                assetNotFound:
+                  summary: Resolver error (unknown asset)
+                  description: The request was valid, so the status is 200; the failed field is `null` and named in `path`.
+                  value:
+                    errors:
+                      - message: 'asset "NOPE": not found'
+                        path: [cryptoMeta]
+                        locations: [{ line: 1, column: 3 }]
+                    data: null
+                complexityExceeded:
+                  summary: Operation too large
+                  value:
+                    errors:
+                      - message: operation has complexity 1030000, which exceeds the limit of 1000000
+                        extensions: { code: COMPLEXITY_LIMIT_EXCEEDED }
+                    data: null
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '413':
+          $ref: '#/components/responses/BodyTooLarge'
+        '422':
+          $ref: '#/components/responses/InvalidOperation'
+    get:
+      tags: [GraphQL]
+      operationId: graphqlGet
+      summary: Run a GraphQL query from the URL
+      description: |
+        The same as `POST /query`, with the request in query parameters, for
+        queries only: a mutation returns `406`. Useful for quick checks from a
+        browser or `curl`; prefer `POST` for anything long, because URLs have
+        length limits.
+      parameters:
+        - name: query
+          in: query
+          required: true
+          description: The GraphQL document.
+          schema: { type: string }
+          example: '{symbols{crypto}}'
+        - name: variables
+          in: query
+          required: false
+          description: JSON object of variable values.
+          schema: { type: string }
+          example: '{"name":"BTCUSDT"}'
+        - name: operationName
+          in: query
+          required: false
+          description: Which operation in `query` to run, when it holds several.
+          schema: { type: string }
+      responses:
+        '200':
+          description: The operation ran; check `errors`. Same shapes as `POST /query`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GraphQLResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '406':
+          description: A mutation, which only `POST` runs.
+        '422':
+          $ref: '#/components/responses/InvalidOperation'
+    options:
+      tags: [GraphQL]
+      operationId: graphqlPreflight
+      summary: CORS preflight
+      description: |
+        Always `204`. `Access-Control-Allow-Origin` is set only for origins
+        listed in the server's `CORS_ALLOWED_ORIGINS` (comma-separated). The
+        dashboard is same-origin through its dev proxy and needs no CORS.
+      responses:
+        '204':
+          description: Preflight accepted.
+  /healthz:
+    get:
+      tags: [Operations]
+      operationId: healthz
+      summary: Liveness and database readiness
+      description: Pings MongoDB with a 3-second timeout. Used by the container health check.
+      responses:
+        '200':
+          description: The server is up and MongoDB is reachable. Empty body.
+        '503':
+          description: MongoDB is unreachable.
+          content:
+            text/plain:
+              schema: { type: string }
+              example: mongo unreachable
+  /:
+    get:
+      tags: [Operations]
+      operationId: playground
+      summary: Interactive GraphQL playground
+      description: |
+        A browser IDE with schema docs and autocompletion, wired to `/query`.
+        Served only when the server runs with `ENABLE_PLAYGROUND=true` (the
+        compose file sets it); otherwise `404`.
+      responses:
+        '200':
+          description: The playground page.
+          content:
+            text/html:
+              schema: { type: string }
+        '404':
+          description: The playground is disabled.
+components:
+  responses:
+    BadRequest:
+      description: The body is not valid JSON, or the content type or HTTP method is not accepted (use `POST` with `application/json`, or `GET`).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/GraphQLResponse'
+          examples:
+            badJson:
+              summary: Body is not JSON
+              value:
+                errors:
+                  - message: "json request body could not be decoded: invalid character 'b' looking for beginning of object key string body:{bad json"
+                data: null
+            unsupportedTransport:
+              summary: Wrong content type or method
+              value:
+                errors:
+                  - message: transport not supported
+                data: null
+    BodyTooLarge:
+      description: The request body is over 1 MiB. Nothing ran.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/GraphQLResponse'
+          examples:
+            bodyTooLarge:
+              summary: Body over the limit
+              value:
+                errors:
+                  - message: request body exceeds 1048576 bytes
+                data: null
+    InvalidOperation:
+      description: The query could not be parsed (`GRAPHQL_PARSE_FAILED`) or does not match the schema (`GRAPHQL_VALIDATION_FAILED`). Nothing ran.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/GraphQLResponse'
+          examples:
+            parseFailed:
+              summary: Syntax error
+              value:
+                errors:
+                  - message: Expected Name, found <EOF>
+                    locations: [{ line: 1, column: 20 }]
+                    extensions: { code: GRAPHQL_PARSE_FAILED }
+                data: null
+            validationFailed:
+              summary: Unknown field
+              value:
+                errors:
+                  - message: Cannot query field "nope" on type "Query".
+                    locations: [{ line: 1, column: 3 }]
+                    extensions: { code: GRAPHQL_VALIDATION_FAILED }
+                data: null
+  schemas:
+    GraphQLRequest:
+      type: object
+      description: A GraphQL operation.
+      required: [query]
+      properties:
+        query:
+          type: string
+          description: The GraphQL document.
+        variables:
+          type: [object, 'null']
+          description: Values for the operation's variables, by name.
+          additionalProperties: true
+        operationName:
+          type: [string, 'null']
+          description: Which operation in `query` to run, when it holds several.
+    GraphQLResponse:
+      type: object
+      description: |
+        The result of an operation. `data` mirrors the selection set, so its
+        properties are the selected `Query` or `Mutation` fields (for example
+        `data.bot`, a `Bot`). When a field fails, it is `null` and an entry in `errors` names
+        it in `path`; a non-null field failing makes its parent `null`.
+      properties:
+        data:
+          description: The selected `Query` or `Mutation` fields, keyed by field name or alias. `null` when nothing ran.
+          oneOf:
+            - $ref: '#/components/schemas/Query'
+            - $ref: '#/components/schemas/Mutation'
+            - type: 'null'
+        errors:
+          type: array
+          description: Present only when something failed.
+          items:
+            $ref: '#/components/schemas/GraphQLError'
+    GraphQLError:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+          description: What went wrong, for a human.
+        path:
+          type: array
+          description: The response path of the field that failed, for example `["bot"]`.
+          items:
+            oneOf: [{ type: string }, { type: integer }]
+        locations:
+          type: array
+          description: Where in the query document the error is.
+          items:
+            type: object
+            properties:
+              line: { type: integer }
+              column: { type: integer }
+        extensions:
+          type: object
+          description: Machine-readable details.
+          properties:
+            code:
+              type: string
+              description: Error class.
+              enum: [GRAPHQL_PARSE_FAILED, GRAPHQL_VALIDATION_FAILED, COMPLEXITY_LIMIT_EXCEEDED]
+    # GraphQL type schemas are appended below by `go run ./cmd/gendocs`.

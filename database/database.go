@@ -14,15 +14,29 @@ import (
 )
 
 const (
-	databaseName       = "cryptoDatabase"
-	datastoreColl      = "datastore"
-	userColl           = "usercrypto"
-	openTimeField      = "Open time"
-	defaultCandleLimit = 1500
-	maxCandleLimit     = 5000
-	stanceUnknown      = "UNKNOWN"
-	connectTimeout     = 10 * time.Second
+	databaseName   = "cryptoDatabase"
+	datastoreColl  = "datastore"
+	userColl       = "usercrypto"
+	openTimeField  = "Open time"
+	stanceUnknown  = "UNKNOWN"
+	connectTimeout = 10 * time.Second
 )
+
+const (
+	// DefaultCandleLimit is the page size when a caller asks for no bars or fewer.
+	DefaultCandleLimit = 1500
+	// MaxCandleLimit caps how many candles one query field loads.
+	MaxCandleLimit = 5000
+)
+
+// EffectiveCandleLimit returns how many candles a requested limit really loads.
+// The complexity budget prices queries with it, so both must share this rule.
+func EffectiveCandleLimit(limit int) int {
+	if limit <= 0 {
+		return DefaultCandleLimit
+	}
+	return min(limit, MaxCandleLimit)
+}
 
 // ErrNotFound is returned when an asset is not registered in the datastore.
 var ErrNotFound = errors.New("not found")
@@ -79,13 +93,13 @@ func decodeCandles(ctx context.Context, cursor *mongo.Cursor) ([]*model.Data, er
 }
 
 // Data returns an asset's header metadata together with its most recent
-// `maxCandleLimit` candles (ascending).
+// `MaxCandleLimit` candles (ascending).
 func (s *Store) Data(ctx context.Context, name string) (*model.Crypto, error) {
 	ds, err := s.loadDatastore(ctx, name)
 	if err != nil {
 		return nil, err
 	}
-	page, err := s.Candles(ctx, name, nil, maxCandleLimit)
+	page, err := s.Candles(ctx, name, nil, MaxCandleLimit)
 	if err != nil {
 		return nil, err
 	}
@@ -122,10 +136,6 @@ func (s *Store) Candles(ctx context.Context, name string, before *float64, limit
 	if err != nil {
 		return nil, err
 	}
-	if limit <= 0 {
-		limit = defaultCandleLimit
-	}
-	limit = min(limit, maxCandleLimit)
 	coll := s.db.Collection(ds.TimeFrame.CandleColl)
 
 	var first candleDoc
@@ -144,7 +154,7 @@ func (s *Store) Candles(ctx context.Context, name string, before *float64, limit
 	}
 	cursor, err := coll.Find(ctx, filter, options.Find().
 		SetSort(bson.D{{Key: openTimeField, Value: -1}}).
-		SetLimit(int64(limit)))
+		SetLimit(int64(EffectiveCandleLimit(limit))))
 	if err != nil {
 		return nil, err
 	}
@@ -195,11 +205,20 @@ func (s *Store) User(ctx context.Context, name string) (*model.User, error) {
 	return u.toModel(), nil
 }
 
-// ListSymbols returns the distinct registered assets split by class: crypto
+// ListSymbols returns the registered assets the owner holds, or all of them
+// while no holding is recorded, split by class: crypto
 // pairs are quoted in USDT, everything else is an equity/ETF. Both slices are
 // non-nil so the GraphQL fields marshal as [] rather than null.
 func (s *Store) ListSymbols(ctx context.Context) (crypto []string, stocks []string, err error) {
-	names, err := s.db.Collection(datastoreColl).Distinct(ctx, "name", bson.M{})
+	held, err := s.db.Collection(holdingsColl).Distinct(ctx, "_id", bson.M{})
+	if err != nil {
+		return nil, nil, err
+	}
+	shown := bson.M{}
+	if len(held) > 0 {
+		shown["name"] = bson.M{"$in": held}
+	}
+	names, err := s.db.Collection(datastoreColl).Distinct(ctx, "name", shown)
 	if err != nil {
 		return nil, nil, err
 	}

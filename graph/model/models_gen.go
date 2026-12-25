@@ -2,182 +2,369 @@
 
 package model
 
+// The model's output on one bar. Only `other` is populated; the remaining blocks belong to a retired neural-network ensemble and are always 0.
 type Ai struct {
-	Bigmome   *Bigmome   `json:"bigmome"`
-	Sell      *Sell      `json:"sell"`
+	// Retired; always 0.
+	Bigmome *Bigmome `json:"bigmome"`
+	// Retired; always 0.
+	Sell *Sell `json:"sell"`
+	// Retired; always 0.
 	Smallmome *Smallmome `json:"smallmome"`
-	Buy       *Buy       `json:"buy"`
-	Mome      *Mome      `json:"mome"`
-	Other     *Other     `json:"other"`
+	// Retired; always 0.
+	Buy *Buy `json:"buy"`
+	// Retired; always 0.
+	Mome *Mome `json:"mome"`
+	// The live trading signal.
+	Other *Other `json:"other"`
 }
 
+// Aroon indicator over 14 bars: how recently the highest and lowest closes occurred.
 type Aroon struct {
-	Up   float64 `json:"up"`
+	// 100 when the 14-bar high was this bar, falling to 0 as it ages.
+	Up float64 `json:"up"`
+	// 100 when the 14-bar low was this bar, falling to 0 as it ages.
 	Down float64 `json:"down"`
 }
 
-type Buy struct {
-	Ambb  float64 `json:"ambb"`
-	Ambb5 float64 `json:"ambb5"`
-	Ww6   float64 `json:"ww6"`
-	Ww7   float64 `json:"ww7"`
+// What a broker's list of trades says about one asset.
+type AssetTradesInput struct {
+	// Symbol of a holding.
+	Symbol string `json:"symbol"`
+	// Its trades in the days the list covers, in any order.
+	Trades []*HoldingTradeInput `json:"trades"`
 }
 
+// Retired DNN buy-model outputs. Every field is always 0.
+type Buy struct {
+	// Always 0.
+	Ambb float64 `json:"ambb"`
+	// Always 0.
+	Ambb5 float64 `json:"ambb5"`
+	// Always 0.
+	Ww6 float64 `json:"ww6"`
+	// Always 0.
+	Ww7 float64 `json:"ww7"`
+}
+
+// Retired DNN momentum outputs. Every field is always 0.
 type Bigmome struct {
+	// Always 0.
 	Buy2 float64 `json:"BUY2"`
+	// Always 0.
 	Buy1 float64 `json:"BUY1"`
+	// Always 0.
 	Ambi float64 `json:"ambi"`
 }
 
+// The trading bot's full backtest over the asset's history, computed by the
+// pipeline after each bar closes.
+//
+// Bar-indexed series (`t` through `hold`) all have the same length and share
+// an index; `entries` through `swingSells` are indices into them. History before
+// the bot's paper start replays the current model's signals, so it is
+// in-sample.
 type Bot struct {
-	Stance     string           `json:"stance"`
-	BotMult    float64          `json:"botMult"`
-	BhMult     float64          `json:"bhMult"`
-	EmaGapPct  float64          `json:"emaGapPct"`
-	StartIdx   int              `json:"startIdx"`
-	T          []float64        `json:"t"`
-	Close      []float64        `json:"close"`
-	Ema        []float64        `json:"ema"`
-	DeepBreak  []float64        `json:"deepBreak"`
-	InMarket   []float64        `json:"inMarket"`
-	Equity     []float64        `json:"equity"`
-	Hold       []float64        `json:"hold"`
-	Entries    []int            `json:"entries"`
-	Trims      []int            `json:"trims"`
-	Exits      []int            `json:"exits"`
-	SwingBuys  []int            `json:"swingBuys"`
-	SwingSells []int            `json:"swingSells"`
-	CyclePhase string           `json:"cyclePhase"`
-	CycleDay   int              `json:"cycleDay"`
-	PaperT     []float64        `json:"paperT"`
+	// `RISK_ON` when more than 1% is invested on the latest bar, `CASH` otherwise, `UNKNOWN` when no backtest exists yet.
+	Stance string `json:"stance"`
+	// Bot equity on the latest bar as a multiple of its value at `startIdx` (`136.9` = ×136.9), net of a 1% fee per side.
+	BotMult float64 `json:"botMult"`
+	// Buy & hold over the same span, as a multiple, without costs.
+	BhMult float64 `json:"bhMult"`
+	// Latest close versus the 200-day trend EMA, in percent (`-2.5` = 2.5% below).
+	EmaGapPct float64 `json:"emaGapPct"`
+	// Index of the first traded bar. Earlier bars only warm up the 200-day EMA (1,200 bars on 4-hour data).
+	StartIdx int `json:"startIdx"`
+	// Bar open times, epoch **seconds**, UTC.
+	T []float64 `json:"t"`
+	// Close of each bar.
+	Close []float64 `json:"close"`
+	// 200-day trend EMA of each bar.
+	Ema []float64 `json:"ema"`
+	// The deep-break line, 8% below `ema`. Closing below it while armed exits to cash.
+	DeepBreak []float64 `json:"deepBreak"`
+	// Share of bot equity invested on each bar, 0–1.
+	InMarket []float64 `json:"inMarket"`
+	// Bot equity on each bar, 1.0 at `startIdx`.
+	Equity []float64 `json:"equity"`
+	// Buy & hold equity on each bar, 1.0 at `startIdx`.
+	Hold []float64 `json:"hold"`
+	// Bars where the bot entered a trend position.
+	Entries []int `json:"entries"`
+	// Bars where the bot sold a slice at a confirmed peak.
+	Trims []int `json:"trims"`
+	// Bars where the bot exited to cash on a deep break or the catastrophe stop.
+	Exits []int `json:"exits"`
+	// Bars where the bot bought a deep dip below the EMA (a bear-market swing).
+	SwingBuys []int `json:"swingBuys"`
+	// Bars where a bear-market swing was sold, at a bounce peak or the 20% knife stop.
+	SwingSells []int `json:"swingSells"`
+	// Bitcoin halving-cycle phase on the latest bar: `ACCUMULATION`, `BULL`, `DISTRIBUTION` or `BEAR`. Empty for equities.
+	CyclePhase string `json:"cyclePhase"`
+	// Days since the last Bitcoin halving on the latest bar. 0 for equities.
+	CycleDay int `json:"cycleDay"`
+	// Closed UTC days the paper strategies are sampled on, epoch **seconds**.
+	PaperT []float64 `json:"paperT"`
+	// Daily paper strategies replayed over the same span, with paper-ledger costs (0.15% per side crypto, 0.12% equities).
 	Strategies []*PaperStrategy `json:"strategies"`
+	// Risk-adjusted, luck-corrected scoring of the bot and the paper strategies. Null until the pipeline has computed it.
+	Validation *Validation `json:"validation,omitempty"`
 }
 
+// One page of candles from `candles`.
 type CandlePage struct {
-	Data     []*Data `json:"data"`
-	HasMore  bool    `json:"hasMore"`
+	// Candles ascending by `opentime`. Empty when the asset has no stored bars.
+	Data []*Data `json:"data"`
+	// True when bars older than the first one in `data` exist. Pass `data[0].hcl.opentime` as `before` to fetch them.
+	HasMore bool `json:"hasMore"`
+	// `opentime` of the oldest stored bar (epoch milliseconds, UTC), the backfill floor. 0 when the asset has no bars.
 	Earliest float64 `json:"earliest"`
 }
 
+// An asset's header metadata, without candles.
 type CryptoMeta struct {
-	Name       string    `json:"name"`
-	Time       string    `json:"time"`
-	Projection float64   `json:"projection"`
-	Gainlose   *GainLoss `json:"gainlose"`
+	// Exchange symbol.
+	Name string `json:"name"`
+	// Timeframe of the asset's candles: `4h` for crypto, `1d` for equities.
+	Time string `json:"time"`
+	// Summed percent return of every BUY→SELL leg in the stored signal history,
+	// each traded on the bar the signal became known (`Other.ACTION`). Not
+	// compounded, no costs, and in-sample: the signals are the current model's.
+	// Treat it as a description of the history, not a forecast.
+	Projection float64 `json:"projection"`
+	// Trailing price changes, in percent.
+	Gainlose *GainLoss `json:"gainlose"`
 }
 
+// One candle: its prices, indicators and signal.
 type Data struct {
-	Hcl     *Hcl     `json:"hcl"`
+	// Open, high, low, close and volume.
+	Hcl *Hcl `json:"hcl"`
+	// Technical indicators computed on this bar and the ones before it.
 	Formula *Formula `json:"formula"`
-	Ai      *Ai      `json:"ai"`
+	// The model's trading signal on this bar.
+	Ai *Ai `json:"ai"`
 }
 
+// Technical indicators of one bar. Lengths are in bars of the asset's timeframe (4 hours for crypto, 1 day for equities).
 type Formula struct {
-	Rsi   *Rsi    `json:"rsi"`
-	Aroon *Aroon  `json:"aroon"`
-	Macd  *Macd   `json:"macd"`
-	Z     *Zscore `json:"z"`
-	Ema   float64 `json:"ema"`
+	// Relative strength index and its stochastic oscillator.
+	Rsi *Rsi `json:"rsi"`
+	// Aroon trend indicator.
+	Aroon *Aroon `json:"aroon"`
+	// Moving-average convergence/divergence.
+	Macd *Macd `json:"macd"`
+	// Rolling z-score of the close and its ±2σ price bands.
+	Z *Zscore `json:"z"`
+	// The 200-day trend EMA of the close: a 1,200-bar EMA on 4-hour crypto, 200 bars on daily equities. The bot's regime line.
+	Ema float64 `json:"ema"`
 }
 
+// Price change from the previous bar's close of each timeframe to the latest price, in percent (`-3.7` means −3.7%). 0 when the provider had no data.
 type GainLoss struct {
+	// Change versus the previous monthly close.
 	M float64 `json:"M"`
+	// Change versus the previous weekly close.
 	W float64 `json:"W"`
+	// Change versus the previous daily close.
 	D float64 `json:"D"`
 }
 
+// Open, high, low, close and volume of one bar. The latest bar may still be forming; its prices update until it closes.
 type Hcl struct {
+	// When the bar opened, epoch milliseconds, UTC.
 	Opentime float64 `json:"opentime"`
-	Open     float64 `json:"Open"`
-	High     float64 `json:"High"`
-	Low      float64 `json:"Low"`
-	Close    float64 `json:"Close"`
-	Volume   float64 `json:"Volume"`
+	// First traded price.
+	Open float64 `json:"Open"`
+	// Highest traded price.
+	High float64 `json:"High"`
+	// Lowest traded price.
+	Low float64 `json:"Low"`
+	// Last traded price, or the latest price while the bar is forming.
+	Close float64 `json:"Close"`
+	// Traded volume in the base asset (BTC for `BTCUSDT`, shares for equities).
+	Volume float64 `json:"Volume"`
 }
 
+// What the owner holds of one asset.
+type HoldingInput struct {
+	// Exchange symbol or US ticker, for example `BTCUSDT` or `AAPL`: up to 12 capital letters and digits.
+	Symbol string `json:"symbol"`
+	// Coins or shares held now. Above 0.
+	Units float64 `json:"units"`
+	// Average price paid per unit, in `currency`. Above 0.
+	Price float64 `json:"price"`
+	// `USD` or `CAD`.
+	Currency string `json:"currency"`
+	// What all of it cost in Canadian dollars at the time, if the broker says so. Else the dollar's rate on the days it was bought counts.
+	PaidCad *float64 `json:"paidCad,omitempty"`
+	// The day all of it was bought, epoch milliseconds, UTC. In place of every trade recorded before.
+	BoughtOn *float64 `json:"boughtOn,omitempty"`
+}
+
+// MACD with the standard 12/26/9 lengths.
 type Macd struct {
-	Line      float64 `json:"line"`
+	// MACD line: 12-bar EMA minus 26-bar EMA of the close, in price units.
+	Line float64 `json:"line"`
+	// The 9-bar EMA of `line`, which is the MACD **signal line**, not the
+	// histogram. The histogram is `line - histogram`. The name is kept for
+	// compatibility.
 	Histogram float64 `json:"histogram"`
 }
 
-type Other struct {
-	Amo         float64 `json:"amo"`
-	Amo1        float64 `json:"amo1"`
-	Buysell     float64 `json:"BUYSELL"`
-	BUYSELLevel string  `json:"BUYSELLevel"`
-	BUYSELLconf float64 `json:"BUYSELLconf"`
-	Action      float64 `json:"ACTION"`
-	ACTIONconf  float64 `json:"ACTIONconf"`
-	ACTIONref   float64 `json:"ACTIONref"`
+// The write operations. They record what the owner holds, and each returns every holding
+// as it is afterwards. None of them places an order.
+type Mutation struct {
 }
 
+// The trading signal on one bar, in two views:
+//
+//   - `BUYSELL*` marks **where** a bottom or top was. A top is dated back to its
+//     peak, which is only known bars later, so these fields look ahead. Use them
+//     to draw markers, never to trade or score.
+//   - `ACTION*` marks the bar the signal became **known** and tradeable. This is
+//     what the bot, the paper strategies and the signal log use.
+type Other struct {
+	// Always 0.
+	Amo float64 `json:"amo"`
+	// Always 0.
+	Amo1 float64 `json:"amo1"`
+	// Signal at the bar where it happened: `0` HOLD, `1` BUY (confirmed
+	// deep-value bottom, "zbuy"), `2` SELL (cycle top, "peak", dated back to the
+	// peak), `3` ACCUMULATE (actionable dip below BUY conviction), `4` WATCH
+	// (low-conviction dip, chart only, never traded).
+	Buysell float64 `json:"BUYSELL"`
+	// Label of `BUYSELL`: `""`, `zbuy`, `peak`, `accumulate` or `watch`.
+	BUYSELLevel string `json:"BUYSELLevel"`
+	// Model confidence of `BUYSELL`, 0–1: the zbuy model's recovery probability for buys, the peak model's topping probability for sells. A probability, not a measured hit rate (see `SignalHitRate`).
+	BUYSELLconf float64 `json:"BUYSELLconf"`
+	// Signal on the bar it became known: `0` HOLD, `1` BUY, `2` SELL, `3`
+	// ACCUMULATE (`4` WATCH never appears here). A BUY acts on its own bar; a SELL
+	// acts on the bar whose drawdown confirmed the top, after the peak itself.
+	Action float64 `json:"ACTION"`
+	// Model confidence of `ACTION`, 0–1.
+	ACTIONconf float64 `json:"ACTIONconf"`
+	// `opentime` (epoch milliseconds) of the bar the action refers to: the bar itself for a BUY or ACCUMULATE, the peak bar for a SELL. 0 for HOLD.
+	ACTIONref float64 `json:"ACTIONref"`
+}
+
+// One daily paper strategy. `equity` and `position` align with `Bot.paperT`.
 type PaperStrategy struct {
-	Name     string    `json:"name"`
-	Mult     float64   `json:"mult"`
-	Reason   string    `json:"reason"`
-	Equity   []float64 `json:"equity"`
+	// Rule name: `buy_hold`, `ema200`, `candidate`, `trend_blend`, `regime` or `blend_trim`.
+	Name string `json:"name"`
+	// Final equity as a multiple of the start.
+	Mult float64 `json:"mult"`
+	// Why the rule holds its latest position, for example `above_ema`, `stop_armed` or `bear`.
+	Reason string `json:"reason"`
+	// Equity on each day, 1.0 minus the entry cost on the first day.
+	Equity []float64 `json:"equity"`
+	// Share invested on each day, 0–1. Decided at the daily close and held the next day.
 	Position []float64 `json:"position"`
 }
 
+// The read-only entry points.
 type Query struct {
 }
 
+// Relative strength index (RSI) and stochastic RSI.
 type Rsi struct {
+	// 14-bar RSI from exponentially weighted gains and losses, 0–100.
 	Value float64 `json:"value"`
-	K     float64 `json:"k"`
-	D     float64 `json:"d"`
+	// Stochastic RSI %K: where the RSI sits in its 14-bar range, smoothed over 3 bars, 0–100.
+	K float64 `json:"k"`
+	// Stochastic RSI %D: %K smoothed over a further 3 bars, 0–100.
+	D float64 `json:"d"`
 }
 
+// Retired DNN topping-model outputs. Every field is always 0.
 type Sell struct {
-	Amb0  float64 `json:"amb0"`
-	Amb1  float64 `json:"amb1"`
-	Amb2  float64 `json:"amb2"`
-	Amb3  float64 `json:"amb3"`
+	// Always 0.
+	Amb0 float64 `json:"amb0"`
+	// Always 0.
+	Amb1 float64 `json:"amb1"`
+	// Always 0.
+	Amb2 float64 `json:"amb2"`
+	// Always 0.
+	Amb3 float64 `json:"amb3"`
+	// Always 0.
 	Amb99 float64 `json:"amb99"`
 }
 
+// Retired DNN short-momentum outputs. Every field is always 0.
 type Smallmome struct {
+	// Always 0.
 	Amo float64 `json:"amo"`
-	Ci  float64 `json:"ci"`
+	// Always 0.
+	Ci float64 `json:"ci"`
 }
 
+// Assets split by asset class.
 type Symbols struct {
+	// Crypto pairs quoted in USDT, for example `BTCUSDT`. Trade on 4-hour bars.
 	Crypto []string `json:"crypto"`
+	// Equities and ETFs quoted in USD, for example `AAPL`. Trade on daily bars.
 	Stocks []string `json:"stocks"`
 }
 
+// A user's account.
 type User struct {
-	Nameuser string     `json:"nameuser"`
-	Balance  []*Balance `json:"balance"`
+	// The user's name.
+	Nameuser string `json:"nameuser"`
+	// One entry per asset held.
+	Balance []*Balance `json:"balance"`
 }
 
+// Rolling z-score of the close over the last 180 bars (30 days on 4-hour crypto,
+// about 8.5 months on daily equities), and the same window's bands in price
+// space, so `Close == hi` exactly when `value == 2`.
 type Zscore struct {
+	// (close − mean) / standard deviation of the last 180 closes. 0 until 30 bars of history exist.
 	Value float64 `json:"value"`
-	Mid   float64 `json:"mid"`
-	Hi    float64 `json:"hi"`
-	Lo    float64 `json:"lo"`
+	// Mean of the last 180 closes.
+	Mid float64 `json:"mid"`
+	// Mean + 2 standard deviations, in price.
+	Hi float64 `json:"hi"`
+	// Mean − 2 standard deviations, in price. A close below it is a −2σ deep-value reading.
+	Lo float64 `json:"lo"`
 }
 
+// Holding of one asset.
 type Balance struct {
-	CryptoName string  `json:"cryptoName"`
-	Totale     float64 `json:"totale"`
+	// Exchange symbol, for example `BTCUSDT`.
+	CryptoName string `json:"cryptoName"`
+	// Value of the holding as last synced by the pipeline.
+	Totale float64 `json:"totale"`
 }
 
+// An asset's metadata with its most recent candles. Returned by the deprecated `crypto` query.
 type Crypto struct {
-	Name       string    `json:"name"`
-	Time       string    `json:"time"`
-	Projection float64   `json:"projection"`
-	Gainlose   *GainLoss `json:"gainlose"`
-	Data       []*Data   `json:"data"`
+	// Exchange symbol.
+	Name string `json:"name"`
+	// Timeframe of the candles: `4h` for crypto, `1d` for equities.
+	Time string `json:"time"`
+	// Summed percent return of the stored signal history's BUY→SELL legs. In-sample; not a forecast. See `CryptoMeta.projection`.
+	Projection float64 `json:"projection"`
+	// Trailing price changes, in percent.
+	Gainlose *GainLoss `json:"gainlose"`
+	// The most recent candles (up to 5,000), ascending by `opentime`.
+	Data []*Data `json:"data"`
 }
 
+// Retired DNN momentum outputs. Every field is always 0.
 type Mome struct {
-	Amb14  float64 `json:"amb14"`
-	Amb15  float64 `json:"amb15"`
-	Amb13  float64 `json:"amb13"`
-	Amb55  float64 `json:"amb55"`
+	// Always 0.
+	Amb14 float64 `json:"amb14"`
+	// Always 0.
+	Amb15 float64 `json:"amb15"`
+	// Always 0.
+	Amb13 float64 `json:"amb13"`
+	// Always 0.
+	Amb55 float64 `json:"amb55"`
+	// Always 0.
 	Amb14p float64 `json:"amb14p"`
+	// Always 0.
 	Amb15p float64 `json:"amb15p"`
+	// Always 0.
 	Amb13p float64 `json:"amb13p"`
+	// Always 0.
 	Amb55p float64 `json:"amb55p"`
 }

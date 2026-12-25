@@ -1,0 +1,13 @@
+# Lint and preview config for docs/openapi.yaml:
+#   npx @redocly/cli lint
+#   npx @redocly/cli build-docs docs/openapi.yaml -o docs/index.html
+apis:
+  nexora:
+    root: docs/openapi.yaml
+extends:
+  - recommended
+rules:
+  # The API is local-only by design (bound to 127.0.0.1), so localhost is the real server.
+  no-server-example.com: off
+  # CORS preflight always answers 204 and /healthz only 200 or 503: neither can return a 4xx.
+  operation-4xx-response: off

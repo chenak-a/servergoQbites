@@ -12,6 +12,26 @@ import (
 	"github.com/chenak/hackernews/graph/model"
 )
 
+// SetHolding is the resolver for the setHolding field.
+func (r *mutationResolver) SetHolding(ctx context.Context, holding model.HoldingInput) ([]*model.Holding, error) {
+	return r.Store.SetHolding(ctx, holding)
+}
+
+// ImportHoldings is the resolver for the importHoldings field.
+func (r *mutationResolver) ImportHoldings(ctx context.Context, holdings []*model.HoldingInput, asOf *float64) ([]*model.Holding, error) {
+	return r.Store.ImportHoldings(ctx, holdings, asOf)
+}
+
+// ImportTrades is the resolver for the importTrades field.
+func (r *mutationResolver) ImportTrades(ctx context.Context, from float64, until float64, assets []*model.AssetTradesInput) ([]*model.Holding, error) {
+	return r.Store.ImportTrades(ctx, from, until, assets)
+}
+
+// RemoveHolding is the resolver for the removeHolding field.
+func (r *mutationResolver) RemoveHolding(ctx context.Context, symbol string) ([]*model.Holding, error) {
+	return r.Store.RemoveHolding(ctx, symbol)
+}
+
 // Crypto is the resolver for the crypto field.
 func (r *queryResolver) Crypto(ctx context.Context, name string) (*model.Crypto, error) {
 	return r.Store.Data(ctx, name)
@@ -46,7 +66,63 @@ func (r *queryResolver) Bot(ctx context.Context, name string) (*model.Bot, error
 	return r.Store.Bot(ctx, name)
 }
 
+// OrderBook is the resolver for the orderBook field.
+func (r *queryResolver) OrderBook(ctx context.Context, name string) (*model.OrderBook, error) {
+	return r.Store.OrderBook(ctx, name)
+}
+
+// TradeBook is the resolver for the tradeBook field.
+func (r *queryResolver) TradeBook(ctx context.Context, name string) (*model.TradeBook, error) {
+	return r.Store.TradeBook(ctx, name)
+}
+
+// PaperBot is the resolver for the paperBot field.
+func (r *queryResolver) PaperBot(ctx context.Context) (*model.PaperBot, error) {
+	return r.Store.PaperBot(ctx)
+}
+
+// PaperChallenger is the resolver for the paperChallenger field.
+func (r *queryResolver) PaperChallenger(ctx context.Context) (*model.PaperBot, error) {
+	return r.Store.PaperChallenger(ctx)
+}
+
+// FallGuard is the resolver for the fallGuard field.
+func (r *queryResolver) FallGuard(ctx context.Context, name string) (*model.GuardPanel, error) {
+	return r.Store.FallGuard(ctx, name)
+}
+
+// GuardStances is the resolver for the guardStances field.
+func (r *queryResolver) GuardStances(ctx context.Context) ([]*model.GuardStance, error) {
+	return r.Store.GuardStances(ctx)
+}
+
+// GuardAccount is the resolver for the guardAccount field.
+func (r *queryResolver) GuardAccount(ctx context.Context) (*model.GuardAccount, error) {
+	return r.Store.GuardAccount(ctx)
+}
+
+// GuardCurve is the resolver for the guardCurve field.
+func (r *queryResolver) GuardCurve(ctx context.Context, since *float64) ([]*model.GuardPoint, error) {
+	return r.Store.GuardCurve(ctx, since)
+}
+
+// GuardPast is the resolver for the guardPast field.
+func (r *queryResolver) GuardPast(ctx context.Context) (*model.GuardPast, error) {
+	return r.Store.GuardPast(ctx)
+}
+
+// Holdings is the resolver for the holdings field.
+func (r *queryResolver) Holdings(ctx context.Context) ([]*model.Holding, error) {
+	return r.Store.Holdings(ctx)
+}
+
+// Mutation returns generated.MutationResolver implementation.
+func (r *Resolver) Mutation() generated.MutationResolver { return &mutationResolver{r} }
+
 // Query returns generated.QueryResolver implementation.
 func (r *Resolver) Query() generated.QueryResolver { return &queryResolver{r} }
 
-type queryResolver struct{ *Resolver }
+type (
+	mutationResolver struct{ *Resolver }
+	queryResolver    struct{ *Resolver }
+)

@@ -1,4 +1,5 @@
-FROM golang:1.25 AS build
+# Keep in step with the toolchain directive in go.mod.
+FROM golang:1.26.12 AS build
 
 WORKDIR /src
 

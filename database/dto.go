@@ -137,6 +137,7 @@ type botDoc struct {
 	CycleDay   int                `bson:"cycleDay"`
 	PaperT     []int64            `bson:"paperT"`
 	Strategies []paperStrategyDoc `bson:"strategies"`
+	Validation *model.Validation  `bson:"validation"`
 }
 
 type paperStrategyDoc struct {
@@ -177,6 +178,7 @@ func (b botDoc) toModel() *model.Bot {
 		SwingSells: b.SwingSells,
 		CyclePhase: b.CyclePhase,
 		CycleDay:   b.CycleDay,
+		Validation: b.Validation.WithNonNilLists(),
 	}
 }
 

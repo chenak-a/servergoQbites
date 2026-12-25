@@ -1,0 +1,2473 @@
+# Generated from docs/openapi.base.yaml and graph/schema.graphqls by `go run ./cmd/gendocs`. Do not edit by hand.
+openapi: 3.1.0
+info:
+  title: Nexora API
+  version: 1.0.0
+  summary: Market data, signals, backtests and paper accounts for the Nexora trading terminal.
+  description: |
+    The Nexora API serves what the Nexora pipeline (`nexora-engine`) computes:
+    candles, technical indicators, model trading signals, the trading bot's
+    backtest, and the validation that says how far to trust it.
+
+    The API is **GraphQL over HTTP**. There is one data endpoint, `/query`; the
+    operation you send decides what comes back. This document describes the HTTP
+    layer (endpoints, status codes, errors and worked examples). The data models
+    under `components.schemas` are generated from the GraphQL schema, which is
+    the source of truth; the full field reference is in `docs/reference.md`, and
+    the running server answers introspection queries.
+
+    ## Conventions
+
+    * Assets are identified by exchange symbol: crypto pairs end in `USDT`
+      (`BTCUSDT`), everything else is an equity or ETF (`AAPL`).
+    * All times are UTC. Candle `opentime` and order book times are epoch
+      **milliseconds**; bot and validation times are epoch **seconds**. Each
+      field says which.
+    * Validation ratios are fractions (`0.36` = 36%); `*Pct`, `GainLoss` and
+      `projection` are percent.
+    * A response contains only the fields you select, so no response property is
+      required in these models; GraphQL non-null fields are never `null` when
+      selected.
+
+    ## Authentication
+
+    None. The API is meant to listen on localhost only (the compose file binds
+    it to `127.0.0.1:8090`). Do not expose it to a network without putting
+    authentication in front of it: its mutations change the owner's holdings.
+  license:
+    name: MIT
+    identifier: MIT
+# No authentication: see "Authentication" above.
+security: []
+servers:
+  - url: http://localhost:8090
+    description: API server (docker compose `server` service)
+  - url: http://localhost:5173
+    description: Through the web UI's dev proxy (same origin as the dashboard)
+tags:
+  - name: GraphQL
+    description: The data endpoint.
+  - name: Operations
+    description: Health checks and the interactive playground.
+paths:
+  /query:
+    post:
+      tags: [GraphQL]
+      operationId: graphqlPost
+      summary: Run a GraphQL query or mutation
+      description: |
+        Send a GraphQL operation as JSON. The only mutations are `setHolding`,
+        `importHoldings`, `importTrades` and `removeHolding`, which record what
+        the owner holds and when it was bought; there are no subscriptions.
+
+        **Status codes.** A request that parses and validates returns `200`,
+        even when a resolver fails (for example an unknown asset): check the
+        `errors` array, not just the status. A query that cannot be parsed or
+        does not match the schema returns `422`. A body that is not JSON, or a
+        content type or method the server does not accept, returns `400`.
+
+        **Limits.** An operation may cost at most 1,000,000 points; larger ones
+        fail with `COMPLEXITY_LIMIT_EXCEEDED` and no data. `candles` costs
+        10,000 + bars × (100 + selected fields), where bars is `limit` after its
+        default and cap; `crypto` costs the same at 5,000 bars; `bot` costs
+        10,000 + 5,000 × (40 + selected fields); `orderBook` costs 10,000 +
+        150 × (10 + selected fields); `fallGuard` and `guardPast` cost 10,000 +
+        5,000 × (10 + selected fields); `guardCurve`, `holdings` and every
+        mutation cost 10,000 + 10,000 × (10 + selected fields); other queries
+        cost less. Aliased fields each count. `candles` returns at
+        most 5,000 bars per call, and one such call with every field fits. The
+        same error code rejects a query with more than 1,000 selections once its
+        fragments are expanded, more than 20 levels of nesting, an alias over
+        64 characters, or more than two `__schema` or `__type` fields. A body
+        over 1 MiB returns `413`. The server times out a response after 30
+        seconds.
+
+        **Freshness.** Data changes only when the pipeline writes it: the
+        forming bar's prices about every minute for crypto (hourly for
+        equities), and every derived field after each bar closes. Polling more
+        often than once a minute returns the same data, except for `orderBook`
+        (every second), `guardAccount` and `holdings` (every few seconds).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GraphQLRequest'
+            examples:
+              symbols:
+                summary: List registered assets
+                value:
+                  query: '{ symbols { crypto stocks } }'
+              cryptoMeta:
+                summary: Header metadata for one asset, with variables
+                value:
+                  query: 'query Meta($name: String!) { cryptoMeta(name: $name) { name time projection gainlose { M W D } } }'
+                  variables: { name: BTCUSDT }
+                  operationName: Meta
+              latestCandles:
+                summary: The two most recent candles with indicators and signal
+                value:
+                  query: |
+                    query Latest($name: String!) {
+                      candles(name: $name, limit: 2) {
+                        hasMore earliest
+                        data {
+                          hcl { opentime Open High Low Close Volume }
+                          formula { rsi { value k d } aroon { up down } macd { line histogram } z { value mid hi lo } ema }
+                          ai { other { BUYSELL BUYSELLevel BUYSELLconf ACTION ACTIONconf ACTIONref } }
+                        }
+                      }
+                    }
+                  variables: { name: BTCUSDT }
+              olderCandles:
+                summary: Backfill the page before a known bar
+                description: Pass the `opentime` of the oldest bar you hold as `before`; repeat while `hasMore` is true.
+                value:
+                  query: 'query Older($name: String!, $before: Float!) { candles(name: $name, before: $before, limit: 1500) { hasMore data { hcl { opentime Close } } } }'
+                  variables: { name: BTCUSDT, before: 1794268800000 }
+              botSummary:
+                summary: The bot's stance and headline multiples
+                value:
+                  query: '{ bot(name: "BTCUSDT") { stance botMult bhMult emaGapPct cyclePhase cycleDay strategies { name mult reason } } }'
+              botValidation:
+                summary: Risk-adjusted, luck-corrected scorecard
+                value:
+                  query: |
+                    {
+                      bot(name: "BTCUSDT") {
+                        validation {
+                          nTrials
+                          scorecards { name sharpe maxDd calmar beatsHoldPAdj costPerSide }
+                          signals { kind events rate ciLow ciHigh baseRate }
+                          integrity { logged live backfilled late vanished }
+                        }
+                      }
+                    }
+              setHolding:
+                summary: Record what the owner holds of one asset
+                description: Returns every holding. `live` is null until the paper bot has seen the new one.
+                value:
+                  query: 'mutation Set($holding: HoldingInput!) { setHolding(holding: $holding) { symbol units price currency live { value hold part } } }'
+                  variables: { holding: { symbol: NVDA, units: 12.5, price: 141.2, currency: USD } }
+              orderBook:
+                summary: The live order book's top, walls and latest trades
+                description: Null when there is no book. Check `stale` before using the prices.
+                value:
+                  query: |
+                    query Book($name: String!) {
+                      orderBook(name: $name) {
+                        source stale ageMs t bestBid bestAsk spread
+                        depth { pct imbalance }
+                        walls { side price notional distancePct since absorbed }
+                        wallEvents { side price outcome fillRatio endedAt }
+                        trades { t side price size large }
+                      }
+                    }
+                  variables: { name: BTCUSDT }
+              user:
+                summary: A user's balances
+                value:
+                  query: '{ User(nameuser: "chenak") { nameuser balance { cryptoName totale } } }'
+      responses:
+        '200':
+          description: The operation ran. `data` holds the selected fields; `errors` lists any field that failed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GraphQLResponse'
+              examples:
+                symbols:
+                  summary: symbols
+                  value:
+                    data:
+                      symbols:
+                        crypto: [BTCUSDT, ETHUSDT]
+                        stocks: [AAPL, EXPE, GOOGL, MSFT, NVDA, SPY, TSLA]
+                cryptoMeta:
+                  summary: cryptoMeta
+                  value:
+                    data:
+                      cryptoMeta:
+                        name: BTCUSDT
+                        time: 4h
+                        projection: 357.44
+                        gainlose: { M: -3.695405480317584, W: -7.292780365520539, D: -0.9253742528496062 }
+                latestCandles:
+                  summary: candles (latest two bars)
+                  value:
+                    data:
+                      candles:
+                        hasMore: true
+                        earliest: 1417406400000
+                        data:
+                          - hcl: { opentime: 1794268800000, Open: 75257.77, High: 75340.23, Low: 74253.01, Close: 74460.87, Volume: 1013.58570578 }
+                            formula:
+                              rsi: { value: 39.92511961516374, k: 82.28943866216459, d: 82.30053661714682 }
+                              aroon: { up: 35.714285714285715, down: 64.28571428571429 }
+                              macd: { line: -587.9756141632533, histogram: -603.8596982937423 }
+                              z: { value: -2.0268662143536718, mid: 79903.27205555556, hi: 85273.53479614695, lo: 74533.00931496416 }
+                              ema: 76450.19750366786
+                            ai: { other: { BUYSELL: 0, BUYSELLevel: '', BUYSELLconf: 0, ACTION: 0, ACTIONconf: 0, ACTIONref: 0 } }
+                          - hcl: { opentime: 1794283200000, Open: 74460.87, High: 74637.63, Low: 74430.73, Close: 74562.85, Volume: 33.17653961 }
+                            formula:
+                              rsi: { value: 40.92034985331897, k: 82.3400507065138, d: 85.44394051631691 }
+                              aroon: { up: 28.57142857142857, down: 57.14285714285714 }
+                              macd: { line: -583.561707091445, histogram: -599.8001000532829 }
+                              z: { value: -1.9574909774937816, mid: 79856.26, hi: 85264.62209296381, lo: 74447.89790703618 }
+                              ema: 76447.05454362844
+                            ai: { other: { BUYSELL: 0, BUYSELLevel: '', BUYSELLconf: 0, ACTION: 0, ACTIONconf: 0, ACTIONref: 0 } }
+                botSummary:
+                  summary: bot (summary)
+                  value:
+                    data:
+                      bot:
+                        stance: RISK_ON
+                        botMult: 136.92074261094223
+                        bhMult: 263.687272341479
+                        emaGapPct: -2.464718300628732
+                        cyclePhase: ACCUMULATION
+                        cycleDay: 934
+                        strategies:
+                          - { name: candidate, mult: 364.60085252830896, reason: flat }
+                          - { name: ema200, mult: 230.00025581968887, reason: below_ema }
+                          - { name: buy_hold, mult: 268.7158629715741, reason: hold }
+                          - { name: trend_blend, mult: 278.341626705624, reason: above_0_of_4 }
+                          - { name: regime, mult: 255.24497306119275, reason: bear }
+                          - { name: blend_trim, mult: 159.40704629766125, reason: blend_0.00_x1.00 }
+                botValidation:
+                  summary: bot (validation)
+                  value:
+                    data:
+                      bot:
+                        validation:
+                          nTrials: 128
+                          scorecards:
+                            - { name: buy_hold, sharpe: 1.072538148765682, maxDd: -0.84, calmar: 0.76, beatsHoldPAdj: 1, costPerSide: 0 }
+                            - { name: bot, sharpe: 1.0454754845990168, maxDd: -0.7843995211097139, calmar: 0.6974134249440116, beatsHoldPAdj: 1, costPerSide: 0.01 }
+                            - { name: candidate, sharpe: 1.3049811646662883, maxDd: -0.54, calmar: 1.27, beatsHoldPAdj: 0.999999998746335, costPerSide: 0.0015 }
+                          signals:
+                            - { kind: zbuy, events: 50, rate: 0.36, ciLow: 0.2414, ciHigh: 0.4986, baseRate: 0.3298 }
+                            - { kind: peak, events: 69, rate: 0.4058, ciLow: 0.2979, ciHigh: 0.5236, baseRate: 0.2429 }
+                          integrity: { logged: 145, live: 1, backfilled: 144, late: 0, vanished: 0 }
+                assetNotFound:
+                  summary: Resolver error (unknown asset)
+                  description: The request was valid, so the status is 200; the failed field is `null` and named in `path`.
+                  value:
+                    errors:
+                      - message: 'asset "NOPE": not found'
+                        path: [cryptoMeta]
+                        locations: [{ line: 1, column: 3 }]
+                    data: null
+                complexityExceeded:
+                  summary: Operation too large
+                  value:
+                    errors:
+                      - message: operation has complexity 1030000, which exceeds the limit of 1000000
+                        extensions: { code: COMPLEXITY_LIMIT_EXCEEDED }
+                    data: null
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '413':
+          $ref: '#/components/responses/BodyTooLarge'
+        '422':
+          $ref: '#/components/responses/InvalidOperation'
+    get:
+      tags: [GraphQL]
+      operationId: graphqlGet
+      summary: Run a GraphQL query from the URL
+      description: |
+        The same as `POST /query`, with the request in query parameters, for
+        queries only: a mutation returns `406`. Useful for quick checks from a
+        browser or `curl`; prefer `POST` for anything long, because URLs have
+        length limits.
+      parameters:
+        - name: query
+          in: query
+          required: true
+          description: The GraphQL document.
+          schema: { type: string }
+          example: '{symbols{crypto}}'
+        - name: variables
+          in: query
+          required: false
+          description: JSON object of variable values.
+          schema: { type: string }
+          example: '{"name":"BTCUSDT"}'
+        - name: operationName
+          in: query
+          required: false
+          description: Which operation in `query` to run, when it holds several.
+          schema: { type: string }
+      responses:
+        '200':
+          description: The operation ran; check `errors`. Same shapes as `POST /query`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GraphQLResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '406':
+          description: A mutation, which only `POST` runs.
+        '422':
+          $ref: '#/components/responses/InvalidOperation'
+    options:
+      tags: [GraphQL]
+      operationId: graphqlPreflight
+      summary: CORS preflight
+      description: |
+        Always `204`. `Access-Control-Allow-Origin` is set only for origins
+        listed in the server's `CORS_ALLOWED_ORIGINS` (comma-separated). The
+        dashboard is same-origin through its dev proxy and needs no CORS.
+      responses:
+        '204':
+          description: Preflight accepted.
+  /healthz:
+    get:
+      tags: [Operations]
+      operationId: healthz
+      summary: Liveness and database readiness
+      description: Pings MongoDB with a 3-second timeout. Used by the container health check.
+      responses:
+        '200':
+          description: The server is up and MongoDB is reachable. Empty body.
+        '503':
+          description: MongoDB is unreachable.
+          content:
+            text/plain:
+              schema: { type: string }
+              example: mongo unreachable
+  /:
+    get:
+      tags: [Operations]
+      operationId: playground
+      summary: Interactive GraphQL playground
+      description: |
+        A browser IDE with schema docs and autocompletion, wired to `/query`.
+        Served only when the server runs with `ENABLE_PLAYGROUND=true` (the
+        compose file sets it); otherwise `404`.
+      responses:
+        '200':
+          description: The playground page.
+          content:
+            text/html:
+              schema: { type: string }
+        '404':
+          description: The playground is disabled.
+components:
+  responses:
+    BadRequest:
+      description: The body is not valid JSON, or the content type or HTTP method is not accepted (use `POST` with `application/json`, or `GET`).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/GraphQLResponse'
+          examples:
+            badJson:
+              summary: Body is not JSON
+              value:
+                errors:
+                  - message: "json request body could not be decoded: invalid character 'b' looking for beginning of object key string body:{bad json"
+                data: null
+            unsupportedTransport:
+              summary: Wrong content type or method
+              value:
+                errors:
+                  - message: transport not supported
+                data: null
+    BodyTooLarge:
+      description: The request body is over 1 MiB. Nothing ran.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/GraphQLResponse'
+          examples:
+            bodyTooLarge:
+              summary: Body over the limit
+              value:
+                errors:
+                  - message: request body exceeds 1048576 bytes
+                data: null
+    InvalidOperation:
+      description: The query could not be parsed (`GRAPHQL_PARSE_FAILED`) or does not match the schema (`GRAPHQL_VALIDATION_FAILED`). Nothing ran.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/GraphQLResponse'
+          examples:
+            parseFailed:
+              summary: Syntax error
+              value:
+                errors:
+                  - message: Expected Name, found <EOF>
+                    locations: [{ line: 1, column: 20 }]
+                    extensions: { code: GRAPHQL_PARSE_FAILED }
+                data: null
+            validationFailed:
+              summary: Unknown field
+              value:
+                errors:
+                  - message: Cannot query field "nope" on type "Query".
+                    locations: [{ line: 1, column: 3 }]
+                    extensions: { code: GRAPHQL_VALIDATION_FAILED }
+                data: null
+  schemas:
+    GraphQLRequest:
+      type: object
+      description: A GraphQL operation.
+      required: [query]
+      properties:
+        query:
+          type: string
+          description: The GraphQL document.
+        variables:
+          type: [object, 'null']
+          description: Values for the operation's variables, by name.
+          additionalProperties: true
+        operationName:
+          type: [string, 'null']
+          description: Which operation in `query` to run, when it holds several.
+    GraphQLResponse:
+      type: object
+      description: |
+        The result of an operation. `data` mirrors the selection set, so its
+        properties are the selected `Query` or `Mutation` fields (for example
+        `data.bot`, a `Bot`). When a field fails, it is `null` and an entry in `errors` names
+        it in `path`; a non-null field failing makes its parent `null`.
+      properties:
+        data:
+          description: The selected `Query` or `Mutation` fields, keyed by field name or alias. `null` when nothing ran.
+          oneOf:
+            - $ref: '#/components/schemas/Query'
+            - $ref: '#/components/schemas/Mutation'
+            - type: 'null'
+        errors:
+          type: array
+          description: Present only when something failed.
+          items:
+            $ref: '#/components/schemas/GraphQLError'
+    GraphQLError:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+          description: What went wrong, for a human.
+        path:
+          type: array
+          description: The response path of the field that failed, for example `["bot"]`.
+          items:
+            oneOf: [{ type: string }, { type: integer }]
+        locations:
+          type: array
+          description: Where in the query document the error is.
+          items:
+            type: object
+            properties:
+              line: { type: integer }
+              column: { type: integer }
+        extensions:
+          type: object
+          description: Machine-readable details.
+          properties:
+            code:
+              type: string
+              description: Error class.
+              enum: [GRAPHQL_PARSE_FAILED, GRAPHQL_VALIDATION_FAILED, COMPLEXITY_LIMIT_EXCEEDED]
+    # GraphQL type schemas are appended below by `go run ./cmd/gendocs`.
+    Query:
+      type: object
+      description: "The read-only entry points."
+      properties:
+        crypto:
+          $ref: '#/components/schemas/crypto'
+          description: "An asset's metadata plus its most recent candles (up to 5,000, ascending).\n\nErrors with `asset \"<name>\": not found` when the asset is not registered.\n\nArguments:\n\n* `name: String!` Exchange symbol, for example `BTCUSDT` or `AAPL`."
+          deprecated: true
+        candles:
+          $ref: '#/components/schemas/CandlePage'
+          description: "A page of candles, ascending by `opentime`, for lazy or infinite-scroll loading.\n\nOmit `before` for the most recent `limit` bars. To load older history, pass\nthe `opentime` of the oldest bar you already have as `before`, and repeat\nwhile `hasMore` is true. Errors with `asset \"<name>\": not found` when the\nasset is not registered; an asset with no stored bars returns an empty page.\n\nArguments:\n\n* `name: String!` Exchange symbol, for example `BTCUSDT` or `AAPL`.\n* `before: Float` Return only bars that opened strictly before this time (epoch milliseconds, UTC). Omit for the latest bars.\n* `limit: Int!` Maximum bars to return. Values above 5,000 are capped at 5,000; zero or negative uses the default of 1,500."
+        cryptoMeta:
+          $ref: '#/components/schemas/CryptoMeta'
+          description: "An asset's header metadata without any candles: timeframe, projection and\ntrailing price changes. Cheap enough to poll.\n\nErrors with `asset \"<name>\": not found` when the asset is not registered.\n\nArguments:\n\n* `name: String!` Exchange symbol, for example `BTCUSDT` or `AAPL`."
+        User:
+          $ref: '#/components/schemas/User'
+          description: "A user's crypto balances as last synced by the pipeline.\n\nErrors with `user \"<nameuser>\": not found` for an unknown user.\n\nArguments:\n\n* `nameuser: String!` The user's name as registered with the pipeline."
+        symbols:
+          $ref: '#/components/schemas/Symbols'
+          description: "The assets to show, split by class and sorted alphabetically: the registered ones the\nowner holds, or every registered one while no holding is recorded."
+        bot:
+          $ref: '#/components/schemas/Bot'
+          description: "The trading bot's backtest, paper strategies and validation for one asset.\n\nReturns a `Bot` with `stance: \"UNKNOWN\"` and empty series when the\npipeline has not computed one yet (the asset is too new, or the first run\nhas not finished). Errors with `asset \"<name>\": not found` when the asset is\nnot registered.\n\nArguments:\n\n* `name: String!` Exchange symbol, for example `BTCUSDT` or `AAPL`."
+        orderBook:
+          oneOf:
+            - $ref: '#/components/schemas/OrderBook'
+            - type: 'null'
+          description: "The live order book and recent public trades of a crypto pair, with the\nlarge resting orders (\"walls\") in it. Rewritten about once a second.\n\nNull when there is no book: equities have none, and a crypto pair has none\nuntil the order book collector has run for it. When the collector stops or\nloses the exchange, the last book is returned with `stale: true`; never treat\nthat one as the current market. Public market data is anonymous: nothing here\nidentifies who placed an order or traded.\n\nArguments:\n\n* `name: String!` Exchange symbol of a crypto pair, for example `BTCUSDT`."
+        tradeBook:
+          oneOf:
+            - $ref: '#/components/schemas/TradeBook'
+            - type: 'null'
+          description: "How many shares of a stock changed hands at each price, today and over the\nlast 5 trading days. Refreshed every few minutes while the US market is open.\n\nThis is not an order book: it shows finished trades, not waiting orders, and\nthe source does not say who bought or sold. Null for crypto pairs, which have\n`orderBook`, and for a stock the trade book collector has not run for.\n\nArguments:\n\n* `name: String!` Ticker of a stock or ETF, for example `AAPL`."
+        paperBot:
+          oneOf:
+            - $ref: '#/components/schemas/PaperBot'
+            - type: 'null'
+          description: "The live paper account of the call-delta strategy: long-term buys, and sells that\nprotect the money. No real orders are placed. Null until the bot has run once."
+          deprecated: true
+        paperChallenger:
+          oneOf:
+            - $ref: '#/components/schemas/PaperBot'
+            - type: 'null'
+          description: "The challenger: a new buy and sell model on trial beside `paperBot`, with its own\npractice money. No real orders are placed. Null when it has never run."
+          deprecated: true
+        fallGuard:
+          oneOf:
+            - $ref: '#/components/schemas/GuardPanel'
+            - type: 'null'
+          description: "The trading rule replayed on one asset since June 2018, against buying it once and\nkeeping it. Both start with the same money and pay the same fee.\n\nNull until the pipeline has computed it. Errors with `asset \"<name>\": not found`\nwhen the asset is not registered.\n\nArguments:\n\n* `name: String!` Exchange symbol, for example `BTCUSDT` or `AAPL`."
+        guardStances:
+          type: array
+          items:
+            $ref: '#/components/schemas/GuardStance'
+          description: "Where the trading rule stands today on every asset of `symbols`, sorted by symbol: the\nend of each `fallGuard`, without the history. An asset is missing until the pipeline\nhas computed it, a few minutes after it is added."
+        guardAccount:
+          oneOf:
+            - $ref: '#/components/schemas/GuardAccount'
+            - type: 'null'
+          description: "The live practice account of the trading rule: the owner's holdings as they stood when\nthe rule took them over, or USD 10,000 over six assets while nothing is held. No real\norders are placed. Null until the bot has run once."
+        guardCurve:
+          type: array
+          items:
+            $ref: '#/components/schemas/GuardPoint'
+          description: "What `guardAccount` was worth over time, oldest first: every minute of the last\n2 days, every hour of the last 90 days and every day before that, up to 10,000 points.\n\nA holding that is added or removed moves every earlier point by its worth at that time,\nso the curve only shows what the prices and the rule did.\n\nArguments:\n\n* `since: Float` Return only points from this time on (epoch milliseconds, UTC). Omit for all of them."
+        guardPast:
+          oneOf:
+            - $ref: '#/components/schemas/GuardPast'
+            - type: 'null'
+          description: "The account of USD 10,000 over six assets, replayed since June 2018 on the same past the\nrule was chosen on. These are not trades of the bot. Null until the bot has run once."
+        holdings:
+          type: array
+          items:
+            $ref: '#/components/schemas/Holding'
+          description: "What the owner holds at their own broker, sorted by symbol, and what the trading rule\ndoes with it. The rule only simulates: the owner has to place the orders."
+    Mutation:
+      type: object
+      description: "The write operations. They record what the owner holds, and each returns every holding\nas it is afterwards. None of them places an order."
+      properties:
+        setHolding:
+          type: array
+          items:
+            $ref: '#/components/schemas/Holding'
+          description: "Records what the owner holds of one asset, in place of what was recorded before.\n\nThe rule takes the holding over from now on. When `units` is within 3% of what the rule\nholds already, it carries on and only the amount and the price paid are corrected. The\npipeline starts to follow an asset it does not know yet, which takes a few minutes.\nWithout `boughtOn` a day typed in before is forgotten, a broker's list of trades is not.\nErrors when the symbol cannot be a ticker or a value is out of range.\n\nArguments:\n\n* `holding: HoldingInput!` What the owner holds now."
+        importHoldings:
+          type: array
+          items:
+            $ref: '#/components/schemas/Holding'
+          description: "Records the holdings of a broker's report, 1 to 50 assets, each as `setHolding` does.\nThe days they were bought are kept.\n\nHoldings of an earlier report that this one no longer has are removed, unless the rule\nis out of them itself: those stay, with no units. Nothing changes when one of the\nentries is not valid.\n\nArguments:\n\n* `holdings: [HoldingInput!]!` One entry per asset.\n* `asOf: Float` When the report was made, epoch milliseconds. Now if it does not say."
+        importTrades:
+          type: array
+          items:
+            $ref: '#/components/schemas/Holding'
+          description: "Records when the held assets were bought, from a broker's list of trades.\n\nThe trades of an asset replace those recorded for the same days before, so a list can be\nsent twice, and the days of several lists add up. They also replace a day typed in by\nhand. An asset without trades keeps what is recorded for these days. Nothing changes when\nan asset is not held or a trade is not valid.\n\nArguments:\n\n* `from: Float!` The first day the list covers, epoch milliseconds, UTC.\n* `until: Float!` The last day it covers.\n* `assets: [AssetTradesInput!]!` Every held asset the list speaks for, also those it has no trade of."
+        removeHolding:
+          type: array
+          items:
+            $ref: '#/components/schemas/Holding'
+          description: "Forgets a holding, if there is one.\n\nArguments:\n\n* `symbol: String!` Exchange symbol or ticker."
+    Ai:
+      type: object
+      description: "The model's output on one bar. Only `other` is populated; the remaining blocks belong to a retired neural-network ensemble and are always 0."
+      properties:
+        bigmome:
+          $ref: '#/components/schemas/Bigmome'
+          description: "Retired; always 0."
+          deprecated: true
+        sell:
+          $ref: '#/components/schemas/Sell'
+          description: "Retired; always 0."
+          deprecated: true
+        smallmome:
+          $ref: '#/components/schemas/Smallmome'
+          description: "Retired; always 0."
+          deprecated: true
+        buy:
+          $ref: '#/components/schemas/BUY'
+          description: "Retired; always 0."
+          deprecated: true
+        mome:
+          $ref: '#/components/schemas/mome'
+          description: "Retired; always 0."
+          deprecated: true
+        other:
+          $ref: '#/components/schemas/Other'
+          description: "The live trading signal."
+    Aroon:
+      type: object
+      description: "Aroon indicator over 14 bars: how recently the highest and lowest closes occurred."
+      properties:
+        up:
+          type: number
+          description: "100 when the 14-bar high was this bar, falling to 0 as it ages."
+        down:
+          type: number
+          description: "100 when the 14-bar low was this bar, falling to 0 as it ages."
+    AssetTradesInput:
+      type: object
+      description: "What a broker's list of trades says about one asset."
+      properties:
+        symbol:
+          type: string
+          description: "Symbol of a holding."
+        trades:
+          type: array
+          items:
+            $ref: '#/components/schemas/HoldingTradeInput'
+          description: "Its trades in the days the list covers, in any order."
+    balance:
+      type: object
+      description: "Holding of one asset."
+      properties:
+        cryptoName:
+          type: string
+          description: "Exchange symbol, for example `BTCUSDT`."
+        totale:
+          type: number
+          description: "Value of the holding as last synced by the pipeline."
+    Bigmome:
+      type: object
+      description: "Retired DNN momentum outputs. Every field is always 0."
+      properties:
+        BUY2:
+          type: number
+          description: "Always 0."
+        BUY1:
+          type: number
+          description: "Always 0."
+        ambi:
+          type: number
+          description: "Always 0."
+    BookGroup:
+      type: object
+      description: "The order book at one row width. Rows follow the rules of `OrderBook.bids` and\n`OrderBook.asks`: up to 20 per side, within 10% of `mid`."
+      properties:
+        bucketSize:
+          type: number
+          description: "Width of one row, in price."
+        bids:
+          type: array
+          items:
+            $ref: '#/components/schemas/BookLevel'
+          description: "Buy orders, highest price first."
+        asks:
+          type: array
+          items:
+            $ref: '#/components/schemas/BookLevel'
+          description: "Sell orders, lowest price first."
+    BookLevel:
+      type: object
+      description: "One row of the order book: every order in one price bucket."
+      properties:
+        price:
+          type: number
+          description: "The bucket's outer edge: its lowest price for bids, its highest for asks."
+        size:
+          type: number
+          description: "Total size of the orders in the bucket, in the base asset."
+        total:
+          type: number
+          description: "Size from the best price through this bucket, in the base asset."
+    Bot:
+      type: object
+      description: "The trading bot's full backtest over the asset's history, computed by the\npipeline after each bar closes.\n\nBar-indexed series (`t` through `hold`) all have the same length and share\nan index; `entries` through `swingSells` are indices into them. History before\nthe bot's paper start replays the current model's signals, so it is\nin-sample."
+      properties:
+        stance:
+          type: string
+          description: "`RISK_ON` when more than 1% is invested on the latest bar, `CASH` otherwise, `UNKNOWN` when no backtest exists yet."
+        botMult:
+          type: number
+          description: "Bot equity on the latest bar as a multiple of its value at `startIdx` (`136.9` = ×136.9), net of a 1% fee per side."
+        bhMult:
+          type: number
+          description: "Buy & hold over the same span, as a multiple, without costs."
+        emaGapPct:
+          type: number
+          description: "Latest close versus the 200-day trend EMA, in percent (`-2.5` = 2.5% below)."
+        startIdx:
+          type: integer
+          description: "Index of the first traded bar. Earlier bars only warm up the 200-day EMA (1,200 bars on 4-hour data)."
+        t:
+          type: array
+          items:
+            type: number
+          description: "Bar open times, epoch **seconds**, UTC."
+        close:
+          type: array
+          items:
+            type: number
+          description: "Close of each bar."
+        ema:
+          type: array
+          items:
+            type: number
+          description: "200-day trend EMA of each bar."
+        deepBreak:
+          type: array
+          items:
+            type: number
+          description: "The deep-break line, 8% below `ema`. Closing below it while armed exits to cash."
+        inMarket:
+          type: array
+          items:
+            type: number
+          description: "Share of bot equity invested on each bar, 0–1."
+        equity:
+          type: array
+          items:
+            type: number
+          description: "Bot equity on each bar, 1.0 at `startIdx`."
+        hold:
+          type: array
+          items:
+            type: number
+          description: "Buy & hold equity on each bar, 1.0 at `startIdx`."
+        entries:
+          type: array
+          items:
+            type: integer
+          description: "Bars where the bot entered a trend position."
+        trims:
+          type: array
+          items:
+            type: integer
+          description: "Bars where the bot sold a slice at a confirmed peak."
+        exits:
+          type: array
+          items:
+            type: integer
+          description: "Bars where the bot exited to cash on a deep break or the catastrophe stop."
+        swingBuys:
+          type: array
+          items:
+            type: integer
+          description: "Bars where the bot bought a deep dip below the EMA (a bear-market swing)."
+        swingSells:
+          type: array
+          items:
+            type: integer
+          description: "Bars where a bear-market swing was sold, at a bounce peak or the 20% knife stop."
+        cyclePhase:
+          type: string
+          description: "Bitcoin halving-cycle phase on the latest bar: `ACCUMULATION`, `BULL`, `DISTRIBUTION` or `BEAR`. Empty for equities."
+        cycleDay:
+          type: integer
+          description: "Days since the last Bitcoin halving on the latest bar. 0 for equities."
+        paperT:
+          type: array
+          items:
+            type: number
+          description: "Closed UTC days the paper strategies are sampled on, epoch **seconds**."
+        strategies:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaperStrategy'
+          description: "Daily paper strategies replayed over the same span, with paper-ledger costs (0.15% per side crypto, 0.12% equities)."
+        validation:
+          oneOf:
+            - $ref: '#/components/schemas/Validation'
+            - type: 'null'
+          description: "Risk-adjusted, luck-corrected scoring of the bot and the paper strategies. Null until the pipeline has computed it."
+    Bought:
+      type: object
+      description: "When the units the owner holds were bought."
+      properties:
+        days:
+          type: array
+          items:
+            type: number
+          description: "Every day some of them were bought, ascending, epoch milliseconds, UTC. Empty when none is known."
+        before:
+          type: [number, 'null']
+          description: "A part of them was there before this day, the first of the broker's list of trades. Null when there is no such part."
+        complete:
+          type: boolean
+          description: "Whether every unit has a day or was there before `before`."
+    BUY:
+      type: object
+      description: "Retired DNN buy-model outputs. Every field is always 0."
+      properties:
+        ambb:
+          type: number
+          description: "Always 0."
+        ambb5:
+          type: number
+          description: "Always 0."
+        ww6:
+          type: number
+          description: "Always 0."
+        ww7:
+          type: number
+          description: "Always 0."
+    CandlePage:
+      type: object
+      description: "One page of candles from `candles`."
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Data'
+          description: "Candles ascending by `opentime`. Empty when the asset has no stored bars."
+        hasMore:
+          type: boolean
+          description: "True when bars older than the first one in `data` exist. Pass `data[0].hcl.opentime` as `before` to fetch them."
+        earliest:
+          type: number
+          description: "`opentime` of the oldest stored bar (epoch milliseconds, UTC), the backfill floor. 0 when the asset has no bars."
+    crypto:
+      type: object
+      description: "An asset's metadata with its most recent candles. Returned by the deprecated `crypto` query."
+      properties:
+        name:
+          type: string
+          description: "Exchange symbol."
+        time:
+          type: string
+          description: "Timeframe of the candles: `4h` for crypto, `1d` for equities."
+        projection:
+          type: number
+          description: "Summed percent return of the stored signal history's BUY→SELL legs. In-sample; not a forecast. See `CryptoMeta.projection`."
+        gainlose:
+          $ref: '#/components/schemas/GainLoss'
+          description: "Trailing price changes, in percent."
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Data'
+          description: "The most recent candles (up to 5,000), ascending by `opentime`."
+    CryptoMeta:
+      type: object
+      description: "An asset's header metadata, without candles."
+      properties:
+        name:
+          type: string
+          description: "Exchange symbol."
+        time:
+          type: string
+          description: "Timeframe of the asset's candles: `4h` for crypto, `1d` for equities."
+        projection:
+          type: number
+          description: "Summed percent return of every BUY→SELL leg in the stored signal history,\neach traded on the bar the signal became known (`Other.ACTION`). Not\ncompounded, no costs, and in-sample: the signals are the current model's.\nTreat it as a description of the history, not a forecast."
+        gainlose:
+          $ref: '#/components/schemas/GainLoss'
+          description: "Trailing price changes, in percent."
+    Data:
+      type: object
+      description: "One candle: its prices, indicators and signal."
+      properties:
+        hcl:
+          $ref: '#/components/schemas/HCL'
+          description: "Open, high, low, close and volume."
+        formula:
+          $ref: '#/components/schemas/Formula'
+          description: "Technical indicators computed on this bar and the ones before it."
+        ai:
+          $ref: '#/components/schemas/Ai'
+          description: "The model's trading signal on this bar."
+    DepthBand:
+      type: object
+      description: "Resting orders within a distance of the mid price."
+      properties:
+        pct:
+          type: number
+          description: "Distance from `mid`, in percent (`0.5` = 0.5%)."
+        bid:
+          type: number
+          description: "Value of the buy orders within that distance below `mid`, in the quote currency."
+        ask:
+          type: number
+          description: "Value of the sell orders within that distance above `mid`, in the quote currency."
+        imbalance:
+          type: number
+          description: "(`bid` − `ask`) / (`bid` + `ask`): 1 is all buy orders, −1 all sell orders, 0 balanced."
+    Formula:
+      type: object
+      description: "Technical indicators of one bar. Lengths are in bars of the asset's timeframe (4 hours for crypto, 1 day for equities)."
+      properties:
+        rsi:
+          $ref: '#/components/schemas/Rsi'
+          description: "Relative strength index and its stochastic oscillator."
+        aroon:
+          $ref: '#/components/schemas/Aroon'
+          description: "Aroon trend indicator."
+        macd:
+          $ref: '#/components/schemas/Macd'
+          description: "Moving-average convergence/divergence."
+        z:
+          $ref: '#/components/schemas/Zscore'
+          description: "Rolling z-score of the close and its ±2σ price bands."
+        ema:
+          type: number
+          description: "The 200-day trend EMA of the close: a 1,200-bar EMA on 4-hour crypto, 200 bars on daily equities. The bot's regime line."
+    GainLoss:
+      type: object
+      description: "Price change from the previous bar's close of each timeframe to the latest price, in percent (`-3.7` means −3.7%). 0 when the provider had no data."
+      properties:
+        M:
+          type: number
+          description: "Change versus the previous monthly close."
+        W:
+          type: number
+          description: "Change versus the previous weekly close."
+        D:
+          type: number
+          description: "Change versus the previous daily close."
+    GuardAccount:
+      type: object
+      description: "The practice account of the trading rule. Money is in USD."
+      properties:
+        own:
+          type: boolean
+          description: "True for the owner's holdings, false for the USD 10,000 account."
+        startedAt:
+          type: number
+          description: "When the bot started, epoch milliseconds, UTC."
+        updatedAt:
+          type: number
+          description: "When the bot last updated the account, epoch milliseconds, UTC."
+        stale:
+          type: boolean
+          description: "True when the bot has not updated for 2 minutes."
+        fee:
+          type: number
+          description: "Share of the traded value paid on every buy and every sell: `0.02` is 2%."
+        start:
+          type: number
+          description: "Money the account started with. For holdings, what they were worth when they were taken over."
+        equity:
+          type: number
+          description: "What the account is worth now."
+        hold:
+          type: number
+          description: "What it would be worth had the holdings simply been kept, or for the USD 10,000 account the same assets been bought in equal parts at the start with the same fee."
+        cash:
+          type: number
+          description: "Money that is not invested. It earns interest."
+        fees:
+          type: number
+          description: "Fees paid so far."
+        drop:
+          type: number
+          description: "The account's biggest fall from a high: `-0.3` is 30% down."
+        holdDrop:
+          type: number
+          description: "The biggest fall from a high of buying and keeping."
+        positions:
+          type: array
+          items:
+            $ref: '#/components/schemas/GuardPosition'
+          description: "One entry per asset."
+        orders:
+          type: array
+          items:
+            $ref: '#/components/schemas/GuardOrder'
+          description: "What the rule will trade at the next market open."
+        trades:
+          type: array
+          items:
+            $ref: '#/components/schemas/GuardTrade'
+          description: "What the bot bought and sold, oldest first."
+        lines:
+          $ref: '#/components/schemas/GuardLines'
+          description: "The averages that decide."
+        next:
+          $ref: '#/components/schemas/GuardNext'
+          description: "When the rule decides next."
+        badYears:
+          type: array
+          items:
+            $ref: '#/components/schemas/GuardPeriod'
+          description: "The bad years of Bitcoin's four-year cycle, oldest first. The last one is an estimate."
+        inBadYear:
+          type: boolean
+          description: "True while a bad year keeps the coins out."
+        usdcad:
+          type: [number, 'null']
+          description: "Canadian dollars for one US dollar. Null while the rate is unknown."
+    GuardDip:
+      type: object
+      description: "A purchase of the account's cash part, after a strong zbuy."
+      properties:
+        value:
+          type: number
+          description: "What it is worth now."
+        paid:
+          type: number
+          description: "Money put in, the fee included."
+        price:
+          type: number
+          description: "Price paid per unit."
+        since:
+          type: number
+          description: "When it was bought, epoch milliseconds, UTC."
+        until:
+          type: number
+          description: "When it is sold at the latest, epoch milliseconds, UTC. Another strong zbuy moves it."
+    GuardLine:
+      type: object
+      description: "An average with a band around it. A close under the band means out, a close over it back in."
+      properties:
+        price:
+          type: number
+          description: "Latest price."
+        close:
+          type: number
+          description: "The last daily close, which is what counts."
+        closedOn:
+          type: number
+          description: "Day of `close`, epoch milliseconds, UTC."
+        level:
+          type: number
+          description: "The average."
+        sellAt:
+          type: number
+          description: "A close under this means out."
+        buyAt:
+          type: number
+          description: "A close over this means back in."
+        out:
+          type: boolean
+          description: "True while out."
+        since:
+          type: number
+          description: "Day of the close that decided it, epoch milliseconds, UTC."
+    GuardLinePast:
+      type: object
+      description: "A price and its average, day by day. The lists share one index."
+      properties:
+        t:
+          type: array
+          items:
+            type: number
+          description: "The days, epoch milliseconds, UTC."
+        close:
+          type: array
+          items:
+            type: number
+          description: "The daily close."
+        level:
+          type: array
+          items:
+            type: number
+          description: "The average."
+    GuardLines:
+      type: object
+      description: "The two averages that decide."
+      properties:
+        bitcoin:
+          $ref: '#/components/schemas/GuardLine'
+          description: "Bitcoin's 20-week average, for the coins."
+        nasdaq:
+          $ref: '#/components/schemas/GuardLine'
+          description: "The Nasdaq 100's 200-day average, for the stocks."
+    GuardLinesPast:
+      type: object
+      description: "The two averages that decide, day by day."
+      properties:
+        bitcoin:
+          $ref: '#/components/schemas/GuardLinePast'
+          description: "Bitcoin and its 20-week average."
+        nasdaq:
+          $ref: '#/components/schemas/GuardLinePast'
+          description: "The Nasdaq 100 and its 200-day average."
+    GuardNext:
+      type: object
+      description: "When the rule decides next. Times are epoch milliseconds, UTC."
+      properties:
+        coins:
+          type: number
+          description: "The next decision on the coins, once Bitcoin's day has closed."
+        stocks:
+          type: number
+          description: "The next open of the US market, when stocks are traded."
+        month:
+          type: number
+          description: "The first open of the next month, when the parts and the calendar are checked."
+        usOpen:
+          type: boolean
+          description: "True while the US market is open."
+        usCloses:
+          type: number
+          description: "When the latest session closes or closed."
+        coinsDecided:
+          type: number
+          description: "The last day the coins were decided for."
+        stocksDecided:
+          type: number
+          description: "The last US session the stocks were decided for."
+    GuardOrder:
+      type: object
+      description: "A trade that waits for the market to open."
+      properties:
+        symbol:
+          type: string
+          description: "Exchange symbol or ticker."
+        side:
+          type: string
+          description: "`buy` or `sell`."
+        value:
+          type: number
+          description: "Money to trade at today's price, in USD."
+        reason:
+          type: string
+          description: "Why, as in `GuardTrade.reason`."
+        at:
+          type: number
+          description: "When it is traded, epoch milliseconds, UTC."
+    GuardPanel:
+      type: object
+      description: "The trading rule (\"Fall Guard\") on one asset: stay invested and step aside from the big\nfalls. `t`, `equity`, `hold` and `part` share one index, one entry per day."
+      properties:
+        updatedAt:
+          type: number
+          description: "When the pipeline computed it, epoch milliseconds, UTC."
+        start:
+          type: number
+          description: "Money both start with, in USD."
+        fee:
+          type: number
+          description: "Share of the traded value paid on every buy and every sell: `0.02` is 2%."
+        t:
+          type: array
+          items:
+            type: number
+          description: "The days, epoch milliseconds, UTC. The last one is still running."
+        equity:
+          type: array
+          items:
+            type: number
+          description: "What the rule is worth at the end of each day, in USD."
+        hold:
+          type: array
+          items:
+            type: number
+          description: "What buying once and keeping is worth, in USD."
+        holdUnits:
+          type: [number, 'null']
+          description: "Units that buying once bought: `hold` divided by it is the asset's closing price. Null until the pipeline has computed it again."
+        part:
+          type: array
+          items:
+            type: number
+          description: "Share of the money that is invested: `1`, `0.5` or `0`."
+        drop:
+          type: number
+          description: "The rule's biggest fall from a high: `-0.3` is 30% down."
+        holdDrop:
+          type: number
+          description: "The biggest fall from a high of buying once and keeping."
+        trades:
+          type: array
+          items:
+            $ref: '#/components/schemas/GuardTrade'
+          description: "What the rule bought and sold, oldest first."
+        since:
+          type: [number, 'null']
+          description: "Time of the last trade, epoch milliseconds, UTC. Null when there was none."
+        reason:
+          type: string
+          description: "Why the last trade was made, as in `GuardTrade.reason`."
+        keepUntil:
+          type: [number, 'null']
+          description: "The rule does not sell before this time (epoch milliseconds, UTC), after a strong zbuy. Null when it may."
+        inBadYear:
+          type: boolean
+          description: "True for a coin in the bad year of Bitcoin's four-year cycle."
+    GuardPast:
+      type: object
+      description: "The practice account replayed over history, in USD. `t`, `equity` and `hold` share one index."
+      properties:
+        t:
+          type: array
+          items:
+            type: number
+          description: "The days, epoch milliseconds, UTC."
+        equity:
+          type: array
+          items:
+            type: number
+          description: "What the account would have been worth."
+        hold:
+          type: array
+          items:
+            type: number
+          description: "What buying and keeping would have been worth."
+        drop:
+          type: number
+          description: "The account's biggest fall from a high: `-0.3` is 30% down."
+        holdDrop:
+          type: number
+          description: "The biggest fall from a high of buying and keeping."
+        trades:
+          type: array
+          items:
+            $ref: '#/components/schemas/GuardTrade'
+          description: "What would have been bought and sold, oldest first."
+        lines:
+          $ref: '#/components/schemas/GuardLinesPast'
+          description: "The averages that decide, day by day over the last year."
+    GuardPeriod:
+      type: object
+      description: "A stretch of time, epoch milliseconds, UTC."
+      properties:
+        from:
+          type: number
+          description: "The first moment."
+        until:
+          type: number
+          description: "The first moment after it."
+    GuardPoint:
+      type: object
+      description: "The practice account at one moment, in USD."
+      properties:
+        t:
+          type: number
+          description: "The minute, epoch milliseconds, UTC."
+        equity:
+          type: number
+          description: "What the account was worth."
+        hold:
+          type: number
+          description: "What buying and keeping was worth."
+    GuardPosition:
+      type: object
+      description: "What the practice account holds of one asset."
+      properties:
+        symbol:
+          type: string
+          description: "Exchange symbol or ticker."
+        units:
+          type: number
+          description: "Units held, `dip` included. 0 while out."
+        price:
+          type: number
+          description: "Latest price."
+        priceAt:
+          type: number
+          description: "Time of `price`, epoch milliseconds, UTC."
+        value:
+          type: number
+          description: "What the units are worth now."
+        paid:
+          type: number
+          description: "Money put into the units held, fees included."
+        gain:
+          type: [number, 'null']
+          description: "Gain on the units held: `0.1` is 10%. Null while out."
+        share:
+          type: number
+          description: "Share of the whole account."
+        part:
+          type: number
+          description: "Share of the asset's own money that is invested, without `dip`: `1`, `0.5` or `0`."
+        waiting:
+          type: number
+          description: "The asset's own money that waits to be invested."
+        since:
+          type: [number, 'null']
+          description: "Time of the last trade, epoch milliseconds, UTC. Null before the first one."
+        reason:
+          type: string
+          description: "Why the last trade was made, as in `GuardTrade.reason`."
+        keepUntil:
+          type: [number, 'null']
+          description: "The rule does not sell before this time (epoch milliseconds, UTC), after a strong zbuy. Null when it may."
+        dip:
+          oneOf:
+            - $ref: '#/components/schemas/GuardDip'
+            - type: 'null'
+          description: "What the account's cash part bought of this coin. Null when nothing."
+        joined:
+          type: boolean
+          description: "False for a holding that is only kept, because the rule itself was out of the asset when\nit was taken over. The rule does not trade it before it holds the asset in full again."
+    GuardStance:
+      type: object
+      description: "Where the trading rule stands on one asset, and how it did against buying once and keeping."
+      properties:
+        symbol:
+          type: string
+          description: "Exchange symbol or ticker."
+        part:
+          type: number
+          description: "Share of the money that is invested today: `1`, `0.5` or `0`."
+        since:
+          type: [number, 'null']
+          description: "Time of the last trade, epoch milliseconds, UTC. Null when there was none."
+        reason:
+          type: string
+          description: "Why the last trade was made, as in `GuardTrade.reason`."
+        keepUntil:
+          type: [number, 'null']
+          description: "The rule does not sell before this time (epoch milliseconds, UTC), after a strong zbuy. Null when it may."
+        inBadYear:
+          type: boolean
+          description: "True for a coin in the bad year of Bitcoin's four-year cycle."
+        from:
+          type: number
+          description: "First day of the history, epoch milliseconds, UTC."
+        start:
+          type: number
+          description: "Money both started with on that day, in USD."
+        equity:
+          type: number
+          description: "What the rule made of it, in USD."
+        hold:
+          type: number
+          description: "What buying once and keeping made of it, in USD."
+        drop:
+          type: number
+          description: "The rule's biggest fall from a high: `-0.3` is 30% down."
+        holdDrop:
+          type: number
+          description: "The biggest fall from a high of buying once and keeping."
+    GuardTrade:
+      type: object
+      description: "A trade of the rule."
+      properties:
+        symbol:
+          type: string
+          description: "Exchange symbol or ticker."
+        side:
+          type: string
+          description: "`buy` or `sell`."
+        t:
+          type: number
+          description: "When it was made, epoch milliseconds, UTC."
+        price:
+          type: number
+          description: "Price per unit, in USD."
+        value:
+          type: number
+          description: "Money traded, the fee included, in USD."
+        fee:
+          type: number
+          description: "Fee paid, in USD."
+        reason:
+          type: string
+          description: "Why: `start` (the first purchase), `line` (the average was crossed), `zbuy` (a zbuy of\n80% or more), `calendar` (the bad year began or ended), `level` (the parts were made\nequal again), `dip` and `dip end` (the cash part bought after a zbuy, and sold again)."
+        gain:
+          type: [number, 'null']
+          description: "Gain on what was sold: `0.1` is 10%. Null for a purchase."
+    HCL:
+      type: object
+      description: "Open, high, low, close and volume of one bar. The latest bar may still be forming; its prices update until it closes."
+      properties:
+        opentime:
+          type: number
+          description: "When the bar opened, epoch milliseconds, UTC."
+        Open:
+          type: number
+          description: "First traded price."
+        High:
+          type: number
+          description: "Highest traded price."
+        Low:
+          type: number
+          description: "Lowest traded price."
+        Close:
+          type: number
+          description: "Last traded price, or the latest price while the bar is forming."
+        Volume:
+          type: number
+          description: "Traded volume in the base asset (BTC for `BTCUSDT`, shares for equities)."
+    Holding:
+      type: object
+      description: "What the owner holds of one asset at their own broker."
+      properties:
+        symbol:
+          type: string
+          description: "Exchange symbol or ticker."
+        units:
+          type: number
+          description: "Units the owner holds, as last recorded. `0` once they sold with the rule. `live.held` is what the rule holds."
+        price:
+          type: number
+          description: "Average price paid per unit, in `currency`."
+        currency:
+          type: string
+          description: "`USD` or `CAD`."
+        boughtOn:
+          type: [number, 'null']
+          description: "The day typed in by hand, epoch milliseconds, UTC. `live.bought` has what a broker's list says too."
+        trades:
+          type: array
+          items:
+            $ref: '#/components/schemas/HoldingTrade'
+          description: "What was bought and sold, in any order: from a broker's list, or all of it on the day typed in. Empty when nothing is known."
+        source:
+          type: string
+          description: "`hand` when it was typed in, `wealthsimple` when it came from a report."
+        addedAt:
+          type: number
+          description: "When the rule took it over, epoch milliseconds, UTC."
+        live:
+          oneOf:
+            - $ref: '#/components/schemas/HoldingLive'
+            - type: 'null'
+          description: "What the rule does with it. Null until the bot has seen it: seconds, or minutes for an asset the pipeline has to load first."
+    HoldingGains:
+      type: object
+      description: "What the gains of the units the owner holds are counted from. The gain is what they are worth\nnow, `units` times `live.price`, less this. Units sold and dividends are not in it."
+      properties:
+        day:
+          oneOf:
+            - $ref: '#/components/schemas/Money'
+            - type: 'null'
+          description: "Today: what they were worth when the day began in New York, or for those bought today the\nmoney paid. A stock's day begins at the last close, and without a session it gains nothing.\nIn CAD at today's rate. Null while that price is missing."
+        year:
+          oneOf:
+            - $ref: '#/components/schemas/Money'
+            - type: 'null'
+          description: "This year: what they were worth when it began, or for those bought since the money paid.\nNull when it is not known which were there."
+        all:
+          $ref: '#/components/schemas/Money'
+          description: "All time: the money paid."
+    HoldingInput:
+      type: object
+      description: "What the owner holds of one asset."
+      properties:
+        symbol:
+          type: string
+          description: "Exchange symbol or US ticker, for example `BTCUSDT` or `AAPL`: up to 12 capital letters and digits."
+        units:
+          type: number
+          description: "Coins or shares held now. Above 0."
+        price:
+          type: number
+          description: "Average price paid per unit, in `currency`. Above 0."
+        currency:
+          type: string
+          description: "`USD` or `CAD`."
+        paidCad:
+          type: [number, 'null']
+          description: "What all of it cost in Canadian dollars at the time, if the broker says so. Else the dollar's rate on the days it was bought counts."
+        boughtOn:
+          type: [number, 'null']
+          description: "The day all of it was bought, epoch milliseconds, UTC. In place of every trade recorded before."
+    HoldingLive:
+      type: object
+      description: "A holding in the hands of the rule, simulated beside the owner's real account. Money is\nin USD and starts as the holding itself: `value` and `hold` are equal until the first trade."
+      properties:
+        updatedAt:
+          type: number
+          description: "When the bot last updated it, epoch milliseconds, UTC."
+        startedAt:
+          type: number
+          description: "When the bot took it over, epoch milliseconds, UTC."
+        startPrice:
+          type: number
+          description: "Price at that moment."
+        held:
+          type: number
+          description: "Units the rule holds now."
+        paid:
+          type: number
+          description: "Average price the owner paid per unit, in USD at today's rate."
+        price:
+          type: number
+          description: "Latest price."
+        priceAt:
+          type: number
+          description: "Time of `price`, epoch milliseconds, UTC."
+        value:
+          type: number
+          description: "What the holding is worth in the rule's hands: units held and the money of those sold."
+        hold:
+          type: number
+          description: "What the units the rule took over are worth when simply kept."
+        part:
+          type: number
+          description: "Share of the holding's money that is invested: `1`, `0.5` or `0`."
+        joined:
+          type: boolean
+          description: "False while the holding is only kept, because the rule itself was out of the asset when\nit was taken over. Once the rule holds the asset in full, every one of its trades counts."
+        keepUntil:
+          type: [number, 'null']
+          description: "The rule does not sell before this time (epoch milliseconds, UTC), after a strong zbuy. Null when it may."
+        since:
+          type: number
+          description: "Time of the last trade, or when it was taken over, epoch milliseconds, UTC."
+        reason:
+          type: string
+          description: "Why the last trade was made, as in `GuardTrade.reason`. `own` before the first one."
+        rulePart:
+          type: number
+          description: "What the rule itself holds of this asset today, whatever the owner has: `1`, `0.5` or `0`."
+        ruleSince:
+          type: [number, 'null']
+          description: "Since when, epoch milliseconds, UTC. Null when it never traded the asset."
+        orders:
+          type: array
+          items:
+            $ref: '#/components/schemas/GuardOrder'
+          description: "What the rule will trade at the next market open."
+        trades:
+          type: array
+          items:
+            $ref: '#/components/schemas/GuardTrade'
+          description: "What the rule traded since it took the holding over, oldest first."
+        curve:
+          type: array
+          items:
+            $ref: '#/components/schemas/HoldingPoint'
+          description: "The value every hour, oldest first, up to 90 days."
+        bought:
+          oneOf:
+            - $ref: '#/components/schemas/Bought'
+            - type: 'null'
+          description: "When the units the owner holds were bought. Null while there are none."
+        gains:
+          oneOf:
+            - $ref: '#/components/schemas/HoldingGains'
+            - type: 'null'
+          description: "What their gains are counted from. Null while there are none."
+    HoldingPoint:
+      type: object
+      description: "A holding at one moment, in USD."
+      properties:
+        t:
+          type: number
+          description: "Epoch milliseconds, UTC."
+        value:
+          type: number
+          description: "What it was worth in the rule's hands."
+        hold:
+          type: number
+          description: "What it was worth when simply kept."
+    HoldingTrade:
+      type: object
+      description: "A purchase or a sale at the owner's broker, as it was recorded: in the shares of that day, so before any later split."
+      properties:
+        day:
+          type: number
+          description: "The day, epoch milliseconds, UTC."
+        units:
+          type: number
+          description: "Units bought, or below 0 for units sold."
+        money:
+          type: number
+          description: "The money it cost or brought in, with the fee, in `currency`."
+        currency:
+          type: string
+          description: "`USD` or `CAD`."
+        given:
+          type: boolean
+          description: "Whether the units were a staking reward and `money` only their worth."
+    HoldingTradeInput:
+      type: object
+      description: "A purchase or a sale at the owner's broker."
+      properties:
+        day:
+          type: number
+          description: "The day, epoch milliseconds, UTC."
+        units:
+          type: number
+          description: "Units bought, or below 0 for units sold."
+        money:
+          type: number
+          description: "The money it cost or brought in, with the fee, in `currency`. Never below 0."
+        currency:
+          type: string
+          description: "`USD` or `CAD`."
+        given:
+          type: boolean
+          description: "Whether the units were a staking reward and `money` only their worth."
+    Macd:
+      type: object
+      description: "MACD with the standard 12/26/9 lengths."
+      properties:
+        line:
+          type: number
+          description: "MACD line: 12-bar EMA minus 26-bar EMA of the close, in price units."
+        histogram:
+          type: number
+          description: "The 9-bar EMA of `line`, which is the MACD **signal line**, not the\nhistogram. The histogram is `line - histogram`. The name is kept for\ncompatibility."
+    mome:
+      type: object
+      description: "Retired DNN momentum outputs. Every field is always 0."
+      properties:
+        amb14:
+          type: number
+          description: "Always 0."
+        amb15:
+          type: number
+          description: "Always 0."
+        amb13:
+          type: number
+          description: "Always 0."
+        amb55:
+          type: number
+          description: "Always 0."
+        amb14p:
+          type: number
+          description: "Always 0."
+        amb15p:
+          type: number
+          description: "Always 0."
+        amb13p:
+          type: number
+          description: "Always 0."
+        amb55p:
+          type: number
+          description: "Always 0."
+    Money:
+      type: object
+      description: "An amount in both currencies."
+      properties:
+        usd:
+          type: number
+          description: "US dollars."
+        cad:
+          type: number
+          description: "Canadian dollars."
+    NamedValue:
+      type: object
+      description: "A named number."
+      properties:
+        name:
+          type: string
+          description: "`Scorecard.name` of the strategy."
+        value:
+          type: number
+          description: "Return over the window, as a fraction."
+    OrderBook:
+      type: object
+      description: "The order book of one crypto pair at one moment, and the trades leading up to\nit. Prices are in the quote currency, sizes in the base asset (BTC for\n`BTCUSDT`), notionals in the quote currency."
+      properties:
+        name:
+          type: string
+          description: "Exchange symbol."
+        source:
+          type: string
+          description: "Exchange the book comes from, for example `coinbase`. It is that venue's book only, not the whole market's."
+        product:
+          type: string
+          description: "The exchange's own name of the pair, for example `BTC-USD`."
+        status:
+          type: string
+          description: "`live`, `reconnecting` (the exchange feed was lost) or `stopped` (the collector was shut down)."
+        stale:
+          type: boolean
+          description: "True when this is not the current market: `status` is not `live`, or `ageMs` is over 5,000."
+        ageMs:
+          type: number
+          description: "Milliseconds since the collector last heard from the exchange, measured when this was read."
+        receivedAt:
+          type: number
+          description: "When the collector last heard from the exchange, by the collector's clock, epoch milliseconds, UTC."
+        t:
+          type: number
+          description: "Time of the book by the exchange's clock, epoch milliseconds, UTC. Compare it with the other times in this type."
+        bestBid:
+          type: number
+          description: "Highest price someone is bidding."
+        bestAsk:
+          type: number
+          description: "Lowest price someone is asking."
+        mid:
+          type: number
+          description: "Halfway between `bestBid` and `bestAsk`."
+        spread:
+          type: number
+          description: "`bestAsk` minus `bestBid`, in price."
+        spreadBps:
+          type: number
+          description: "The spread in basis points of `mid` (1 = 0.01%)."
+        bucketSize:
+          type: number
+          description: "Width of one row of `bids` and `asks`, in price: about 0.02% of the price, rounded up to 1, 2 or 5 × a power of ten."
+        bids:
+          type: array
+          items:
+            $ref: '#/components/schemas/BookLevel'
+          description: "Up to 20 price buckets with buy orders, highest first. A bucket holds the orders from its `price` up to one `bucketSize` above."
+        asks:
+          type: array
+          items:
+            $ref: '#/components/schemas/BookLevel'
+          description: "Up to 20 price buckets with sell orders, lowest first. A bucket holds the orders from its `price` down to one `bucketSize` below."
+        groups:
+          type: array
+          items:
+            $ref: '#/components/schemas/BookGroup'
+          description: "The same book in wider and narrower rows, finest first: about 0.002%, 0.02%, 0.1% and 0.4% of the price per row (1, 10, 50 and 200 for BTC near 47,000)."
+        depth:
+          type: array
+          items:
+            $ref: '#/components/schemas/DepthBand'
+          description: "Depth and imbalance within 0.1%, 0.5%, 1% and 2% of `mid`, in that order."
+        walls:
+          type: array
+          items:
+            $ref: '#/components/schemas/Wall'
+          description: "Walls standing now, bids first, nearest to `mid` first: up to the 8 largest per side."
+        wallEvents:
+          type: array
+          items:
+            $ref: '#/components/schemas/WallEvent'
+          description: "The last 20 walls that were consumed or pulled, newest first. Walls that were moved to another price, or cancelled away from the market, are left out: market makers do both all day."
+        trades:
+          type: array
+          items:
+            $ref: '#/components/schemas/Print'
+          description: "The last 50 prints, newest first."
+        largeTrades:
+          type: array
+          items:
+            $ref: '#/components/schemas/Print'
+          description: "The last 20 prints flagged `large`, newest first. They can be much older than `trades`."
+        flow:
+          $ref: '#/components/schemas/TradeFlow'
+          description: "Aggressive buying against selling over the last minute."
+    Other:
+      type: object
+      description: "The trading signal on one bar, in two views:\n\n* `BUYSELL*` marks **where** a bottom or top was. A top is dated back to its\n  peak, which is only known bars later, so these fields look ahead. Use them\n  to draw markers, never to trade or score.\n* `ACTION*` marks the bar the signal became **known** and tradeable. This is\n  what the bot, the paper strategies and the signal log use."
+      properties:
+        amo:
+          type: number
+          description: "Always 0."
+          deprecated: true
+        amo1:
+          type: number
+          description: "Always 0."
+          deprecated: true
+        BUYSELL:
+          type: number
+          description: "Signal at the bar where it happened: `0` HOLD, `1` BUY (confirmed\ndeep-value bottom, \"zbuy\"), `2` SELL (cycle top, \"peak\", dated back to the\npeak), `3` ACCUMULATE (actionable dip below BUY conviction), `4` WATCH\n(low-conviction dip, chart only, never traded)."
+        BUYSELLevel:
+          type: string
+          description: "Label of `BUYSELL`: `\"\"`, `zbuy`, `peak`, `accumulate` or `watch`."
+        BUYSELLconf:
+          type: number
+          description: "Model confidence of `BUYSELL`, 0–1: the zbuy model's recovery probability for buys, the peak model's topping probability for sells. A probability, not a measured hit rate (see `SignalHitRate`)."
+        ACTION:
+          type: number
+          description: "Signal on the bar it became known: `0` HOLD, `1` BUY, `2` SELL, `3`\nACCUMULATE (`4` WATCH never appears here). A BUY acts on its own bar; a SELL\nacts on the bar whose drawdown confirmed the top, after the peak itself."
+        ACTIONconf:
+          type: number
+          description: "Model confidence of `ACTION`, 0–1."
+        ACTIONref:
+          type: number
+          description: "`opentime` (epoch milliseconds) of the bar the action refers to: the bar itself for a BUY or ACCUMULATE, the peak bar for a SELL. 0 for HOLD."
+    PaperBot:
+      type: object
+      description: "A paper account of equal slots, one per asset. Each asset is decided once a day at\nits close and filled at the next open. Money is in USD."
+      properties:
+        startedAt:
+          type: number
+          description: "When the bot started, epoch milliseconds, UTC."
+        updatedAt:
+          type: number
+          description: "When the bot last updated the account, epoch milliseconds, UTC."
+        stale:
+          type: boolean
+          description: "True when the bot has not updated for 5 minutes."
+        fee:
+          type: number
+          description: "Share of the traded value paid on every buy and every sell: `0.02` is 2%."
+        start:
+          type: number
+          description: "Money the account started with."
+        equity:
+          type: number
+          description: "What the account is worth now."
+        hold:
+          type: number
+          description: "What it would be worth had every asset been bought at the start, with the same fee, and kept."
+        rivalStart:
+          type: [number, 'null']
+          description: "What `paperBot` was worth when the challenger started, at the prices the challenger\nstarted from. `paperBot.equity / rivalStart - 1` compares with `equity / start - 1` here.\nNull for `paperBot` itself."
+        slots:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaperSlot'
+          description: "One entry per asset."
+        trades:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaperTrade'
+          description: "The bot's own trades, newest first (up to 500). They are never changed afterwards."
+        curve:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaperPoint'
+          description: "The account at the end of each UTC day, oldest first (up to 500)."
+    PaperEntry:
+      type: object
+      description: "An open position."
+      properties:
+        t:
+          type: number
+          description: "When it was bought, epoch milliseconds, UTC."
+        price:
+          type: number
+          description: "Price paid per unit."
+        paid:
+          type: number
+          description: "Money put in, the fee included."
+    PaperFill:
+      type: object
+      description: "A trade in a replay of history."
+      properties:
+        t:
+          type: number
+          description: "When it would have been filled, epoch milliseconds, UTC."
+        side:
+          type: string
+          description: "`buy` or `sell`."
+        price:
+          type: number
+          description: "Opening price it would have been filled at."
+        reason:
+          type: string
+          description: "Why, as in `PaperTrade.reason`."
+    PaperLevel:
+      type: object
+      description: "The strength of one trend, as the delta of a call option on the price struck at its\nmoving average, and the levels at which the rule acts."
+      properties:
+        source:
+          type: string
+          description: "`own` for the asset's price, `market` for BTC (coins) or SPY (stocks)."
+        delta:
+          type: number
+          description: "Now: near 0 is a strong downtrend, near 1 a strong uptrend."
+        buyDelta:
+          type: number
+          description: "The rule buys once `delta` is this high. Above 1 it never is: a trend that calm does not pay for the fees."
+        sellDelta:
+          type: number
+          description: "The rule sells once `delta` is this low. Below what is usual for a dip bought by zbuy, until its trend has recovered. Below 0 it never is."
+        volatility:
+          type: number
+          description: "Yearly volatility, `0.4` = 40%."
+        buyAt:
+          type: [number, 'null']
+          description: "Price that would give a buy at today's average and volatility. Null when no price would."
+        sellAt:
+          type: [number, 'null']
+          description: "Price that would give a sell. Null when no price would."
+    PaperOrder:
+      type: object
+      description: "A decision that is filled at the next open."
+      properties:
+        side:
+          type: string
+          description: "`buy` or `sell`."
+        decidedOn:
+          type: number
+          description: "Open time of the day whose close decided it, epoch milliseconds, UTC."
+        reason:
+          type: string
+          description: "Why, as in `PaperTrade.reason`."
+    PaperPoint:
+      type: object
+      description: "The account at the end of one UTC day."
+      properties:
+        day:
+          type: number
+          description: "Start of the day, epoch milliseconds, UTC."
+        equity:
+          type: number
+          description: "Value of the account."
+        hold:
+          type: number
+          description: "Value had everything been bought at the start and kept."
+        start:
+          type: number
+          description: "Money put in by then."
+    PaperSlot:
+      type: object
+      description: "One asset's share of the paper account."
+      properties:
+        symbol:
+          type: string
+          description: "Exchange symbol or ticker."
+        price:
+          type: number
+          description: "Latest price."
+        priceAt:
+          type: number
+          description: "Open time of the bar `price` comes from, epoch milliseconds, UTC."
+        value:
+          type: number
+          description: "What the slot is worth now, cash or shares."
+        hold:
+          type: number
+          description: "What the slot would be worth had the asset been bought at the start and kept."
+        shares:
+          type: number
+          description: "Units held. 0 while in cash."
+        entry:
+          oneOf:
+            - $ref: '#/components/schemas/PaperEntry'
+            - type: 'null'
+          description: "The open position. Null while in cash."
+        order:
+          oneOf:
+            - $ref: '#/components/schemas/PaperOrder'
+            - type: 'null'
+          description: "A decision waiting for the next open. Null when there is none."
+        levels:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaperLevel'
+          description: "What decides this asset: its own trend, the market's, or both."
+        replay:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaperFill'
+          description: "What the rule would have traded over all of history, oldest first. A replay, not trades of the bot."
+    PaperStrategy:
+      type: object
+      description: "One daily paper strategy. `equity` and `position` align with `Bot.paperT`."
+      properties:
+        name:
+          type: string
+          description: "Rule name: `buy_hold`, `ema200`, `candidate`, `trend_blend`, `regime` or `blend_trim`."
+        mult:
+          type: number
+          description: "Final equity as a multiple of the start."
+        reason:
+          type: string
+          description: "Why the rule holds its latest position, for example `above_ema`, `stop_armed` or `bear`."
+        equity:
+          type: array
+          items:
+            type: number
+          description: "Equity on each day, 1.0 minus the entry cost on the first day."
+        position:
+          type: array
+          items:
+            type: number
+          description: "Share invested on each day, 0–1. Decided at the daily close and held the next day."
+    PaperTrade:
+      type: object
+      description: "A trade the paper bot made."
+      properties:
+        symbol:
+          type: string
+          description: "Exchange symbol or ticker."
+        side:
+          type: string
+          description: "`buy` or `sell`."
+        t:
+          type: number
+          description: "Open time of the bar it was filled at, epoch milliseconds, UTC."
+        price:
+          type: number
+          description: "Fill price."
+        value:
+          type: number
+          description: "Value traded, before the fee."
+        fee:
+          type: number
+          description: "Fee paid."
+        reason:
+          type: string
+          description: "`trend` (the trend became strong enough), `zbuy` (the AI found a dip), `own\nprotect` or `market protect` (that trend broke), `stop` (a dip kept falling), `zsell` (the\nchallenger's model gave a sell signal), `start` (the rule was already\ninvested when the bot started) or `catch up` (revised prices changed the decision)."
+        gain:
+          type: [number, 'null']
+          description: "Result of the whole position after both fees, `0.25` = +25%. Null for a buy."
+    Print:
+      type: object
+      description: "One public trade print. The fills one incoming order made at the same instant\nare added up, because the exchange publishes each of them as a separate trade."
+      properties:
+        id:
+          type: number
+          description: "The exchange's id of its first fill. Increases with time; unique within a pair."
+        t:
+          type: number
+          description: "When it traded, epoch milliseconds, UTC, by the exchange's clock."
+        side:
+          type: string
+          description: "Side of the incoming order: `buy` took sell orders, `sell` took buy orders."
+        price:
+          type: number
+          description: "Average price of its fills."
+        size:
+          type: number
+          description: "Size traded, in the base asset."
+        notional:
+          type: number
+          description: "Value traded, in the quote currency."
+        fills:
+          type: integer
+          description: "How many resting orders it filled against."
+        large:
+          type: boolean
+          description: "True for a large trade: at least $10,000 by default, and in the top 1% of the prints before it."
+    Rsi:
+      type: object
+      description: "Relative strength index (RSI) and stochastic RSI."
+      properties:
+        value:
+          type: number
+          description: "14-bar RSI from exponentially weighted gains and losses, 0–100."
+        k:
+          type: number
+          description: "Stochastic RSI %K: where the RSI sits in its 14-bar range, smoothed over 3 bars, 0–100."
+        d:
+          type: number
+          description: "Stochastic RSI %D: %K smoothed over a further 3 bars, 0–100."
+    Scorecard:
+      type: object
+      description: "Risk-adjusted performance of one strategy. Ratios are fractions (`0.55` = 55%)."
+      properties:
+        name:
+          type: string
+          description: "`buy_hold`, `bot`, or a `PaperStrategy.name`."
+        mult:
+          type: number
+          description: "Final equity as a multiple of the start."
+        cagr:
+          type: number
+          description: "Compound annual growth rate."
+        sharpe:
+          type: number
+          description: "Annualised mean daily return divided by its standard deviation (risk-free rate 0)."
+        sortino:
+          type: number
+          description: "Like `sharpe`, but only returns below zero count as risk."
+        maxDd:
+          type: number
+          description: "Worst peak-to-trough loss, ≤ 0 (`-0.78` = −78%)."
+        calmar:
+          type: number
+          description: "`cagr` divided by the magnitude of `maxDd`."
+        underwaterPct:
+          type: number
+          description: "Share of days spent below a previous equity high."
+        longestUnderwaterDays:
+          type: integer
+          description: "Longest run of return periods below a previous equity high (calendar days for crypto, trading days for equities)."
+        upCapture:
+          type: number
+          description: "Mean return on buy & hold's up days as a share of buy & hold's. 1 for buy & hold itself."
+        downCapture:
+          type: number
+          description: "Mean return on buy & hold's down days as a share of buy & hold's. Below `upCapture` is what timing should achieve."
+        deflatedSharpe:
+          type: number
+          description: "Deflated Sharpe ratio (Bailey & López de Prado): probability the true Sharpe is above zero, given `nTrials` tries and the returns' skew and kurtosis."
+        beatsHoldP:
+          type: number
+          description: "One-sided p-value that this Sharpe beats buy & hold's (Jobson–Korkie test with Memmel's correction; assumes normal, independent returns). 1 for buy & hold itself."
+        beatsHoldPAdj:
+          type: number
+          description: "`beatsHoldP` corrected for `nTrials` tries (Šidák). Below 0.05 means the edge survives the search that produced it."
+        exposure:
+          type: number
+          description: "Average share of capital invested."
+        costPerSide:
+          type: number
+          description: "Cost charged per buy or sell, as a fraction of the amount traded (`0.01` = 1%). 0 for buy & hold."
+    Sell:
+      type: object
+      description: "Retired DNN topping-model outputs. Every field is always 0."
+      properties:
+        amb0:
+          type: number
+          description: "Always 0."
+        amb1:
+          type: number
+          description: "Always 0."
+        amb2:
+          type: number
+          description: "Always 0."
+        amb3:
+          type: number
+          description: "Always 0."
+        amb99:
+          type: number
+          description: "Always 0."
+    Sensitivity:
+      type: object
+      description: "The bot re-run with each hand-tuned threshold moved −25% and +25%, one at a\ntime, plus once with the halving-cycle overlay switched off. Signals are\nunchanged; only the trading rules move."
+      properties:
+        base:
+          $ref: '#/components/schemas/SweepResult'
+          description: "Result with the live settings."
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/SweepRow'
+          description: "One row per nudge."
+        sharpeMin:
+          type: number
+          description: "Lowest Sharpe across the ±25% rows."
+        sharpeMax:
+          type: number
+          description: "Highest Sharpe across the ±25% rows."
+        worstMultChange:
+          type: number
+          description: "Worst relative change in the multiple across the ±25% rows (`-0.33` = 33% lower)."
+    SignalHitRate:
+      type: object
+      description: "How often one signal type was right, against the base rate of acting on any\nbar. A BUY is right when price rises 10% before it falls 8%, within 15 days of\nthe bar it became known; a SELL is right on the mirror image (−10% before\n+8%). Events that resolve neither way count as misses."
+      properties:
+        kind:
+          type: string
+          description: "`zbuy` (BUY signals) or `peak` (SELL signals)."
+        events:
+          type: integer
+          description: "Events with a full 15 days of later data."
+        hits:
+          type: integer
+          description: "Events that were right."
+        rate:
+          type: number
+          description: "`hits / events`."
+        ciLow:
+          type: number
+          description: "Lower bound of the 95% Wilson interval of `rate`."
+        ciHigh:
+          type: number
+          description: "Upper bound of the 95% Wilson interval of `rate`."
+        baseRate:
+          type: number
+          description: "Hit rate of acting on every bar since the bot's start. The signal has an edge only when `ciLow` is above it."
+        pending:
+          type: integer
+          description: "Recent events still inside their 15-day window, excluded from `events`."
+    SignalIntegrity:
+      type: object
+      description: "Audit of the append-only signal log against the signals published now. Every\nlogged signal is counted once in `live`, `backfilled` or `late`; `vanished`\noverlaps them."
+      properties:
+        logged:
+          type: integer
+          description: "Signals in the log."
+        live:
+          type: integer
+          description: "Logged within two bars of their bar closing: proven to have been known at the time."
+        backfilled:
+          type: integer
+          description: "Seeded in the log's first batch. Not proof of when they were known."
+        late:
+          type: integer
+          description: "Added long after their bar closed: the model added a signal to the past. Should be 0."
+        vanished:
+          type: integer
+          description: "Logged once but no longer published: the model removed a signal from the past. Should be 0."
+        firstLoggedMs:
+          type: number
+          description: "When the log's first batch was written, epoch **milliseconds**, UTC."
+        liveSinceMs:
+          type: number
+          description: "Close of the earliest bar whose signal was logged live, epoch **milliseconds**, UTC. 0 when none was."
+    Smallmome:
+      type: object
+      description: "Retired DNN short-momentum outputs. Every field is always 0."
+      properties:
+        amo:
+          type: number
+          description: "Always 0."
+        ci:
+          type: number
+          description: "Always 0."
+    StressWindow:
+      type: object
+      description: "A buy & hold drawdown deeper than 35%, from peak to trough."
+      properties:
+        start:
+          type: number
+          description: "Day of the peak, epoch **seconds**, UTC."
+        end:
+          type: number
+          description: "Day of the trough, epoch **seconds**, UTC."
+        depth:
+          type: number
+          description: "Buy & hold return over the window, < −0.35."
+        returns:
+          type: array
+          items:
+            $ref: '#/components/schemas/NamedValue'
+          description: "Each strategy's return over the same window, keyed by `Scorecard.name`."
+    SweepResult:
+      type: object
+      description: "The bot's result under one setting."
+      properties:
+        mult:
+          type: number
+          description: "Final equity multiple."
+        sharpe:
+          type: number
+          description: "Annualised Sharpe of daily returns."
+        maxDd:
+          type: number
+          description: "Worst peak-to-trough loss, ≤ 0."
+    SweepRow:
+      type: object
+      description: "The bot's result with one threshold changed."
+      properties:
+        param:
+          type: string
+          description: "`regime_buf` (deep-break buffer), `regime_cat` (catastrophe stop), `regime_redep` (redeploy band), `peak_trim` (trim size), `swing_stop` (bear-swing knife stop), or `cycle_overlay` (overlay switched off)."
+        factor:
+          type: number
+          description: "Multiplier applied to the live value: 0.75 or 1.25. 0 for `cycle_overlay`."
+        value:
+          type: number
+          description: "The threshold's value in this run, as a fraction. 0 for `cycle_overlay`."
+        mult:
+          type: number
+          description: "Final equity multiple."
+        sharpe:
+          type: number
+          description: "Annualised Sharpe of daily returns."
+        maxDd:
+          type: number
+          description: "Worst peak-to-trough loss, ≤ 0."
+    Symbols:
+      type: object
+      description: "Assets split by asset class."
+      properties:
+        crypto:
+          type: array
+          items:
+            type: string
+          description: "Crypto pairs quoted in USDT, for example `BTCUSDT`. Trade on 4-hour bars."
+        stocks:
+          type: array
+          items:
+            type: string
+          description: "Equities and ETFs quoted in USD, for example `AAPL`. Trade on daily bars."
+    TradeBook:
+      type: object
+      description: "Shares of one stock traded at each price, from one-minute bars of regular trading hours. Prices are in USD."
+      properties:
+        name:
+          type: string
+          description: "Ticker."
+        source:
+          type: string
+          description: "Provider of the bars, for example `twelvedata`."
+        t:
+          type: number
+          description: "End of the latest minute included, epoch milliseconds, UTC."
+        updatedAt:
+          type: number
+          description: "When the collector last refreshed this, epoch milliseconds, UTC."
+        everyMs:
+          type: number
+          description: "Milliseconds between refreshes while the market is open."
+        last:
+          type: number
+          description: "Closing price of the latest minute."
+        ranges:
+          type: array
+          items:
+            $ref: '#/components/schemas/TradeBookRange'
+          description: "The trade book over the latest trading day and over the latest 5, in that order."
+        minutes:
+          type: array
+          items:
+            $ref: '#/components/schemas/TradeBookMinute'
+          description: "The latest 30 minutes of the latest trading day, newest first."
+    TradeBookGroup:
+      type: object
+      description: "The trade book at one row width."
+      properties:
+        bucketSize:
+          type: number
+          description: "Width of one row, in price."
+        mostTraded:
+          type: number
+          description: "Lower edge of the row with the most shares. It may lie outside `rows`."
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/TradeBookRow'
+          description: "Highest price first, without gaps: up to 12 rows above and below the one holding `last`, within the prices traded."
+    TradeBookMinute:
+      type: object
+      description: "One minute of trading."
+      properties:
+        t:
+          type: number
+          description: "Start of the minute, epoch milliseconds, UTC."
+        open:
+          type: number
+          description: "First price of the minute."
+        close:
+          type: number
+          description: "Last price of the minute."
+        shares:
+          type: number
+          description: "Shares traded in the minute."
+    TradeBookRange:
+      type: object
+      description: "The trade book over a number of trading days."
+      properties:
+        days:
+          type: integer
+          description: "Trading days covered, the current one included."
+        from:
+          type: number
+          description: "Start of the first minute covered, epoch milliseconds, UTC."
+        shares:
+          type: number
+          description: "All shares traded in this time, those outside the listed rows included."
+        groups:
+          type: array
+          items:
+            $ref: '#/components/schemas/TradeBookGroup'
+          description: "The same trades in narrower and wider rows, finest first: about 0.02%, 0.1%, 0.25% and 0.5% of the price per row."
+    TradeBookRow:
+      type: object
+      description: "Shares traded in one price row. A minute's shares are spread evenly between its\nlowest and highest price, because the source does not list single trades."
+      properties:
+        price:
+          type: number
+          description: "Lower edge of the row. It reaches up to, but not including, this plus `bucketSize`."
+        shares:
+          type: number
+          description: "Shares traded in the row."
+    TradeFlow:
+      type: object
+      description: "Volume of incoming orders by side: who was in a hurry."
+      properties:
+        seconds:
+          type: number
+          description: "Seconds covered: 60, or less while the collector has not seen a full minute of trades."
+        buy:
+          type: number
+          description: "Size bought by incoming orders, in the base asset."
+        sell:
+          type: number
+          description: "Size sold by incoming orders, in the base asset."
+        largeBuy:
+          type: number
+          description: "The part of `buy` from large trades."
+        largeSell:
+          type: number
+          description: "The part of `sell` from large trades."
+        prints:
+          type: integer
+          description: "Number of prints."
+    User:
+      type: object
+      description: "A user's account."
+      properties:
+        nameuser:
+          type: string
+          description: "The user's name."
+        balance:
+          type: array
+          items:
+            $ref: '#/components/schemas/balance'
+          description: "One entry per asset held."
+    Validation:
+      type: object
+      description: "Validation of the bot and paper strategies: what a reviewer needs before\ntrusting a growth multiple. Scores use daily returns, each net of its own\ncosts, over the bot's span."
+      properties:
+        nTrials:
+          type: integer
+          description: "Strategy configurations tried before the live ones were chosen: logged trials plus an estimated 100 unlogged ones. Used to deflate Sharpe ratios and correct p-values."
+        periodsPerYear:
+          type: integer
+          description: "Return periods per year used to annualise: 365 for crypto, 252 for equities."
+        scorecards:
+          type: array
+          items:
+            $ref: '#/components/schemas/Scorecard'
+          description: "`buy_hold` first, then `bot`, then each paper strategy."
+        stress:
+          type: array
+          items:
+            $ref: '#/components/schemas/StressWindow'
+          description: "Every buy & hold drawdown deeper than 35%, peak to trough, oldest first."
+        signals:
+          type: array
+          items:
+            $ref: '#/components/schemas/SignalHitRate'
+          description: "Hit rate of each signal type (`zbuy`, `peak`)."
+        sensitivity:
+          oneOf:
+            - $ref: '#/components/schemas/Sensitivity'
+            - type: 'null'
+          description: "How the bot's result moves when its thresholds are nudged. Null when not computed."
+        integrity:
+          oneOf:
+            - $ref: '#/components/schemas/SignalIntegrity'
+            - type: 'null'
+          description: "How much of the signal history was recorded when it happened. Null until the signal log has run."
+    Wall:
+      type: object
+      description: "A wall: one exact price holding far more than the levels around it. It must be\nworth at least $100,000 and exceed the median level of its side (within 2% of\n`mid`) by 10 scaled median absolute deviations, for 5 seconds. These are the\ncollector's defaults and can be configured.\n\nA wall can be one order or many, by one participant or many: public data does\nnot tell."
+      properties:
+        side:
+          type: string
+          description: "`bid` (buy orders, holding the price up) or `ask` (sell orders, holding it down)."
+        price:
+          type: number
+          description: "The exact price."
+        size:
+          type: number
+          description: "Size resting there now, in the base asset."
+        notional:
+          type: number
+          description: "`price` × `size`, in the quote currency."
+        distancePct:
+          type: number
+          description: "Distance from `mid`, in percent."
+        since:
+          type: number
+          description: "When the wall was first seen, epoch milliseconds, UTC, by the exchange's clock. It may be older: tracking starts with the collector. Its age is `OrderBook.t - since`."
+        absorbed:
+          type: number
+          description: "Size that has traded against this price since then, in the base asset. A wall that absorbs volume and still stands is really holding the price."
+    WallEvent:
+      type: object
+      description: "How a wall ended, meaning at least half of it went:\n\n* `consumed`: trades at that price explain at least half of what vanished.\n* `pulled`: it was cancelled while the price was within 0.3% and approaching,\n  and no wall of similar size appeared on the same side at the same moment.\n\nA pulled wall is a **hint** of spoofing (showing size with no intention to\ntrade), not proof: anyone may withdraw a large order as the price nears."
+      properties:
+        side:
+          type: string
+          description: "`bid` or `ask`."
+        price:
+          type: number
+          description: "The exact price."
+        size:
+          type: number
+          description: "Size that stood there before it went, in the base asset."
+        outcome:
+          type: string
+          description: "`consumed` or `pulled`."
+        fillRatio:
+          type: number
+          description: "Share of the vanished size that trades explain, 0–1."
+        absorbed:
+          type: number
+          description: "Size that traded against the wall over its whole life, in the base asset."
+        distancePct:
+          type: number
+          description: "Distance from `mid` when it ended, in percent. Negative when the price had passed it."
+        since:
+          type: number
+          description: "When the wall was first seen, epoch milliseconds, UTC, by the exchange's clock."
+        endedAt:
+          type: number
+          description: "When it ended, epoch milliseconds, UTC, by the exchange's clock."
+    Zscore:
+      type: object
+      description: "Rolling z-score of the close over the last 180 bars (30 days on 4-hour crypto,\nabout 8.5 months on daily equities), and the same window's bands in price\nspace, so `Close == hi` exactly when `value == 2`."
+      properties:
+        value:
+          type: number
+          description: "(close − mean) / standard deviation of the last 180 closes. 0 until 30 bars of history exist."
+        mid:
+          type: number
+          description: "Mean of the last 180 closes."
+        hi:
+          type: number
+          description: "Mean + 2 standard deviations, in price."
+        lo:
+          type: number
+          description: "Mean − 2 standard deviations, in price. A close below it is a −2σ deep-value reading."

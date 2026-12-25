@@ -1,128 +1,61 @@
 # Nexora API
 [![Go](https://img.shields.io/badge/-golang-00ADD8?logo=go&logoColor=ffffff)](https://golang.org/)
 [![GraphQL](https://img.shields.io/badge/-graphql-E10098?logo=GraphQL&logoColor=FFFFFF.)](https://graphql.org/)
-[![BitCoin](https://badgen.net/badge/icon/bitcoin?icon=bitcoin&label)](https://bitcoin.org)
 
+GraphQL API over the candles, indicators, trading signals, backtests and paper
+accounts that `nexora-engine` computes into MongoDB. The one thing it writes is
+what the owner holds.
 
-	
+## Documentation
 
-Nexora API serves market data and signal information over GraphQL.
+* [API guide](docs/README.md): quickstart, concepts, common tasks, errors, limits, freshness and versioning.
+* [GraphQL reference](docs/reference.md): every query, mutation, type and field (generated from the schema).
+* [OpenAPI 3.1 spec](docs/openapi.yaml): endpoints, status codes and worked examples. Render it with
+  `npx @redocly/cli build-docs docs/openapi.yaml -o docs/index.html`, or load it into any OpenAPI viewer.
+* The running server answers introspection, and `http://localhost:8090/` serves a playground
+  when `ENABLE_PLAYGROUND=true`.
 
-## :hammer_and_wrench: Installation 
-run your mongodb database on port 27017
-install [go](https://go.dev/doc/install) then run 
+## Run
+
+With the rest of the stack, from the repository root: `docker compose up -d`.
+
+On its own, with MongoDB on `localhost:27017` and Go installed:
 
 ```bash
-go run server.go
+go run .
 ```
 
-## :building_construction: Usage
-### get the registered assets split by class (crypto vs stocks)
-```javascript
-query{
-  symbols {
-    crypto
-    stocks
-  }
-}
-```
-### get data of specific crypto 
-```go
-query{
-    crypto(name: $name){
-      name
-      time
-    	projection
-    	gainlose{
-        M
-        W
-        D
-        
-      }
-    	
-          data{
-      hcl{
-        opentime
-        Open
-        High
-        Low
-        Close
-          Volume
-        
-        
-      }
-        formula{
-          rsi
-          rsiK
-          rsiD
-          aroonu
-          aroond
-          macd
-          histogram
-         
-        }
-        ai{
-          bigmome{
-            BUY2
-            BUY1
-            ambi
-            
-          }
-          sell{
-            amb0
-            amb1
-            amb2
-            amb3
-            amb99
-            
-          }
-          smallmome{
-            amo
-            ci
-            
-          }
-          buy{
-            ambb
-            ambb5
-            ww6
-            ww7
-            
-          }
-          mome{
-            amb14
-            amb15
-            amb13
-            amb55
-            
-          }
-          other{
-            amo
-            amo1
-            BUYSELL
-            BUYSELLevel
-            
-          }
-          
-        }
-      }
-    }
-  }
-```
-### get user data
-```go
-query{
-  User(nameuser: $nameuser) {
-      nameuser
-      balance {
-        cryptoName
-        totale
-      }
-    }
-}
+| Variable | Default | Meaning |
+|---|---|---|
+| `PORT` | `8090` | Listen port. |
+| `MONGO_URI` | `mongodb://localhost:27017` | MongoDB the pipeline writes to (database `cryptoDatabase`). |
+| `ENABLE_PLAYGROUND` | unset | `true` serves the GraphQL playground at `/`. |
+| `CORS_ALLOWED_ORIGINS` | unset | Comma-separated browser origins allowed to call `/query`. |
 
+## Try it
+
+```bash
+curl -s localhost:8090/query -H 'content-type: application/json' \
+  -d '{"query":"{ symbols { crypto stocks } }"}'
 ```
 
+More examples are in the [API guide](docs/README.md#common-tasks).
 
+## Develop
 
-## :pirate_flag: License
+```bash
+go run github.com/99designs/gqlgen generate   # after editing graph/schema.graphqls
+go run ./cmd/gendocs                          # regenerate docs/reference.md and docs/openapi.yaml
+go test ./...                                 # includes documentation checks; needs no database
+```
+
+Query costs and their budget are in `graph/complexity.go`
+([documented here](docs/README.md#query-cost)). A new query that loads lists
+needs a cost there; without one it counts as one point per field.
+
+CI (`.github/workflows/ci.yml`) also runs gofmt, vet, staticcheck, the race
+detector and govulncheck. To update Go, change the `toolchain` line in `go.mod`
+and the base image in `Dockerfile` together.
+
+## License
 [MIT](https://choosealicense.com/licenses/mit/)
