@@ -75,7 +75,7 @@ func (s *Store) sellAll(ctx context.Context, symbol string, at float64) ([]*mode
 	if old == nil {
 		return nil, fmt.Errorf("%s: units must be above 0, none are held yet", symbol)
 	}
-	if _, err := s.db.Collection(holdingsColl).BulkWrite(ctx, []mongo.WriteModel{takeOff(old, at)}); err != nil {
+	if _, err := s.collection(holdingsColl).BulkWrite(ctx, []mongo.WriteModel{takeOff(old, at)}); err != nil {
 		return nil, err
 	}
 	return s.Holdings(ctx)
