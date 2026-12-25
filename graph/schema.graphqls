@@ -206,6 +206,9 @@ type Mutation {
 	holds already, it carries on and only the amount and the price paid are corrected. The
 	pipeline starts to follow an asset it does not know yet, which takes a few minutes.
 	Without `boughtOn` a day typed in before is forgotten, a broker's list of trades is not.
+
+	With 0 `units` all of it was sold. The holding is removed, unless the rule is out of it
+	too: then it stays with 0 units until the rule buys it back.
 	Errors when the symbol cannot be a ticker or a value is out of range.
 	"""
 	setHolding(
@@ -1476,7 +1479,7 @@ type DollarRates {
 input HoldingInput {
 	"Exchange symbol or US ticker, for example `BTCUSDT` or `AAPL`: up to 12 capital letters and digits."
 	symbol: String!
-	"Coins or shares held now. Above 0."
+	"Coins or shares held now. Above 0, or 0 for a holding that was sold, which a report simply leaves out."
 	units: Float!
 	"Average price paid per unit, in `currency`. Above 0."
 	price: Float!

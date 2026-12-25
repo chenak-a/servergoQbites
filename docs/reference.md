@@ -297,6 +297,9 @@ The rule takes the holding over from now on. When `units` is within 3% of what t
 holds already, it carries on and only the amount and the price paid are corrected. The
 pipeline starts to follow an asset it does not know yet, which takes a few minutes.
 Without `boughtOn` a day typed in before is forgotten, a broker's list of trades is not.
+
+With 0 `units` all of it was sold. The holding is removed, unless the rule is out of it
+too: then it stays with 0 units until the rule buys it back.
 Errors when the symbol cannot be a ticker or a value is out of range.
 
 **Arguments**
@@ -919,7 +922,7 @@ What the owner holds of one asset.
 | Field | Type | Description |
 |---|---|---|
 | `symbol` | `String`! | Exchange symbol or US ticker, for example `BTCUSDT` or `AAPL`: up to 12 capital letters and digits. |
-| `units` | `Float`! | Coins or shares held now. Above 0. |
+| `units` | `Float`! | Coins or shares held now. Above 0, or 0 for a holding that was sold, which a report simply leaves out. |
 | `price` | `Float`! | Average price paid per unit, in `currency`. Above 0. |
 | `currency` | `String`! | `USD` or `CAD`. |
 | `paidCad` | `Float` | What all of it cost in Canadian dollars at the time, if the broker says so. Else the dollar's rate on the days it was bought counts. |

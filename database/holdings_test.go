@@ -117,6 +117,38 @@ func TestSetHoldingStartsTheRuleOnlyForAnotherAmount(t *testing.T) {
 	}
 }
 
+func TestSetHoldingWithNothingLeft(t *testing.T) {
+	// The rule still holds the BTC and has sold the NVDA. It has not looked at the TSLA yet.
+	holdings := found(own("BTCUSDT", 1, "hand"), own("NVDA", 10, "wealthsimple"), own("TSLA", 2, "hand"))
+	views := found(view("BTCUSDT", before, 1, 1), view("NVDA", before, 0, 0))
+	for _, tt := range []struct {
+		symbol string
+		stays  bool
+	}{{"BTCUSDT", false}, {"NVDA", true}, {"TSLA", false}} {
+		runMocked(t, tt.symbol, ledger(holdings, views, 1), func(mt *mtest.T, s *Store) {
+			if _, err := s.SetHolding(context.Background(), *entry(tt.symbol, 0, 50, "USD")); err != nil {
+				mt.Fatal(err)
+			}
+			saved, deleted := written(mt)
+			if !tt.stays {
+				if len(saved) != 0 || !slices.Equal(deleted, []string{tt.symbol}) {
+					mt.Errorf("saved %v, deleted %v; want it deleted", saved, deleted)
+				}
+				return
+			}
+			units, at := saved[tt.symbol].Lookup("$set", "units").Double(), saved[tt.symbol].Lookup("$set", "unitsAt").Double()
+			if len(saved) != 1 || len(deleted) != 0 || units != 0 || at == before {
+				mt.Errorf("saved %v, deleted %v; want it kept with 0 units from now on", saved, deleted)
+			}
+		})
+	}
+	runMocked(t, "not held", ledger(holdings, views, 0), func(mt *mtest.T, s *Store) {
+		if _, err := s.SetHolding(context.Background(), *entry("ETHUSDT", 0, 50, "USD")); err == nil {
+			mt.Error("a sale of nothing was accepted")
+		}
+	})
+}
+
 func TestImportHoldingsReplacesTheLastReport(t *testing.T) {
 	holdings := found(own("AMD", 3, "wealthsimple"), own("BTCUSDT", 1, "hand"), own("ETHUSDT", 2, "wealthsimple"), own("NVDA", 5, "wealthsimple"))
 	// The rule sold the ETH, so a report without it is expected.
