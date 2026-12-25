@@ -189,7 +189,7 @@ type Hcl struct {
 type HoldingInput struct {
 	// Exchange symbol or US ticker, for example `BTCUSDT` or `AAPL`: up to 12 capital letters and digits.
 	Symbol string `json:"symbol"`
-	// Coins or shares held now. Above 0.
+	// Coins or shares held now. Above 0, or 0 for a holding that was sold, which a report simply leaves out.
 	Units float64 `json:"units"`
 	// Average price paid per unit, in `currency`. Above 0.
 	Price float64 `json:"price"`

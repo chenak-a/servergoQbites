@@ -57,9 +57,38 @@ func (s *Store) Holdings(ctx context.Context) ([]*model.Holding, error) {
 	return holdings, nil
 }
 
-// SetHolding records what the owner holds of one asset and returns every holding.
+// SetHolding records what the owner holds of one asset, 0 when all of it was sold, and returns every holding.
 func (s *Store) SetHolding(ctx context.Context, holding model.HoldingInput) ([]*model.Holding, error) {
-	return s.record(ctx, typedIn, []*model.HoldingInput{&holding}, float64(time.Now().UnixMilli()))
+	now := float64(time.Now().UnixMilli())
+	if holding.Units == 0 {
+		return s.sellAll(ctx, holding.Symbol, now)
+	}
+	return s.record(ctx, typedIn, []*model.HoldingInput{&holding}, now)
+}
+
+func (s *Store) sellAll(ctx context.Context, symbol string, at float64) ([]*model.Holding, error) {
+	held, err := s.Holdings(ctx)
+	if err != nil {
+		return nil, err
+	}
+	old := find(held, symbol)
+	if old == nil {
+		return nil, fmt.Errorf("%s: units must be above 0, none are held yet", symbol)
+	}
+	if _, err := s.db.Collection(holdingsColl).BulkWrite(ctx, []mongo.WriteModel{takeOff(old, at)}); err != nil {
+		return nil, err
+	}
+	return s.Holdings(ctx)
+}
+
+// takeOff is for a holding the owner has sold. While the rule is out of it too it
+// stays without units, so that the rule can tell when to buy it back.
+func takeOff(old *model.Holding, at float64) mongo.WriteModel {
+	filter := bson.M{"_id": old.Symbol}
+	if old.Live != nil && old.Live.Part == 0 {
+		return mongo.NewUpdateOneModel().SetFilter(filter).SetUpdate(bson.M{"$set": bson.M{"units": 0.0, "unitsAt": at}})
+	}
+	return mongo.NewDeleteOneModel().SetFilter(filter)
 }
 
 // ImportHoldings records the holdings of a broker's report and returns every holding.
@@ -120,13 +149,8 @@ func (s *Store) record(ctx context.Context, source string, entries []*model.Hold
 	}
 	if source == fromReport {
 		for _, old := range held {
-			filter := bson.M{"_id": old.Symbol}
-			switch {
-			case old.Source != fromReport || listed[old.Symbol]:
-			case old.Live != nil && old.Live.Part == 0:
-				writes = append(writes, mongo.NewUpdateOneModel().SetFilter(filter).SetUpdate(bson.M{"$set": bson.M{"units": 0.0, "unitsAt": at}}))
-			default:
-				writes = append(writes, mongo.NewDeleteOneModel().SetFilter(filter))
+			if old.Source == fromReport && !listed[old.Symbol] {
+				writes = append(writes, takeOff(old, at))
 			}
 		}
 	}
