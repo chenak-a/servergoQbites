@@ -17,7 +17,7 @@ func runMocked(t *testing.T, name string, replies []bson.D, check func(mt *mtest
 	mt := mtest.New(t, mtest.NewOptions().ClientType(mtest.Mock))
 	mt.Run(name, func(mt *mtest.T) {
 		mt.AddMockResponses(replies...)
-		check(mt, &Store{db: mt.DB})
+		check(mt, &Store{market: mt.DB, desk: mt.DB})
 	})
 }
 

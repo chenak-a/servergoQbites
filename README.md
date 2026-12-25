@@ -29,6 +29,7 @@ go run .
 |---|---|---|
 | `PORT` | `8090` | Listen port. |
 | `MONGO_URI` | `mongodb://localhost:27017` | MongoDB the pipeline writes to (database `cryptoDatabase`). |
+| `DESK_DB` | `cryptoDatabase` | Database of the owner's own data (`holdings`, `holdings_live`, `paperbot_*`), to try something without touching it. Market data always comes from `cryptoDatabase`. |
 | `ENABLE_PLAYGROUND` | unset | `true` serves the GraphQL playground at `/`. |
 | `CORS_ALLOWED_ORIGINS` | unset | Comma-separated browser origins allowed to call `/query`. |
 

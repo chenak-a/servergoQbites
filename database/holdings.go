@@ -80,7 +80,7 @@ func (s *Store) ImportHoldings(ctx context.Context, report []*model.HoldingInput
 
 // RemoveHolding forgets a holding and returns the others.
 func (s *Store) RemoveHolding(ctx context.Context, symbol string) ([]*model.Holding, error) {
-	if _, err := s.db.Collection(holdingsColl).DeleteOne(ctx, bson.M{"_id": symbol}); err != nil {
+	if _, err := s.collection(holdingsColl).DeleteOne(ctx, bson.M{"_id": symbol}); err != nil {
 		return nil, err
 	}
 	return s.Holdings(ctx)
@@ -130,7 +130,7 @@ func (s *Store) record(ctx context.Context, source string, entries []*model.Hold
 			}
 		}
 	}
-	if _, err := s.db.Collection(holdingsColl).BulkWrite(ctx, writes); err != nil {
+	if _, err := s.collection(holdingsColl).BulkWrite(ctx, writes); err != nil {
 		return nil, err
 	}
 	return s.Holdings(ctx)

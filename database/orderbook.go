@@ -27,7 +27,7 @@ func (s *Store) OrderBook(ctx context.Context, name string) (*model.OrderBook, e
 		return nil, nil
 	}
 	var book model.OrderBook
-	err := s.db.Collection(orderBookColl).FindOne(ctx, bson.M{"_id": name}).Decode(&book)
+	err := s.collection(orderBookColl).FindOne(ctx, bson.M{"_id": name}).Decode(&book)
 	if errors.Is(err, mongo.ErrNoDocuments) {
 		return nil, nil
 	}

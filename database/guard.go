@@ -55,7 +55,7 @@ func (s *Store) GuardStances(ctx context.Context) ([]*model.GuardStance, error) 
 // liveAccount names the account to show: the owner's holdings, or the practice
 // money while the bot has taken none over.
 func (s *Store) liveAccount(ctx context.Context) (string, error) {
-	n, err := s.db.Collection(paperAccountColl).CountDocuments(ctx, bson.M{"_id": portfolioID})
+	n, err := s.collection(paperAccountColl).CountDocuments(ctx, bson.M{"_id": portfolioID})
 	if err != nil {
 		return "", err
 	}
@@ -102,7 +102,7 @@ func (s *Store) GuardCurve(ctx context.Context, since *float64) ([]*model.GuardP
 // findByID decodes one document, or returns nil when it does not exist.
 func findByID[T any](ctx context.Context, s *Store, collection, id string) (*T, error) {
 	var doc T
-	err := s.db.Collection(collection).FindOne(ctx, bson.M{"_id": id}).Decode(&doc)
+	err := s.collection(collection).FindOne(ctx, bson.M{"_id": id}).Decode(&doc)
 	if errors.Is(err, mongo.ErrNoDocuments) {
 		return nil, nil
 	}
@@ -113,7 +113,7 @@ func findByID[T any](ctx context.Context, s *Store, collection, id string) (*T, 
 }
 
 func (s *Store) all(ctx context.Context, collection string, filter bson.M, out any, opts ...*options.FindOptions) error {
-	cursor, err := s.db.Collection(collection).Find(ctx, filter, opts...)
+	cursor, err := s.collection(collection).Find(ctx, filter, opts...)
 	if err != nil {
 		return err
 	}

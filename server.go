@@ -139,7 +139,7 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	store, disconnect, err := database.Connect(ctx, getenv("MONGO_URI", defaultMongoURI))
+	store, disconnect, err := database.Connect(ctx, getenv("MONGO_URI", defaultMongoURI), os.Getenv("DESK_DB"))
 	if err != nil {
 		log.Fatal(err)
 	}
