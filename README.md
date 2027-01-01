@@ -9,6 +9,7 @@ what the owner holds.
 ## Documentation
 
 * [API guide](docs/README.md): quickstart, concepts, common tasks, errors, limits, freshness and versioning.
+* [File guide](docs/file-guide.md): repository structure and the purpose of each tracked file.
 * [GraphQL reference](docs/reference.md): every query, mutation, type and field (generated from the schema).
 * [OpenAPI 3.1 spec](docs/openapi.yaml): endpoints, status codes and worked examples. Render it with
   `npx @redocly/cli build-docs docs/openapi.yaml -o docs/index.html`, or load it into any OpenAPI viewer.
