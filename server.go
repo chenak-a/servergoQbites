@@ -131,6 +131,25 @@ func newQueryHandler(resolvers generated.ResolverRoot, origins map[string]bool) 
 	return corsMiddleware(origins, limitBody(srv))
 }
 
+// newHTTPHandler assembles the routes independently of the server lifecycle.
+func newHTTPHandler(resolvers generated.ResolverRoot, ping func(context.Context) error, origins map[string]bool, enablePlayground bool) http.Handler {
+	mux := http.NewServeMux()
+	mux.Handle("/query", newQueryHandler(resolvers, origins))
+	mux.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) {
+		ctx, cancel := context.WithTimeout(r.Context(), healthTimeout)
+		defer cancel()
+		if err := ping(ctx); err != nil {
+			http.Error(w, "mongo unreachable", http.StatusServiceUnavailable)
+			return
+		}
+		w.WriteHeader(http.StatusOK)
+	})
+	if enablePlayground {
+		mux.Handle("/", playground.Handler("GraphQL playground", "/query"))
+	}
+	return mux
+}
+
 func main() {
 	if len(os.Args) > 1 && os.Args[1] == "healthcheck" {
 		os.Exit(healthcheck(getenv("PORT", defaultPort)))
@@ -145,20 +164,7 @@ func main() {
 	}
 
 	origins := parseOrigins(os.Getenv("CORS_ALLOWED_ORIGINS"))
-	mux := http.NewServeMux()
-	mux.Handle("/query", newQueryHandler(&graph.Resolver{Store: store}, origins))
-	mux.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) {
-		ctx, cancel := context.WithTimeout(r.Context(), healthTimeout)
-		defer cancel()
-		if err := store.Ping(ctx); err != nil {
-			http.Error(w, "mongo unreachable", http.StatusServiceUnavailable)
-			return
-		}
-		w.WriteHeader(http.StatusOK)
-	})
-	if os.Getenv("ENABLE_PLAYGROUND") == "true" {
-		mux.Handle("/", playground.Handler("GraphQL playground", "/query"))
-	}
+	mux := newHTTPHandler(&graph.Resolver{Store: store}, store.Ping, origins, os.Getenv("ENABLE_PLAYGROUND") == "true")
 
 	port := getenv("PORT", defaultPort)
 	server := &http.Server{

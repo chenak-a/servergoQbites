@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"maps"
@@ -49,6 +50,66 @@ func TestHealthcheck(t *testing.T) {
 				t.Fatalf("healthcheck() = %d, want %d", got, test.want)
 			}
 		})
+	}
+}
+
+func TestHTTPHandlerRoutes(t *testing.T) {
+	for _, tt := range []struct {
+		name       string
+		pingErr    error
+		wantStatus int
+		wantBody   string
+	}{
+		{name: "healthy", wantStatus: http.StatusOK},
+		{name: "unhealthy", pingErr: errors.New("unavailable"), wantStatus: http.StatusServiceUnavailable, wantBody: "mongo unreachable\n"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			calls := 0
+			h := newHTTPHandler(&candleResolver{}, func(ctx context.Context) error {
+				calls++
+				if deadline, ok := ctx.Deadline(); !ok || time.Until(deadline) > healthTimeout {
+					t.Errorf("health check deadline = %v, present = %v", deadline, ok)
+				}
+				return tt.pingErr
+			}, map[string]bool{"https://example.com": true}, false)
+
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/healthz", nil))
+			if rec.Code != tt.wantStatus || rec.Body.String() != tt.wantBody || calls != 1 {
+				t.Fatalf("healthz: status %d, body %q, ping calls %d", rec.Code, rec.Body.String(), calls)
+			}
+
+			req := httptest.NewRequest(http.MethodOptions, "/query", nil)
+			req.Header.Set("Origin", "https://example.com")
+			rec = httptest.NewRecorder()
+			h.ServeHTTP(rec, req)
+			if rec.Code != http.StatusNoContent || rec.Header().Get("Access-Control-Allow-Origin") != "https://example.com" {
+				t.Fatalf("query preflight: status %d, headers %v", rec.Code, rec.Header())
+			}
+			if rec := postQuery(t, h, "{ holdings { symbol } }", nil); rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "AMD") {
+				t.Fatalf("query: status %d, body %s", rec.Code, rec.Body)
+			}
+			rec = httptest.NewRecorder()
+			h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
+			if rec.Code != http.StatusNotFound {
+				t.Fatalf("disabled playground: status %d", rec.Code)
+			}
+		})
+	}
+
+	h := newHTTPHandler(&candleResolver{}, func(context.Context) error { return nil }, nil, true)
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "/query") {
+		t.Fatalf("enabled playground: status %d, body %s", rec.Code, rec.Body)
+	}
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/healthz", nil))
+	if rec.Code != http.StatusOK || rec.Body.Len() != 0 {
+		t.Fatalf("healthz with playground: status %d, body %s", rec.Code, rec.Body)
+	}
+	if rec := postQuery(t, h, "{ holdings { symbol } }", nil); rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "AMD") {
+		t.Fatalf("query with playground: status %d, body %s", rec.Code, rec.Body)
 	}
 }
 

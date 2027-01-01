@@ -54,6 +54,10 @@ Query costs and their budget are in `graph/complexity.go`
 ([documented here](docs/README.md#query-cost)). A new query that loads lists
 needs a cost there; without one it counts as one point per field.
 
+HTTP route assembly is in `newHTTPHandler` in `server.go`, separate from
+connection and server lifecycle setup in `main`. Its route tests use a stub
+health check and resolvers, so they do not require MongoDB.
+
 CI (`.github/workflows/ci.yml`) also runs gofmt, vet, staticcheck, the race
 detector and govulncheck. To update Go, change the `toolchain` line in `go.mod`
 and the base image in `Dockerfile` together.
