@@ -56,3 +56,25 @@ func TestGuardAdapterPropagatesRegistryError(t *testing.T) {
 		}
 	})
 }
+
+func TestDollarRatesGraphQLWire(t *testing.T) {
+	runMocked(t, "rate wire", []bson.D{found(bson.D{
+		{Key: "day", Value: bson.A{dayMs, 2 * dayMs, 4 * dayMs}},
+		{Key: "close", Value: bson.A{1.1, 1.2, 1.4}},
+	})}, func(mt *mtest.T, s *Store) {
+		s.market, s.desk = mt.Client.Database("market"), mt.Client.Database("desk")
+		h := httpapi.New(&graph.Resolver{Guard: s.FallGuardDomain()}, nil, nil, false)
+		req := httptest.NewRequest(http.MethodPost, "/query", strings.NewReader(`{"query":"{ dollarRates(since: 259200000) { t cad } }"}`))
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		want := `{"data":{"dollarRates":{"t":[1.728e+08,3.456e+08],"cad":[1.2,1.4]}}}`
+		if rec.Code != http.StatusOK || strings.TrimSpace(rec.Body.String()) != want {
+			mt.Fatalf("status %d: %s", rec.Code, rec.Body.String())
+		}
+		events := mt.GetAllStartedEvents()
+		if len(events) != 1 || events[0].Command.Lookup("$db").StringValue() != "market" {
+			mt.Fatalf("unexpected database reads: %v", events)
+		}
+	})
+}
