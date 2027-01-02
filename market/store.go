@@ -4,10 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"sort"
 
 	"github.com/chenak/hackernews/marketbook"
 	"github.com/chenak/hackernews/querylimits"
+	"github.com/chenak/hackernews/symbolregistry"
 	"github.com/chenak/hackernews/users"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo"
@@ -41,17 +41,14 @@ var botDocKey = bson.M{"_key": "bot"}
 
 // Store reads market data and requests holding IDs for symbol filtering.
 type Store struct {
-	market      *mongo.Database
-	books       *marketbook.Store
-	heldSymbols func(context.Context) ([]any, bool, error)
+	market  *mongo.Database
+	books   *marketbook.Store
+	symbols *symbolregistry.Store
 }
 
 // NewStore preserves the original raw-ID callback contract.
 func NewStore(marketDB *mongo.Database, heldSymbols func(context.Context) ([]any, error)) *Store {
-	return &Store{market: marketDB, books: marketbook.NewStore(marketDB), heldSymbols: func(ctx context.Context) ([]any, bool, error) {
-		ids, err := heldSymbols(ctx)
-		return ids, len(ids) > 0, err
-	}}
+	return &Store{market: marketDB, books: marketbook.NewStore(marketDB), symbols: symbolregistry.NewStore(marketDB, heldSymbols)}
 }
 
 // NewStoreWithHeldSymbols uses a typed owner-capability callback to filter
@@ -68,17 +65,7 @@ func NewStoreWithHeldSymbols(marketDB *mongo.Database, heldSymbols func(context.
 // NewStoreWithHeldSymbolState accepts typed names and a separate presence
 // flag, so nonempty source IDs that are not strings still enable filtering.
 func NewStoreWithHeldSymbolState(marketDB *mongo.Database, heldSymbols func(context.Context) ([]string, bool, error)) *Store {
-	return &Store{market: marketDB, books: marketbook.NewStore(marketDB), heldSymbols: func(ctx context.Context) ([]any, bool, error) {
-		names, present, err := heldSymbols(ctx)
-		if err != nil {
-			return nil, false, err
-		}
-		values := make([]any, len(names))
-		for i, name := range names {
-			values[i] = name
-		}
-		return values, present, nil
-	}}
+	return &Store{market: marketDB, books: marketbook.NewStore(marketDB), symbols: symbolregistry.NewStoreWithHeldSymbolState(marketDB, heldSymbols)}
 }
 
 func (s *Store) marketCollection(name string) *mongo.Collection {
@@ -220,31 +207,5 @@ func (s *Store) User(ctx context.Context, name string) (*User, error) {
 // pairs are quoted in USDT, everything else is an equity/ETF. Both slices are
 // non-nil even when no symbols match.
 func (s *Store) ListSymbols(ctx context.Context) (crypto []string, stocks []string, err error) {
-	held, hasHoldings, err := s.heldSymbols(ctx)
-	if err != nil {
-		return nil, nil, err
-	}
-	shown := bson.M{}
-	if hasHoldings {
-		shown["name"] = bson.M{"$in": held}
-	}
-	names, err := s.marketCollection(datastoreColl).Distinct(ctx, "name", shown)
-	if err != nil {
-		return nil, nil, err
-	}
-	crypto, stocks = []string{}, []string{}
-	for _, n := range names {
-		name, ok := n.(string)
-		if !ok || name == "" {
-			continue
-		}
-		if marketbook.IsCrypto(name) {
-			crypto = append(crypto, name)
-		} else {
-			stocks = append(stocks, name)
-		}
-	}
-	sort.Strings(crypto)
-	sort.Strings(stocks)
-	return crypto, stocks, nil
+	return s.symbols.ListSymbols(ctx)
 }

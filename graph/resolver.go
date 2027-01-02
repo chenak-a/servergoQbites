@@ -22,6 +22,42 @@ type MarketReader interface {
 	TradeBook(context.Context, string) (*model.TradeBook, error)
 }
 
+// SymbolReader lists the owner's registered market symbols.
+type SymbolReader interface {
+	ListSymbols(context.Context) ([]string, []string, error)
+}
+
+// WithSymbols overrides symbol queries while retaining the legacy Resolver API.
+// A nil reader leaves the original root unchanged.
+func WithSymbols(root generated.ResolverRoot, symbols SymbolReader) generated.ResolverRoot {
+	if symbols == nil {
+		return root
+	}
+	return symbolRoot{ResolverRoot: root, symbols: symbols}
+}
+
+type symbolRoot struct {
+	generated.ResolverRoot
+	symbols SymbolReader
+}
+
+func (r symbolRoot) Query() generated.QueryResolver {
+	return symbolQuery{QueryResolver: r.ResolverRoot.Query(), symbols: r.symbols}
+}
+
+type symbolQuery struct {
+	generated.QueryResolver
+	symbols SymbolReader
+}
+
+func (r symbolQuery) Symbols(ctx context.Context) (*model.Symbols, error) {
+	crypto, stocks, err := r.symbols.ListSymbols(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &model.Symbols{Crypto: crypto, Stocks: stocks}, nil
+}
+
 // BookReader provides live books independently of other market reads.
 type BookReader interface {
 	OrderBook(context.Context, string) (*marketbook.OrderBook, error)
