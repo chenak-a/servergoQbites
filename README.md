@@ -103,8 +103,10 @@ market capability; symbol listing may read owner holdings.
 `exchangerates` owns the USD/CAD rate model and market-database read independently
 of Fall Guard and GraphQL; `Store.ExchangeRates()` exposes it directly. The
 existing Fall Guard and `database.Store` rate methods and model aliases remain
-available, including the GraphQL resolver's existing Guard contract. Rate
-filtering and the `rule_inputs` document format are unchanged.
+available, including the GraphQL resolver's existing Guard contract.
+`graph.WithRates` wires the independent reader into the server while older
+resolver roots continue to use `Guard.DollarRates`. Rate filtering and the
+`rule_inputs` document format are unchanged.
 `users` owns legacy user-balance models and reads from the market database,
 independently of market data and GraphQL. `Store.UserDomain()` exposes the
 domain store and `Store.UserData()` adapts it for GraphQL, which is wired

@@ -6,8 +6,56 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/chenak/hackernews/exchangerates"
 	"github.com/chenak/hackernews/graph/model"
 )
+
+type rateReader struct {
+	rates *exchangerates.DollarRates
+	err   error
+	since *float64
+}
+
+func (r *rateReader) DollarRates(_ context.Context, since *float64) (*exchangerates.DollarRates, error) {
+	r.since = since
+	return r.rates, r.err
+}
+
+type legacyRateReader struct {
+	GuardReader
+	reader *rateReader
+}
+
+func (r *legacyRateReader) DollarRates(ctx context.Context, since *float64) (*exchangerates.DollarRates, error) {
+	return r.reader.DollarRates(ctx, since)
+}
+
+func TestRateResolverCapabilityAndLegacyFallback(t *testing.T) {
+	modern := &rateReader{rates: &exchangerates.DollarRates{Cad: []float64{1.25}}}
+	legacy := &rateReader{rates: &exchangerates.DollarRates{Cad: []float64{1.5}}}
+	user := &userReader{user: &model.User{Nameuser: "ana"}}
+	resolver := &Resolver{Guard: &legacyRateReader{reader: legacy}, Market: &symbolReader{}}
+	root := WithRates(WithUsers(resolver, user), modern)
+	since := 42.0
+	got, err := root.Query().DollarRates(context.Background(), &since)
+	if err != nil || got != modern.rates || modern.since != &since || legacy.since != nil {
+		t.Fatalf("modern rates = %+v, error = %v", got, err)
+	}
+	if got, err := root.Query().User(context.Background(), "ana"); err != nil || got != user.user {
+		t.Fatalf("user = %+v, error = %v", got, err)
+	}
+	if symbols, err := root.Query().Symbols(context.Background()); err != nil ||
+		!reflect.DeepEqual(symbols, &model.Symbols{Crypto: []string{"BTC"}, Stocks: []string{"AMD"}}) {
+		t.Fatalf("symbols = %+v, error = %v", symbols, err)
+	}
+	modern.err = errors.New("rates unavailable")
+	if _, err := root.Query().DollarRates(context.Background(), nil); !errors.Is(err, modern.err) || modern.since != nil {
+		t.Fatalf("error = %v, since = %v", err, modern.since)
+	}
+	if got, err := WithRates(resolver, nil).Query().DollarRates(context.Background(), &since); err != nil || got != legacy.rates || legacy.since != &since {
+		t.Fatalf("legacy rates = %+v, error = %v", got, err)
+	}
+}
 
 type symbolReader struct {
 	MarketReader
