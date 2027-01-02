@@ -7,6 +7,7 @@ import (
 	"github.com/chenak/hackernews/fallguard"
 	"github.com/chenak/hackernews/graph/generated"
 	"github.com/chenak/hackernews/graph/model"
+	"github.com/chenak/hackernews/marketbook"
 )
 
 // MarketReader provides the market-data queries served by GraphQL.
@@ -19,6 +20,43 @@ type MarketReader interface {
 	Bot(context.Context, string) (*model.Bot, error)
 	OrderBook(context.Context, string) (*model.OrderBook, error)
 	TradeBook(context.Context, string) (*model.TradeBook, error)
+}
+
+// BookReader provides live books independently of other market reads.
+type BookReader interface {
+	OrderBook(context.Context, string) (*marketbook.OrderBook, error)
+	TradeBook(context.Context, string) (*marketbook.TradeBook, error)
+}
+
+// WithBooks overrides book queries while retaining the legacy Resolver API.
+// A nil reader leaves the original root unchanged.
+func WithBooks(root generated.ResolverRoot, books BookReader) generated.ResolverRoot {
+	if books == nil {
+		return root
+	}
+	return bookRoot{ResolverRoot: root, books: books}
+}
+
+type bookRoot struct {
+	generated.ResolverRoot
+	books BookReader
+}
+
+func (r bookRoot) Query() generated.QueryResolver {
+	return bookQuery{QueryResolver: r.ResolverRoot.Query(), books: r.books}
+}
+
+type bookQuery struct {
+	generated.QueryResolver
+	books BookReader
+}
+
+func (r bookQuery) OrderBook(ctx context.Context, name string) (*marketbook.OrderBook, error) {
+	return r.books.OrderBook(ctx, name)
+}
+
+func (r bookQuery) TradeBook(ctx context.Context, name string) (*marketbook.TradeBook, error) {
+	return r.books.TradeBook(ctx, name)
 }
 
 // UserReader provides legacy user-balance queries independently of market data.

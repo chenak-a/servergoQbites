@@ -8,7 +8,78 @@ import (
 
 	"github.com/chenak/hackernews/exchangerates"
 	"github.com/chenak/hackernews/graph/model"
+	"github.com/chenak/hackernews/marketbook"
 )
+
+type bookReader struct {
+	order     *marketbook.OrderBook
+	trade     *marketbook.TradeBook
+	orderName string
+	tradeName string
+	err       error
+}
+
+func (b *bookReader) OrderBook(_ context.Context, name string) (*marketbook.OrderBook, error) {
+	b.orderName = name
+	return b.order, b.err
+}
+
+func (b *bookReader) TradeBook(_ context.Context, name string) (*marketbook.TradeBook, error) {
+	b.tradeName = name
+	return b.trade, b.err
+}
+
+type legacyBookReader struct {
+	MarketReader
+	reader *bookReader
+}
+
+func (l *legacyBookReader) OrderBook(ctx context.Context, name string) (*marketbook.OrderBook, error) {
+	return l.reader.OrderBook(ctx, name)
+}
+
+func (l *legacyBookReader) TradeBook(ctx context.Context, name string) (*marketbook.TradeBook, error) {
+	return l.reader.TradeBook(ctx, name)
+}
+
+func TestBookResolverCapabilityAndLegacyFallback(t *testing.T) {
+	modern := &bookReader{order: &marketbook.OrderBook{Name: "new"}, trade: &marketbook.TradeBook{Name: "new"}}
+	legacy := &bookReader{order: &marketbook.OrderBook{Name: "old"}, trade: &marketbook.TradeBook{Name: "old"}}
+	user := &userReader{user: &model.User{Nameuser: "ana"}}
+	rates := &rateReader{rates: &exchangerates.DollarRates{Cad: []float64{1.25}}}
+	resolver := &Resolver{Market: &legacyBookReader{MarketReader: &symbolReader{}, reader: legacy}}
+	root := WithBooks(WithRates(WithUsers(resolver, user), rates), modern)
+	ctx := context.Background()
+	if got, err := root.Query().OrderBook(ctx, "BTCUSDT"); err != nil || got != modern.order || modern.orderName != "BTCUSDT" || legacy.orderName != "" {
+		t.Fatalf("order = %+v, error = %v", got, err)
+	}
+	if got, err := root.Query().TradeBook(ctx, "AAPL"); err != nil || got != modern.trade || modern.tradeName != "AAPL" || legacy.tradeName != "" {
+		t.Fatalf("trade = %+v, error = %v", got, err)
+	}
+	if got, err := root.Query().User(ctx, "ana"); err != nil || got != user.user {
+		t.Fatalf("user = %+v, error = %v", got, err)
+	}
+	if got, err := root.Query().DollarRates(ctx, nil); err != nil || got != rates.rates {
+		t.Fatalf("rates = %+v, error = %v", got, err)
+	}
+	if got, err := root.Query().Symbols(ctx); err != nil || len(got.Crypto) != 1 {
+		t.Fatalf("symbols = %+v, error = %v", got, err)
+	}
+	modern.err = errors.New("books unavailable")
+	if _, err := root.Query().OrderBook(ctx, "BTCUSDT"); !errors.Is(err, modern.err) {
+		t.Fatalf("order error = %v", err)
+	}
+	if _, err := root.Query().TradeBook(ctx, "AAPL"); !errors.Is(err, modern.err) {
+		t.Fatalf("trade error = %v", err)
+	}
+	legacyRoot := WithBooks(resolver, nil)
+	if got, err := legacyRoot.Query().OrderBook(ctx, "BTCUSDT"); err != nil || got != legacy.order || legacy.orderName != "BTCUSDT" {
+		t.Fatalf("legacy order = %+v, error = %v", got, err)
+	}
+	if got, err := legacyRoot.Query().TradeBook(ctx, "AAPL"); err != nil || got != legacy.trade || legacy.tradeName != "AAPL" {
+		t.Fatalf("legacy trade = %+v, error = %v", got, err)
+	}
+}
 
 type rateReader struct {
 	rates *exchangerates.DollarRates

@@ -73,6 +73,7 @@ func main() {
 	}
 	root := graph.WithUsers(resolver, store.UserData())
 	root = graph.WithRates(root, store.ExchangeRates())
+	root = graph.WithBooks(root, store.MarketBooks())
 	mux := httpapi.New(root, store.Ping, origins, os.Getenv("ENABLE_PLAYGROUND") == "true")
 
 	port := getenv("PORT", defaultPort)
