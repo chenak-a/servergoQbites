@@ -1,13 +1,13 @@
 package model
 
-import "github.com/chenak/hackernews/market"
+import "github.com/chenak/hackernews/bot"
 
-type Validation = market.Validation
-type Scorecard = market.Scorecard
-type StressWindow = market.StressWindow
-type NamedValue = market.NamedValue
-type SignalHitRate = market.SignalHitRate
-type Sensitivity = market.Sensitivity
-type SweepResult = market.SweepResult
-type SweepRow = market.SweepRow
-type SignalIntegrity = market.SignalIntegrity
+type Validation = bot.Validation
+type Scorecard = bot.Scorecard
+type StressWindow = bot.StressWindow
+type NamedValue = bot.NamedValue
+type SignalHitRate = bot.SignalHitRate
+type Sensitivity = bot.Sensitivity
+type SweepResult = bot.SweepResult
+type SweepRow = bot.SweepRow
+type SignalIntegrity = bot.SignalIntegrity

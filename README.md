@@ -65,11 +65,17 @@ market reads, `database.Store.FallGuardDomain()` into Fall Guard reads,
 and `database.Store.OwnerHoldings()` into the owner's portfolio capability.
 Paper owns its models and Mongo reads independently of GraphQL; GraphQL model
 aliases and the original `database.Store` market, paper and portfolio methods
-preserve existing Go callers. `market` owns the market models and Mongo reads
+preserve existing Go callers. `market` owns candle and asset-market reads
 without depending on GraphQL; `Store.MarketDomain()` exposes this capability.
 `Store.MarketData()` adapts it to the existing GraphQL-shaped interface, including
-legacy candle and user fields; book and validation types use compatibility
-aliases. `marketbook` independently owns live order-book and equity trade-book
+legacy candle and user fields; bot models use compatibility aliases.
+`bot` independently owns precomputed strategy, backtest and validation models
+and market-database reads. `Store.BotDomain()` exposes it directly,
+`Store.BotData()` adapts its results to the existing GraphQL types, and
+`graph.WithBots` wires it without changing the legacy market resolver or
+`database.Store.Bot` method. Missing-asset errors retain the established
+`asset "<name>": not found` message and sentinel at those compatibility
+surfaces. `marketbook` independently owns live order-book and equity trade-book
 models and reads from the market database; `market.Store` and `database.Store`
 retain their existing book methods and model names as compatibility surfaces.
 Its database dependency is market-only, and it preserves the crypto/equity

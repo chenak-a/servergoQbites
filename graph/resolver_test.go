@@ -29,6 +29,44 @@ func (b *bookReader) TradeBook(_ context.Context, name string) (*marketbook.Trad
 	return b.trade, b.err
 }
 
+type botReader struct {
+	bot  *model.Bot
+	err  error
+	name string
+}
+
+func (b *botReader) Bot(_ context.Context, name string) (*model.Bot, error) {
+	b.name = name
+	return b.bot, b.err
+}
+
+type legacyBotReader struct {
+	MarketReader
+	reader *botReader
+}
+
+func (l *legacyBotReader) Bot(ctx context.Context, name string) (*model.Bot, error) {
+	return l.reader.Bot(ctx, name)
+}
+
+func TestBotResolverCapabilityAndLegacyFallback(t *testing.T) {
+	modern := &botReader{bot: &model.Bot{Stance: "modern"}}
+	legacy := &botReader{bot: &model.Bot{Stance: "legacy"}}
+	resolver := &Resolver{Market: &legacyBotReader{MarketReader: &symbolReader{}, reader: legacy}}
+	root := WithBots(resolver, modern)
+	got, err := root.Query().Bot(context.Background(), "BTCUSDT")
+	if err != nil || got != modern.bot || modern.name != "BTCUSDT" || legacy.name != "" {
+		t.Fatalf("modern bot = %+v, error = %v", got, err)
+	}
+	modern.err = errors.New("bot unavailable")
+	if _, err := root.Query().Bot(context.Background(), "BTCUSDT"); !errors.Is(err, modern.err) {
+		t.Fatalf("error = %v", err)
+	}
+	if got, err := WithBots(resolver, nil).Query().Bot(context.Background(), "BTCUSDT"); err != nil || got != legacy.bot || legacy.name != "BTCUSDT" {
+		t.Fatalf("legacy bot = %+v, error = %v", got, err)
+	}
+}
+
 type legacyBookReader struct {
 	MarketReader
 	reader *bookReader

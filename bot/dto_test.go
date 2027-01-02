@@ -1,4 +1,4 @@
-package market
+package bot
 
 import (
 	"testing"
@@ -29,7 +29,6 @@ func TestBotDecodesValidationAsThePipelineWritesIt(t *testing.T) {
 				"name": "bot", "sharpe": 1.05, "maxDd": -0.78, "longestUnderwaterDays": int32(1116),
 				"beatsHoldPAdj": 1.0,
 			}},
-			// Python writes whole-number timestamps as integers.
 			"stress":  bson.A{bson.M{"start": int64(1513382400), "end": int64(1544832000), "depth": -0.84}},
 			"signals": bson.A{bson.M{"kind": "zbuy", "events": int32(50), "hits": int32(18), "ciLow": 0.24}},
 			"sensitivity": bson.M{
@@ -61,5 +60,15 @@ func TestIntegrityOnlyValidationHasEmptyLists(t *testing.T) {
 func TestBotWithoutValidationServesNull(t *testing.T) {
 	if v := decodeBot(t, bson.M{"stance": "CASH"}).toModel().Validation; v != nil {
 		t.Fatalf("want nil validation, got %+v", v)
+	}
+}
+
+func TestBotSeriesAreWidenedAndNeverNullInStrategies(t *testing.T) {
+	b := botDoc{Time: []int64{1513382400}, Strategies: []paperStrategyDoc{{Name: "ema200"}}}.toModel()
+	if len(b.T) != 1 || b.T[0] != 1513382400 {
+		t.Errorf("t = %v", b.T)
+	}
+	if s := b.Strategies[0]; s.Name != "ema200" || s.Equity == nil || s.Position == nil {
+		t.Errorf("want non-nil series, got %+v", s)
 	}
 }

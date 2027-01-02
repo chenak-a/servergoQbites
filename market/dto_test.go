@@ -45,13 +45,3 @@ func TestCandleColumnsReachTheirFields(t *testing.T) {
 		t.Errorf("got %+v, want %+v", d, want)
 	}
 }
-
-func TestBotSeriesAreWidenedAndNeverNullInStrategies(t *testing.T) {
-	b := botDoc{Time: []int64{1513382400}, Strategies: []paperStrategyDoc{{Name: "ema200"}}}.toModel()
-	if len(b.T) != 1 || b.T[0] != 1513382400 {
-		t.Errorf("t = %v", b.T)
-	}
-	if s := b.Strategies[0]; s.Name != "ema200" || s.Equity == nil || s.Position == nil {
-		t.Errorf("want non-nil series, got %+v", s)
-	}
-}

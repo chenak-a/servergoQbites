@@ -1,7 +1,10 @@
 // Package market owns market data models and persistence.
 package market
 
-import "github.com/chenak/hackernews/users"
+import (
+	"github.com/chenak/hackernews/bot"
+	"github.com/chenak/hackernews/users"
+)
 
 // Asset is the registry metadata and a page of recent candles.
 type Asset struct {
@@ -42,25 +45,18 @@ type CandlePage struct {
 	Earliest float64
 }
 
-// Bot contains backtest series. T and PaperT are epoch seconds; event lists
-// contain indices into the bar series.
-type Bot struct {
-	Stance, CyclePhase                 string
-	BotMult, BhMult, EmaGapPct         float64
-	StartIdx, CycleDay                 int
-	T, Close, Ema, DeepBreak, InMarket []float64
-	Equity, Hold, PaperT               []float64
-	Entries, Trims, Exits              []int
-	SwingBuys, SwingSells              []int
-	Strategies                         []*PaperStrategy
-	Validation                         *Validation
-}
-
-type PaperStrategy struct {
-	Name, Reason     string
-	Mult             float64
-	Equity, Position []float64
-}
+// These aliases preserve the legacy market model names.
+type Bot = bot.Bot
+type PaperStrategy = bot.PaperStrategy
+type Validation = bot.Validation
+type Scorecard = bot.Scorecard
+type StressWindow = bot.StressWindow
+type NamedValue = bot.NamedValue
+type SignalHitRate = bot.SignalHitRate
+type Sensitivity = bot.Sensitivity
+type SweepResult = bot.SweepResult
+type SweepRow = bot.SweepRow
+type SignalIntegrity = bot.SignalIntegrity
 
 // User preserves the legacy market model name.
 type User = users.User

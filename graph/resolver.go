@@ -22,6 +22,38 @@ type MarketReader interface {
 	TradeBook(context.Context, string) (*model.TradeBook, error)
 }
 
+// BotReader provides precomputed strategy and backtest results.
+type BotReader interface {
+	Bot(context.Context, string) (*model.Bot, error)
+}
+
+// WithBots overrides bot queries while retaining the legacy Resolver API.
+// A nil reader leaves the original root unchanged.
+func WithBots(root generated.ResolverRoot, bots BotReader) generated.ResolverRoot {
+	if bots == nil {
+		return root
+	}
+	return botRoot{ResolverRoot: root, bots: bots}
+}
+
+type botRoot struct {
+	generated.ResolverRoot
+	bots BotReader
+}
+
+func (r botRoot) Query() generated.QueryResolver {
+	return botQuery{QueryResolver: r.ResolverRoot.Query(), bots: r.bots}
+}
+
+type botQuery struct {
+	generated.QueryResolver
+	bots BotReader
+}
+
+func (r botQuery) Bot(ctx context.Context, name string) (*model.Bot, error) {
+	return r.bots.Bot(ctx, name)
+}
+
 // SymbolReader lists the owner's registered market symbols.
 type SymbolReader interface {
 	ListSymbols(context.Context) ([]string, []string, error)

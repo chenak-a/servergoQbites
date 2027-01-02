@@ -1,7 +1,6 @@
-package market
+package bot
 
 // Validation holds the pipeline's risk and signal evaluation.
-
 type Validation struct {
 	NTrials        int              `json:"nTrials" bson:"nTrials"`
 	PeriodsPerYear int              `json:"periodsPerYear" bson:"periodsPerYear"`

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/chenak/hackernews/bot"
 	"github.com/chenak/hackernews/marketbook"
 	"github.com/chenak/hackernews/querylimits"
 	"github.com/chenak/hackernews/symbolregistry"
@@ -16,7 +17,6 @@ import (
 
 const (
 	openTimeField = "Open time"
-	stanceUnknown = "UNKNOWN"
 )
 
 const (
@@ -35,19 +35,17 @@ func EffectiveCandleLimit(limit int) int {
 // ErrNotFound is returned when an asset is not registered in the datastore.
 var ErrNotFound = users.ErrNotFound
 
-// botDocKey selects the single precomputed bot-state document in a bot collection.
-var botDocKey = bson.M{"_key": "bot"}
-
 // Store reads market data and requests holding IDs for symbol filtering.
 type Store struct {
 	market  *mongo.Database
 	books   *marketbook.Store
+	bots    *bot.Store
 	symbols *symbolregistry.Store
 }
 
 // NewStore preserves the original raw-ID callback contract.
 func NewStore(marketDB *mongo.Database, heldSymbols func(context.Context) ([]any, error)) *Store {
-	return &Store{market: marketDB, books: marketbook.NewStore(marketDB), symbols: symbolregistry.NewStore(marketDB, heldSymbols)}
+	return &Store{market: marketDB, books: marketbook.NewStore(marketDB), bots: bot.NewStore(marketDB), symbols: symbolregistry.NewStore(marketDB, heldSymbols)}
 }
 
 // NewStoreWithHeldSymbols uses a typed owner-capability callback to filter
@@ -64,7 +62,7 @@ func NewStoreWithHeldSymbols(marketDB *mongo.Database, heldSymbols func(context.
 // NewStoreWithHeldSymbolState accepts typed names and a separate presence
 // flag, so nonempty source IDs that are not strings still enable filtering.
 func NewStoreWithHeldSymbolState(marketDB *mongo.Database, heldSymbols func(context.Context) ([]string, bool, error)) *Store {
-	return &Store{market: marketDB, books: marketbook.NewStore(marketDB), symbols: symbolregistry.NewStoreWithHeldSymbolState(marketDB, heldSymbols)}
+	return &Store{market: marketDB, books: marketbook.NewStore(marketDB), bots: bot.NewStore(marketDB), symbols: symbolregistry.NewStoreWithHeldSymbolState(marketDB, heldSymbols)}
 }
 
 func (s *Store) marketCollection(name string) *mongo.Collection {
@@ -174,22 +172,11 @@ func (s *Store) Candles(ctx context.Context, name string, before *float64, limit
 // Bot returns the backend-computed trading-bot state for an asset, or an
 // UNKNOWN stance when the pipeline has not produced one.
 func (s *Store) Bot(ctx context.Context, name string) (*Bot, error) {
-	ds, err := s.loadDatastore(ctx, name)
-	if err != nil {
-		return nil, err
-	}
-	if ds.TimeFrame.BotColl == "" {
-		return &Bot{Stance: stanceUnknown}, nil
-	}
-	var bot botDoc
-	err = s.marketCollection(ds.TimeFrame.BotColl).FindOne(ctx, botDocKey).Decode(&bot)
+	result, err := s.bots.Bot(ctx, name)
 	if errors.Is(err, mongo.ErrNoDocuments) {
-		return &Bot{Stance: stanceUnknown}, nil
+		return nil, fmt.Errorf("asset %q: %w", name, ErrNotFound)
 	}
-	if err != nil {
-		return nil, err
-	}
-	return bot.toModel(), nil
+	return result, err
 }
 
 // User preserves the legacy market entry point for user balances.

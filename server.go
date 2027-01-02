@@ -72,6 +72,7 @@ func main() {
 		Owner:  store.OwnerHoldings(),
 	}
 	root := graph.WithUsers(resolver, store.UserData())
+	root = graph.WithBots(root, store.BotData())
 	root = graph.WithRates(root, store.ExchangeRates())
 	root = graph.WithBooks(root, store.MarketBooks())
 	root = graph.WithSymbols(root, store.Symbols())

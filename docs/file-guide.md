@@ -13,6 +13,11 @@ nexora-api/
 ├── go.mod                            # Go module, toolchain and direct dependencies
 ├── go.sum                            # Dependency checksums
 ├── gqlgen.yml                        # GraphQL code generation and model bindings
+├── bot/
+│   ├── dto.go, dto_test.go           # Precomputed strategy BSON decoding and validation normalization
+│   ├── model.go                      # Backtest and paper-strategy result models
+│   ├── store.go, store_test.go       # Registry-routed bot reads from the market database
+│   └── validation.go                 # Strategy validation and sensitivity models
 ├── internal/httpapi/
 │   ├── http.go                       # HTTP routes, query handler, body limit and CORS
 │   ├── http_test.go                  # HTTP, query guard and CORS tests
@@ -28,11 +33,10 @@ nexora-api/
 │   └── trades.go                     # Broker trade imports
 ├── market/
 │   ├── dto.go, dto_test.go           # Mongo document decoding into market models
-│   ├── model.go                      # Market metadata, candle, bot and compatibility user types
+│   ├── model.go                      # Market metadata, candles and compatibility aliases
 │   ├── orderbook.go, orderbook_model.go  # Compatibility methods and aliases for live books
-│   ├── store.go, store_test.go       # Candle and bot reads; registry and legacy user delegation
+│   ├── store.go, store_test.go       # Candle reads; registry and legacy user/bot delegation
 │   ├── tradebook.go, tradebook_model.go # Compatibility methods and aliases for trade books
-│   └── validation.go, validation_test.go # Signal validation models and decoding tests
 ├── marketbook/
 │   ├── orderbook.go                  # Live crypto order-book model and list normalization
 │   ├── store.go                      # Market-database live-book reads, instrument selection and freshness
@@ -60,6 +64,8 @@ nexora-api/
 │   └── main.go                       # Command to regenerate the API reference and OpenAPI document
 ├── database/
 │   ├── database.go                   # Mongo connection and market/owner database selection
+│   ├── bot_adapter.go                # Bot domain construction and GraphQL compatibility adapter
+│   ├── bot_adapter_test.go           # Bot GraphQL boundary and missing-asset compatibility tests
 │   ├── desk_test.go                  # Tests isolation of owner data in the configured desk database
 │   ├── exchangerates.go              # Rate capability construction and Store compatibility method
 │   ├── fallguard.go                  # Fall Guard construction, registry adapter and compatibility methods
