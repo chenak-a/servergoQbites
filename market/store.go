@@ -209,7 +209,7 @@ func (s *Store) Bot(ctx context.Context, name string) (*Bot, error) {
 // User preserves the legacy market entry point for user balances.
 func (s *Store) User(ctx context.Context, name string) (*User, error) {
 	user, err := users.NewStore(s.market).User(ctx, name)
-	if err != nil && errors.Is(err, users.ErrNotFound) {
+	if err != nil && errors.Is(err, users.ErrNotFound) && !errors.Is(err, ErrNotFound) {
 		return nil, fmt.Errorf("user %q: %w", name, ErrNotFound)
 	}
 	return user, err
