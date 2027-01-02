@@ -58,6 +58,9 @@ needs a cost there; without one it counts as one point per field.
 HTTP route assembly is in `newHTTPHandler` in `server.go`, separate from
 connection and server lifecycle setup in `main`. Its route tests use a stub
 health check and resolvers, so they do not require MongoDB.
+GraphQL resolvers depend on the storage capabilities defined in
+`graph/resolver.go`; `database.Store` provides them in the running server.
+Query-cost configuration still uses database limits to price requests.
 
 CI (`.github/workflows/ci.yml`) also runs gofmt, vet, staticcheck, the race
 detector and govulncheck. To update Go, change the `toolchain` line in `go.mod`
