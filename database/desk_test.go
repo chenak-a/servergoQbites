@@ -31,10 +31,13 @@ func TestDeskHasWhatBelongsToTheOwner(t *testing.T) {
 			func(s *Store) error { _, err := s.GuardStances(ctx); return err },
 			[]string{"desk.holdings", "market.datastore", "market.guard_panels"}},
 		{"a sold holding", []bson.D{ok, found(), found()},
-			func(s *Store) error { _, err := s.RemoveHolding(ctx, "BTCUSDT"); return err },
+			func(s *Store) error { _, err := s.OwnerHoldings().RemoveHolding(ctx, "BTCUSDT"); return err },
 			[]string{"desk.holdings", "desk.holdings_live"}},
 		{"a changed holding", ledger(found(), found(), 1),
-			func(s *Store) error { _, err := s.SetHolding(ctx, *entry("NVDA", 1, 60, "USD")); return err },
+			func(s *Store) error {
+				_, err := s.OwnerHoldings().SetHolding(ctx, *entry("NVDA", 1, 60, "USD"))
+				return err
+			},
 			[]string{"desk.holdings", "desk.holdings_live"}},
 		{"the live account", []bson.D{accounts(1), found()},
 			func(s *Store) error { _, err := s.GuardAccount(ctx); return err },

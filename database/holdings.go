@@ -40,12 +40,12 @@ const (
 var ticker = regexp.MustCompile(`^[A-Z0-9]{1,12}$`)
 
 // Holdings returns what the owner holds, sorted by symbol, with the paper bot's view of each.
-func (s *Store) Holdings(ctx context.Context) ([]*model.Holding, error) {
+func (s *HoldingsStore) Holdings(ctx context.Context) ([]*model.Holding, error) {
 	holdings, live := []*model.Holding{}, []*model.HoldingLive{}
-	if err := s.all(ctx, s.deskCollection(holdingsColl), bson.M{}, &holdings, options.Find().SetSort(bson.M{"_id": 1})); err != nil {
+	if err := all(ctx, s.desk.Collection(holdingsColl), bson.M{}, &holdings, options.Find().SetSort(bson.M{"_id": 1})); err != nil {
 		return nil, err
 	}
-	if err := s.all(ctx, s.deskCollection(holdingsLiveColl), bson.M{}, &live); err != nil {
+	if err := all(ctx, s.desk.Collection(holdingsLiveColl), bson.M{}, &live); err != nil {
 		return nil, err
 	}
 	for _, h := range holdings {
@@ -58,7 +58,7 @@ func (s *Store) Holdings(ctx context.Context) ([]*model.Holding, error) {
 }
 
 // SetHolding records what the owner holds of one asset, 0 when all of it was sold, and returns every holding.
-func (s *Store) SetHolding(ctx context.Context, holding model.HoldingInput) ([]*model.Holding, error) {
+func (s *HoldingsStore) SetHolding(ctx context.Context, holding model.HoldingInput) ([]*model.Holding, error) {
 	now := float64(time.Now().UnixMilli())
 	if holding.Units == 0 {
 		return s.sellAll(ctx, holding.Symbol, now)
@@ -66,7 +66,7 @@ func (s *Store) SetHolding(ctx context.Context, holding model.HoldingInput) ([]*
 	return s.record(ctx, typedIn, []*model.HoldingInput{&holding}, now)
 }
 
-func (s *Store) sellAll(ctx context.Context, symbol string, at float64) ([]*model.Holding, error) {
+func (s *HoldingsStore) sellAll(ctx context.Context, symbol string, at float64) ([]*model.Holding, error) {
 	held, err := s.Holdings(ctx)
 	if err != nil {
 		return nil, err
@@ -75,7 +75,7 @@ func (s *Store) sellAll(ctx context.Context, symbol string, at float64) ([]*mode
 	if old == nil {
 		return nil, fmt.Errorf("%s: units must be above 0, none are held yet", symbol)
 	}
-	if _, err := s.deskCollection(holdingsColl).BulkWrite(ctx, []mongo.WriteModel{takeOff(old, at)}); err != nil {
+	if _, err := s.desk.Collection(holdingsColl).BulkWrite(ctx, []mongo.WriteModel{takeOff(old, at)}); err != nil {
 		return nil, err
 	}
 	return s.Holdings(ctx)
@@ -93,7 +93,7 @@ func takeOff(old *model.Holding, at float64) mongo.WriteModel {
 
 // ImportHoldings records the holdings of a broker's report and returns every holding.
 // asOf is when the report was made, or nil if it does not say.
-func (s *Store) ImportHoldings(ctx context.Context, report []*model.HoldingInput, asOf *float64) ([]*model.Holding, error) {
+func (s *HoldingsStore) ImportHoldings(ctx context.Context, report []*model.HoldingInput, asOf *float64) ([]*model.Holding, error) {
 	if len(report) == 0 || len(report) > MaxHoldings {
 		return nil, fmt.Errorf("a report must have 1 to %d holdings, not %d", MaxHoldings, len(report))
 	}
@@ -108,15 +108,15 @@ func (s *Store) ImportHoldings(ctx context.Context, report []*model.HoldingInput
 }
 
 // RemoveHolding forgets a holding and returns the others.
-func (s *Store) RemoveHolding(ctx context.Context, symbol string) ([]*model.Holding, error) {
-	if _, err := s.deskCollection(holdingsColl).DeleteOne(ctx, bson.M{"_id": symbol}); err != nil {
+func (s *HoldingsStore) RemoveHolding(ctx context.Context, symbol string) ([]*model.Holding, error) {
+	if _, err := s.desk.Collection(holdingsColl).DeleteOne(ctx, bson.M{"_id": symbol}); err != nil {
 		return nil, err
 	}
 	return s.Holdings(ctx)
 }
 
 // record writes what the owner had at a time.
-func (s *Store) record(ctx context.Context, source string, entries []*model.HoldingInput, at float64) ([]*model.Holding, error) {
+func (s *HoldingsStore) record(ctx context.Context, source string, entries []*model.HoldingInput, at float64) ([]*model.Holding, error) {
 	held, err := s.Holdings(ctx)
 	if err != nil {
 		return nil, err
@@ -154,7 +154,7 @@ func (s *Store) record(ctx context.Context, source string, entries []*model.Hold
 			}
 		}
 	}
-	if _, err := s.deskCollection(holdingsColl).BulkWrite(ctx, writes); err != nil {
+	if _, err := s.desk.Collection(holdingsColl).BulkWrite(ctx, writes); err != nil {
 		return nil, err
 	}
 	return s.Holdings(ctx)

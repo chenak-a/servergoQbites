@@ -53,7 +53,7 @@ func (s *Store) GuardStances(ctx context.Context) ([]*model.GuardStance, error) 
 	}
 	stances := []*model.GuardStance{}
 	shown := bson.M{"_id": bson.M{"$in": append(crypto, stocks...)}}
-	err = s.all(ctx, s.marketCollection(guardPanelColl), shown, &stances, options.Find().SetSort(bson.M{"_id": 1}).SetProjection(fields))
+	err = all(ctx, s.marketCollection(guardPanelColl), shown, &stances, options.Find().SetSort(bson.M{"_id": 1}).SetProjection(fields))
 	return stances, err
 }
 
@@ -100,7 +100,7 @@ func (s *Store) GuardCurve(ctx context.Context, since *float64) ([]*model.GuardP
 		filter["_id"] = bson.M{"$gte": *since}
 	}
 	points := []*model.GuardPoint{}
-	err = s.all(ctx, s.deskCollection(guardCurveColl+id), filter, &points, options.Find().SetSort(bson.M{"_id": 1}).SetLimit(MaxGuardPoints))
+	err = all(ctx, s.deskCollection(guardCurveColl+id), filter, &points, options.Find().SetSort(bson.M{"_id": 1}).SetLimit(MaxGuardPoints))
 	return points, err
 }
 
@@ -144,7 +144,7 @@ func findByID[T any](ctx context.Context, collection *mongo.Collection, id strin
 	return &doc, nil
 }
 
-func (s *Store) all(ctx context.Context, collection *mongo.Collection, filter bson.M, out any, opts ...*options.FindOptions) error {
+func all(ctx context.Context, collection *mongo.Collection, filter bson.M, out any, opts ...*options.FindOptions) error {
 	cursor, err := collection.Find(ctx, filter, opts...)
 	if err != nil {
 		return err

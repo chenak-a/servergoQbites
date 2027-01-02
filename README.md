@@ -59,9 +59,12 @@ HTTP route assembly is in `internal/httpapi`, separate from
 connection and server lifecycle setup in `main`. Its route tests use a stub
 health check and resolvers, so they do not require MongoDB.
 GraphQL resolvers depend on the storage capabilities defined in
-`graph/resolver.go`. The server wires `database.Store` into the market, paper,
-Fall Guard, and owner-holdings capabilities separately, so resolver tests and
-other callers can provide only the capabilities they exercise.
+`graph/resolver.go`. The server wires `database.Store` into market, paper, and
+Fall Guard reads, and `database.Store.OwnerHoldings()` into the separate
+`database.HoldingsStore` capability for the owner's portfolio. The older
+`database.Store` portfolio methods remain as forwarding methods for callers
+using that API. Resolver tests and other callers can provide only the
+capabilities they exercise.
 Database queries explicitly select the market-data or owner-data database;
 storage placement does not depend on collection names or prefixes.
 The `querylimits` package supplies the same load bounds to storage and

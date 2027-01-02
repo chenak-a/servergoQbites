@@ -45,7 +45,7 @@ type HoldingStore interface {
 
 // Resolver connects each GraphQL capability to its storage dependency. Keeping
 // these independent lets callers and tests provide only the capabilities they
-// need; a single implementation may still satisfy all four.
+// need, while separate adapters may share one backing store.
 type Resolver struct {
 	Market MarketReader
 	Paper  PaperReader

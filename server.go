@@ -69,7 +69,7 @@ func main() {
 		Market: store,
 		Paper:  store,
 		Guard:  store,
-		Owner:  store,
+		Owner:  store.OwnerHoldings(),
 	}
 	mux := httpapi.New(resolver, store.Ping, origins, os.Getenv("ENABLE_PLAYGROUND") == "true")
 
