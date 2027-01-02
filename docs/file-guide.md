@@ -89,7 +89,7 @@ nexora-api/
 │   ├── market_books_test.go          # Book GraphQL contracts and database isolation
 │   ├── market_capability.go          # Market-only candle capability and original Store compatibility methods
 │   ├── market_capability_test.go     # Market/owner boundary and GraphQL symbol listing tests
-│   ├── owner_holdings.go             # Holdings capability construction and compatibility methods
+│   ├── owner_holdings.go             # Holdings construction and GraphQL compatibility delegation
 │   ├── orderbook_test.go             # Tests book decoding, absence and errors
 │   ├── paperbot.go                   # Paper capability access and compatibility methods
 │   ├── paperbot_test.go              # Tests paper-account reads
@@ -105,6 +105,8 @@ nexora-api/
 │   ├── openapi.yaml                  # Generated OpenAPI document
 │   └── reference.md                  # Generated GraphQL reference
 └── graph/
+    ├── adapter/
+    │   └── holdings.go, holdings_test.go # GraphQL holdings input adapter and domain-stub tests
     ├── complexity.go                 # Query cost calculation and GraphQL configuration
     ├── complexity_test.go            # Tests query budgets and cost overflow handling
     ├── generated/generated.go        # Generated gqlgen executable schema

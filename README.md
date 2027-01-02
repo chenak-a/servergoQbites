@@ -64,7 +64,7 @@ GraphQL resolvers depend on the storage capabilities defined in
 `graph/resolver.go`. The server wires independent candle, user, bot, rate,
 book and symbol readers, `database.Store.FallGuardDomain()` into Fall Guard reads,
 `database.Store.PaperAccounts()` into the `paper` capability,
-and `database.Store.OwnerHoldings()` into the owner's portfolio capability.
+and `database.Store.HoldingsDomain()` through the GraphQL holdings adapter.
 Paper owns its models and Mongo reads independently of GraphQL; GraphQL model
 aliases and the original `database.Store` market, paper and portfolio methods
 preserve existing Go callers. `candles` owns candle and asset metadata reads,
@@ -119,10 +119,13 @@ The legacy market facade still composes multiple capabilities. These boundaries
 do not isolate the underlying Mongo databases or pipeline-owned collections.
 `holdings` owns the portfolio models and Mongo reads and writes without a
 GraphQL dependency. `Store.HoldingsDomain()` exposes this owner-only capability;
-GraphQL model aliases share its holding and trade result types. `Store.OwnerHoldings()`
-adapts the distinct GraphQL input types and retains the original `Store` methods
-for Go callers. The input types keep their existing JSON representations; stored
-BSON fields and the paper bot's live-view join remain unchanged.
+GraphQL model aliases share its holding and trade result types. `graph/adapter`
+translates GraphQL input types into the owner domain without directly importing
+MongoDB or the database facade; the server wires that adapter directly to the
+domain. Its model imports still transitively include MongoDB and other capabilities.
+`Store.OwnerHoldings()` delegates to the same adapter and retains the original
+`Store` methods for Go callers. The input types keep their existing JSON
+representations; stored BSON fields and the paper bot's live-view join remain unchanged.
 `fallguard` owns the rule, account and curve models and Mongo reads without
 GraphQL dependencies. GraphQL uses those models directly, with
 aliases preserving the previous Go model names. `guardexecution` owns the

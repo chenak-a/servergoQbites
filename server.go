@@ -12,6 +12,7 @@ import (
 
 	"github.com/chenak/hackernews/database"
 	"github.com/chenak/hackernews/graph"
+	"github.com/chenak/hackernews/graph/adapter"
 	"github.com/chenak/hackernews/internal/health"
 	"github.com/chenak/hackernews/internal/httpapi"
 )
@@ -62,7 +63,7 @@ func main() {
 	resolver := &graph.Resolver{
 		Paper: store.PaperAccounts(),
 		Guard: store.FallGuardDomain(),
-		Owner: store.OwnerHoldings(),
+		Owner: adapter.NewHoldings(store.HoldingsDomain()),
 	}
 	root := graph.WithCandles(resolver, store.MarketCandles())
 	root = graph.WithUsers(root, store.UserData())

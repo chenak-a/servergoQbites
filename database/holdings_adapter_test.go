@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/chenak/hackernews/graph"
+	"github.com/chenak/hackernews/graph/adapter"
 	"github.com/chenak/hackernews/graph/model"
 	"github.com/chenak/hackernews/holdings"
 	"github.com/chenak/hackernews/internal/httpapi"
@@ -230,6 +231,34 @@ func TestHoldingsAdapterGraphQLMutation(t *testing.T) {
 		if got.Units != 2 || got.Price != 50 || got.Currency != "CAD" || got.PaidCad == nil || *got.PaidCad != 110 ||
 			len(got.Trades) != 1 || got.Trades[0].Day != 1704240000000 {
 			mt.Fatalf("stored holding = %+v", got)
+		}
+	})
+}
+
+func TestDomainHoldingsGraphQLMutationUsesOwnerDatabase(t *testing.T) {
+	runMocked(t, "domain adapter", ledger(found(), found(), 1), func(mt *mtest.T, s *Store) {
+		s.market, s.desk = mt.Client.Database("market"), mt.Client.Database("desk")
+		h := httpapi.New(&graph.Resolver{Owner: adapter.NewHoldings(s.HoldingsDomain())}, nil, nil, false)
+		query := `{"query":"mutation { setHolding(holding:{symbol:\"NVDA\",units:2,price:50,currency:\"CAD\",paidCad:110}) { symbol } }"}`
+		req := httptest.NewRequest(http.MethodPost, "/query", strings.NewReader(query))
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		if rec.Code != http.StatusOK || strings.TrimSpace(rec.Body.String()) != `{"data":{"setHolding":[]}}` {
+			mt.Fatalf("status %d: %s", rec.Code, rec.Body.String())
+		}
+		saved, _ := written(mt)
+		var got holdings.Holding
+		if err := bson.Unmarshal(saved["NVDA"], &got); err != nil {
+			mt.Fatal(err)
+		}
+		if got.Units != 2 || got.Price != 50 || got.Currency != "CAD" || got.PaidCad == nil || *got.PaidCad != 110 {
+			mt.Fatalf("stored holding = %+v", got)
+		}
+		for _, event := range mt.GetAllStartedEvents() {
+			if db := event.Command.Lookup("$db").StringValue(); db != "desk" {
+				mt.Fatalf("command %s used database %s", event.CommandName, db)
+			}
 		}
 	})
 }
