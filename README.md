@@ -74,6 +74,10 @@ models and reads from the market database; `market.Store` and `database.Store`
 retain their existing book methods and model names as compatibility surfaces.
 Its database dependency is market-only, and it preserves the crypto/equity
 selection, missing-book behavior, empty-list normalization, and freshness rules.
+`Store.MarketBooks()` exposes the book reader directly, and `graph.WithBooks`
+wires it independently into the server. Legacy resolver roots continue to use
+`Market.OrderBook` and `Market.TradeBook`; the existing interfaces and methods
+remain available to Go callers.
 The market store's market database and live-book capability are paired with a
 held-symbol reader: `ListSymbols` reads typed symbol names from the configured
 owner database, then filters the market registry (or lists all registered
