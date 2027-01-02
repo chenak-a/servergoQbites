@@ -9,7 +9,6 @@ import (
 	"io"
 	"net/http"
 	"strings"
-	"time"
 
 	"github.com/99designs/gqlgen/graphql/handler"
 	"github.com/99designs/gqlgen/graphql/handler/extension"
@@ -18,6 +17,7 @@ import (
 	"github.com/99designs/gqlgen/graphql/playground"
 	"github.com/chenak/hackernews/graph"
 	"github.com/chenak/hackernews/graph/generated"
+	"github.com/chenak/hackernews/internal/health"
 	"github.com/vektah/gqlparser/v2/ast"
 )
 
@@ -26,7 +26,7 @@ const (
 	// 100 KB for every 1,000 of them.
 	maxRequestBytes = 1 << 20
 	// HealthTimeout bounds both the health endpoint and the local healthcheck.
-	HealthTimeout = 3 * time.Second
+	HealthTimeout = health.Timeout
 )
 
 // corsMiddleware echoes the request origin only when it is in `allowed`. The
@@ -100,15 +100,7 @@ func newQueryHandler(resolvers generated.ResolverRoot, origins map[string]bool) 
 func New(resolvers generated.ResolverRoot, ping func(context.Context) error, origins map[string]bool, enablePlayground bool) http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle("/query", newQueryHandler(resolvers, origins))
-	mux.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) {
-		ctx, cancel := context.WithTimeout(r.Context(), HealthTimeout)
-		defer cancel()
-		if err := ping(ctx); err != nil {
-			http.Error(w, "mongo unreachable", http.StatusServiceUnavailable)
-			return
-		}
-		w.WriteHeader(http.StatusOK)
-	})
+	mux.Handle("/healthz", health.Handler(ping))
 	if enablePlayground {
 		mux.Handle("/", playground.Handler("GraphQL playground", "/query"))
 	}

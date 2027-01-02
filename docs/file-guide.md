@@ -22,6 +22,9 @@ nexora-api/
 │   ├── http.go                       # HTTP routes, query handler, body limit and CORS
 │   ├── http_test.go                  # HTTP, query guard and CORS tests
 │   └── paper_test.go                 # Paper-account GraphQL response contract
+├── internal/health/
+│   ├── health.go                     # Bounded readiness handler and local healthcheck probe
+│   └── health_test.go                # Health probe response and endpoint tests
 ├── exchangerates/
 │   └── store.go, store_test.go       # USD/CAD model and market-database read
 ├── fallguard/

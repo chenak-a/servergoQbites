@@ -56,8 +56,10 @@ Query costs and their budget are in `graph/complexity.go`
 needs a cost there; without one it counts as one point per field.
 
 HTTP route assembly is in `internal/httpapi`, separate from
-connection and server lifecycle setup in `main`. Its route tests use a stub
-health check and resolvers, so they do not require MongoDB.
+connection and server lifecycle setup in `main`. `internal/health` owns the
+bounded Mongo readiness handler and the in-container healthcheck probe; the
+HTTP API mounts that handler and `main` retains the CLI exit-code wrapper.
+Route and health tests use stub probes, so they do not require MongoDB.
 GraphQL resolvers depend on the storage capabilities defined in
 `graph/resolver.go`. The server wires `database.Store.MarketData()` into
 market reads, `database.Store.FallGuardDomain()` into Fall Guard reads,
