@@ -14,6 +14,7 @@ import (
 	"github.com/99designs/gqlgen/graphql"
 	"github.com/99designs/gqlgen/graphql/introspection"
 	"github.com/chenak/hackernews/graph/model"
+	"github.com/chenak/hackernews/paper"
 	gqlparser "github.com/vektah/gqlparser/v2"
 	"github.com/vektah/gqlparser/v2/ast"
 )
@@ -774,8 +775,8 @@ type QueryResolver interface {
 	Bot(ctx context.Context, name string) (*model.Bot, error)
 	OrderBook(ctx context.Context, name string) (*model.OrderBook, error)
 	TradeBook(ctx context.Context, name string) (*model.TradeBook, error)
-	PaperBot(ctx context.Context) (*model.PaperBot, error)
-	PaperChallenger(ctx context.Context) (*model.PaperBot, error)
+	PaperBot(ctx context.Context) (*paper.PaperBot, error)
+	PaperChallenger(ctx context.Context) (*paper.PaperBot, error)
 	FallGuard(ctx context.Context, name string) (*model.GuardPanel, error)
 	GuardStances(ctx context.Context) ([]*model.GuardStance, error)
 	GuardAccount(ctx context.Context) (*model.GuardAccount, error)
@@ -14216,7 +14217,7 @@ func (ec *executionContext) fieldContext_Other_ACTIONref(_ context.Context, fiel
 	return graphql.NewScalarFieldContext("Other", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _PaperBot_startedAt(ctx context.Context, field graphql.CollectedField, obj *model.PaperBot) (ret graphql.Marshaler) {
+func (ec *executionContext) _PaperBot_startedAt(ctx context.Context, field graphql.CollectedField, obj *paper.PaperBot) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -14239,7 +14240,7 @@ func (ec *executionContext) fieldContext_PaperBot_startedAt(_ context.Context, f
 	return graphql.NewScalarFieldContext("PaperBot", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _PaperBot_updatedAt(ctx context.Context, field graphql.CollectedField, obj *model.PaperBot) (ret graphql.Marshaler) {
+func (ec *executionContext) _PaperBot_updatedAt(ctx context.Context, field graphql.CollectedField, obj *paper.PaperBot) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -14262,7 +14263,7 @@ func (ec *executionContext) fieldContext_PaperBot_updatedAt(_ context.Context, f
 	return graphql.NewScalarFieldContext("PaperBot", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _PaperBot_stale(ctx context.Context, field graphql.CollectedField, obj *model.PaperBot) (ret graphql.Marshaler) {
+func (ec *executionContext) _PaperBot_stale(ctx context.Context, field graphql.CollectedField, obj *paper.PaperBot) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -14285,7 +14286,7 @@ func (ec *executionContext) fieldContext_PaperBot_stale(_ context.Context, field
 	return graphql.NewScalarFieldContext("PaperBot", field, false, false, errors.New("field of type Boolean does not have child fields"))
 }
 
-func (ec *executionContext) _PaperBot_fee(ctx context.Context, field graphql.CollectedField, obj *model.PaperBot) (ret graphql.Marshaler) {
+func (ec *executionContext) _PaperBot_fee(ctx context.Context, field graphql.CollectedField, obj *paper.PaperBot) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -14308,7 +14309,7 @@ func (ec *executionContext) fieldContext_PaperBot_fee(_ context.Context, field g
 	return graphql.NewScalarFieldContext("PaperBot", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _PaperBot_start(ctx context.Context, field graphql.CollectedField, obj *model.PaperBot) (ret graphql.Marshaler) {
+func (ec *executionContext) _PaperBot_start(ctx context.Context, field graphql.CollectedField, obj *paper.PaperBot) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -14331,7 +14332,7 @@ func (ec *executionContext) fieldContext_PaperBot_start(_ context.Context, field
 	return graphql.NewScalarFieldContext("PaperBot", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _PaperBot_equity(ctx context.Context, field graphql.CollectedField, obj *model.PaperBot) (ret graphql.Marshaler) {
+func (ec *executionContext) _PaperBot_equity(ctx context.Context, field graphql.CollectedField, obj *paper.PaperBot) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -14354,7 +14355,7 @@ func (ec *executionContext) fieldContext_PaperBot_equity(_ context.Context, fiel
 	return graphql.NewScalarFieldContext("PaperBot", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _PaperBot_hold(ctx context.Context, field graphql.CollectedField, obj *model.PaperBot) (ret graphql.Marshaler) {
+func (ec *executionContext) _PaperBot_hold(ctx context.Context, field graphql.CollectedField, obj *paper.PaperBot) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -14377,7 +14378,7 @@ func (ec *executionContext) fieldContext_PaperBot_hold(_ context.Context, field 
 	return graphql.NewScalarFieldContext("PaperBot", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _PaperBot_rivalStart(ctx context.Context, field graphql.CollectedField, obj *model.PaperBot) (ret graphql.Marshaler) {
+func (ec *executionContext) _PaperBot_rivalStart(ctx context.Context, field graphql.CollectedField, obj *paper.PaperBot) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -14400,7 +14401,7 @@ func (ec *executionContext) fieldContext_PaperBot_rivalStart(_ context.Context, 
 	return graphql.NewScalarFieldContext("PaperBot", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _PaperBot_slots(ctx context.Context, field graphql.CollectedField, obj *model.PaperBot) (ret graphql.Marshaler) {
+func (ec *executionContext) _PaperBot_slots(ctx context.Context, field graphql.CollectedField, obj *paper.PaperBot) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -14412,8 +14413,8 @@ func (ec *executionContext) _PaperBot_slots(ctx context.Context, field graphql.C
 			return obj.Slots, nil
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v []*model.PaperSlot) graphql.Marshaler {
-			return ec.marshalNPaperSlot2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐPaperSlotᚄ(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v []*paper.PaperSlot) graphql.Marshaler {
+			return ec.marshalNPaperSlot2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋpaperᚐPaperSlotᚄ(ctx, selections, v)
 		},
 		true,
 		true,
@@ -14432,7 +14433,7 @@ func (ec *executionContext) fieldContext_PaperBot_slots(_ context.Context, field
 	return fc, nil
 }
 
-func (ec *executionContext) _PaperBot_trades(ctx context.Context, field graphql.CollectedField, obj *model.PaperBot) (ret graphql.Marshaler) {
+func (ec *executionContext) _PaperBot_trades(ctx context.Context, field graphql.CollectedField, obj *paper.PaperBot) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -14444,8 +14445,8 @@ func (ec *executionContext) _PaperBot_trades(ctx context.Context, field graphql.
 			return obj.Trades, nil
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v []*model.PaperTrade) graphql.Marshaler {
-			return ec.marshalNPaperTrade2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐPaperTradeᚄ(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v []*paper.PaperTrade) graphql.Marshaler {
+			return ec.marshalNPaperTrade2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋpaperᚐPaperTradeᚄ(ctx, selections, v)
 		},
 		true,
 		true,
@@ -14464,7 +14465,7 @@ func (ec *executionContext) fieldContext_PaperBot_trades(_ context.Context, fiel
 	return fc, nil
 }
 
-func (ec *executionContext) _PaperBot_curve(ctx context.Context, field graphql.CollectedField, obj *model.PaperBot) (ret graphql.Marshaler) {
+func (ec *executionContext) _PaperBot_curve(ctx context.Context, field graphql.CollectedField, obj *paper.PaperBot) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -14476,8 +14477,8 @@ func (ec *executionContext) _PaperBot_curve(ctx context.Context, field graphql.C
 			return obj.Curve, nil
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v []*model.PaperPoint) graphql.Marshaler {
-			return ec.marshalNPaperPoint2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐPaperPointᚄ(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v []*paper.PaperPoint) graphql.Marshaler {
+			return ec.marshalNPaperPoint2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋpaperᚐPaperPointᚄ(ctx, selections, v)
 		},
 		true,
 		true,
@@ -14496,7 +14497,7 @@ func (ec *executionContext) fieldContext_PaperBot_curve(_ context.Context, field
 	return fc, nil
 }
 
-func (ec *executionContext) _PaperEntry_t(ctx context.Context, field graphql.CollectedField, obj *model.PaperEntry) (ret graphql.Marshaler) {
+func (ec *executionContext) _PaperEntry_t(ctx context.Context, field graphql.CollectedField, obj *paper.PaperEntry) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -14519,7 +14520,7 @@ func (ec *executionContext) fieldContext_PaperEntry_t(_ context.Context, field g
 	return graphql.NewScalarFieldContext("PaperEntry", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _PaperEntry_price(ctx context.Context, field graphql.CollectedField, obj *model.PaperEntry) (ret graphql.Marshaler) {
+func (ec *executionContext) _PaperEntry_price(ctx context.Context, field graphql.CollectedField, obj *paper.PaperEntry) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -14542,7 +14543,7 @@ func (ec *executionContext) fieldContext_PaperEntry_price(_ context.Context, fie
 	return graphql.NewScalarFieldContext("PaperEntry", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _PaperEntry_paid(ctx context.Context, field graphql.CollectedField, obj *model.PaperEntry) (ret graphql.Marshaler) {
+func (ec *executionContext) _PaperEntry_paid(ctx context.Context, field graphql.CollectedField, obj *paper.PaperEntry) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -14565,7 +14566,7 @@ func (ec *executionContext) fieldContext_PaperEntry_paid(_ context.Context, fiel
 	return graphql.NewScalarFieldContext("PaperEntry", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _PaperFill_t(ctx context.Context, field graphql.CollectedField, obj *model.PaperFill) (ret graphql.Marshaler) {
+func (ec *executionContext) _PaperFill_t(ctx context.Context, field graphql.CollectedField, obj *paper.PaperFill) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -14588,7 +14589,7 @@ func (ec *executionContext) fieldContext_PaperFill_t(_ context.Context, field gr
 	return graphql.NewScalarFieldContext("PaperFill", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _PaperFill_side(ctx context.Context, field graphql.CollectedField, obj *model.PaperFill) (ret graphql.Marshaler) {
+func (ec *executionContext) _PaperFill_side(ctx context.Context, field graphql.CollectedField, obj *paper.PaperFill) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -14611,7 +14612,7 @@ func (ec *executionContext) fieldContext_PaperFill_side(_ context.Context, field
 	return graphql.NewScalarFieldContext("PaperFill", field, false, false, errors.New("field of type String does not have child fields"))
 }
 
-func (ec *executionContext) _PaperFill_price(ctx context.Context, field graphql.CollectedField, obj *model.PaperFill) (ret graphql.Marshaler) {
+func (ec *executionContext) _PaperFill_price(ctx context.Context, field graphql.CollectedField, obj *paper.PaperFill) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -14634,7 +14635,7 @@ func (ec *executionContext) fieldContext_PaperFill_price(_ context.Context, fiel
 	return graphql.NewScalarFieldContext("PaperFill", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _PaperFill_reason(ctx context.Context, field graphql.CollectedField, obj *model.PaperFill) (ret graphql.Marshaler) {
+func (ec *executionContext) _PaperFill_reason(ctx context.Context, field graphql.CollectedField, obj *paper.PaperFill) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -14657,7 +14658,7 @@ func (ec *executionContext) fieldContext_PaperFill_reason(_ context.Context, fie
 	return graphql.NewScalarFieldContext("PaperFill", field, false, false, errors.New("field of type String does not have child fields"))
 }
 
-func (ec *executionContext) _PaperLevel_source(ctx context.Context, field graphql.CollectedField, obj *model.PaperLevel) (ret graphql.Marshaler) {
+func (ec *executionContext) _PaperLevel_source(ctx context.Context, field graphql.CollectedField, obj *paper.PaperLevel) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -14680,7 +14681,7 @@ func (ec *executionContext) fieldContext_PaperLevel_source(_ context.Context, fi
 	return graphql.NewScalarFieldContext("PaperLevel", field, false, false, errors.New("field of type String does not have child fields"))
 }
 
-func (ec *executionContext) _PaperLevel_delta(ctx context.Context, field graphql.CollectedField, obj *model.PaperLevel) (ret graphql.Marshaler) {
+func (ec *executionContext) _PaperLevel_delta(ctx context.Context, field graphql.CollectedField, obj *paper.PaperLevel) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -14703,7 +14704,7 @@ func (ec *executionContext) fieldContext_PaperLevel_delta(_ context.Context, fie
 	return graphql.NewScalarFieldContext("PaperLevel", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _PaperLevel_buyDelta(ctx context.Context, field graphql.CollectedField, obj *model.PaperLevel) (ret graphql.Marshaler) {
+func (ec *executionContext) _PaperLevel_buyDelta(ctx context.Context, field graphql.CollectedField, obj *paper.PaperLevel) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -14726,7 +14727,7 @@ func (ec *executionContext) fieldContext_PaperLevel_buyDelta(_ context.Context, 
 	return graphql.NewScalarFieldContext("PaperLevel", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _PaperLevel_sellDelta(ctx context.Context, field graphql.CollectedField, obj *model.PaperLevel) (ret graphql.Marshaler) {
+func (ec *executionContext) _PaperLevel_sellDelta(ctx context.Context, field graphql.CollectedField, obj *paper.PaperLevel) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -14749,7 +14750,7 @@ func (ec *executionContext) fieldContext_PaperLevel_sellDelta(_ context.Context,
 	return graphql.NewScalarFieldContext("PaperLevel", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _PaperLevel_volatility(ctx context.Context, field graphql.CollectedField, obj *model.PaperLevel) (ret graphql.Marshaler) {
+func (ec *executionContext) _PaperLevel_volatility(ctx context.Context, field graphql.CollectedField, obj *paper.PaperLevel) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -14772,7 +14773,7 @@ func (ec *executionContext) fieldContext_PaperLevel_volatility(_ context.Context
 	return graphql.NewScalarFieldContext("PaperLevel", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _PaperLevel_buyAt(ctx context.Context, field graphql.CollectedField, obj *model.PaperLevel) (ret graphql.Marshaler) {
+func (ec *executionContext) _PaperLevel_buyAt(ctx context.Context, field graphql.CollectedField, obj *paper.PaperLevel) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -14795,7 +14796,7 @@ func (ec *executionContext) fieldContext_PaperLevel_buyAt(_ context.Context, fie
 	return graphql.NewScalarFieldContext("PaperLevel", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _PaperLevel_sellAt(ctx context.Context, field graphql.CollectedField, obj *model.PaperLevel) (ret graphql.Marshaler) {
+func (ec *executionContext) _PaperLevel_sellAt(ctx context.Context, field graphql.CollectedField, obj *paper.PaperLevel) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -14818,7 +14819,7 @@ func (ec *executionContext) fieldContext_PaperLevel_sellAt(_ context.Context, fi
 	return graphql.NewScalarFieldContext("PaperLevel", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _PaperOrder_side(ctx context.Context, field graphql.CollectedField, obj *model.PaperOrder) (ret graphql.Marshaler) {
+func (ec *executionContext) _PaperOrder_side(ctx context.Context, field graphql.CollectedField, obj *paper.PaperOrder) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -14841,7 +14842,7 @@ func (ec *executionContext) fieldContext_PaperOrder_side(_ context.Context, fiel
 	return graphql.NewScalarFieldContext("PaperOrder", field, false, false, errors.New("field of type String does not have child fields"))
 }
 
-func (ec *executionContext) _PaperOrder_decidedOn(ctx context.Context, field graphql.CollectedField, obj *model.PaperOrder) (ret graphql.Marshaler) {
+func (ec *executionContext) _PaperOrder_decidedOn(ctx context.Context, field graphql.CollectedField, obj *paper.PaperOrder) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -14864,7 +14865,7 @@ func (ec *executionContext) fieldContext_PaperOrder_decidedOn(_ context.Context,
 	return graphql.NewScalarFieldContext("PaperOrder", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _PaperOrder_reason(ctx context.Context, field graphql.CollectedField, obj *model.PaperOrder) (ret graphql.Marshaler) {
+func (ec *executionContext) _PaperOrder_reason(ctx context.Context, field graphql.CollectedField, obj *paper.PaperOrder) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -14887,7 +14888,7 @@ func (ec *executionContext) fieldContext_PaperOrder_reason(_ context.Context, fi
 	return graphql.NewScalarFieldContext("PaperOrder", field, false, false, errors.New("field of type String does not have child fields"))
 }
 
-func (ec *executionContext) _PaperPoint_day(ctx context.Context, field graphql.CollectedField, obj *model.PaperPoint) (ret graphql.Marshaler) {
+func (ec *executionContext) _PaperPoint_day(ctx context.Context, field graphql.CollectedField, obj *paper.PaperPoint) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -14910,7 +14911,7 @@ func (ec *executionContext) fieldContext_PaperPoint_day(_ context.Context, field
 	return graphql.NewScalarFieldContext("PaperPoint", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _PaperPoint_equity(ctx context.Context, field graphql.CollectedField, obj *model.PaperPoint) (ret graphql.Marshaler) {
+func (ec *executionContext) _PaperPoint_equity(ctx context.Context, field graphql.CollectedField, obj *paper.PaperPoint) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -14933,7 +14934,7 @@ func (ec *executionContext) fieldContext_PaperPoint_equity(_ context.Context, fi
 	return graphql.NewScalarFieldContext("PaperPoint", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _PaperPoint_hold(ctx context.Context, field graphql.CollectedField, obj *model.PaperPoint) (ret graphql.Marshaler) {
+func (ec *executionContext) _PaperPoint_hold(ctx context.Context, field graphql.CollectedField, obj *paper.PaperPoint) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -14956,7 +14957,7 @@ func (ec *executionContext) fieldContext_PaperPoint_hold(_ context.Context, fiel
 	return graphql.NewScalarFieldContext("PaperPoint", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _PaperPoint_start(ctx context.Context, field graphql.CollectedField, obj *model.PaperPoint) (ret graphql.Marshaler) {
+func (ec *executionContext) _PaperPoint_start(ctx context.Context, field graphql.CollectedField, obj *paper.PaperPoint) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -14979,7 +14980,7 @@ func (ec *executionContext) fieldContext_PaperPoint_start(_ context.Context, fie
 	return graphql.NewScalarFieldContext("PaperPoint", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _PaperSlot_symbol(ctx context.Context, field graphql.CollectedField, obj *model.PaperSlot) (ret graphql.Marshaler) {
+func (ec *executionContext) _PaperSlot_symbol(ctx context.Context, field graphql.CollectedField, obj *paper.PaperSlot) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -15002,7 +15003,7 @@ func (ec *executionContext) fieldContext_PaperSlot_symbol(_ context.Context, fie
 	return graphql.NewScalarFieldContext("PaperSlot", field, false, false, errors.New("field of type String does not have child fields"))
 }
 
-func (ec *executionContext) _PaperSlot_price(ctx context.Context, field graphql.CollectedField, obj *model.PaperSlot) (ret graphql.Marshaler) {
+func (ec *executionContext) _PaperSlot_price(ctx context.Context, field graphql.CollectedField, obj *paper.PaperSlot) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -15025,7 +15026,7 @@ func (ec *executionContext) fieldContext_PaperSlot_price(_ context.Context, fiel
 	return graphql.NewScalarFieldContext("PaperSlot", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _PaperSlot_priceAt(ctx context.Context, field graphql.CollectedField, obj *model.PaperSlot) (ret graphql.Marshaler) {
+func (ec *executionContext) _PaperSlot_priceAt(ctx context.Context, field graphql.CollectedField, obj *paper.PaperSlot) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -15048,7 +15049,7 @@ func (ec *executionContext) fieldContext_PaperSlot_priceAt(_ context.Context, fi
 	return graphql.NewScalarFieldContext("PaperSlot", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _PaperSlot_value(ctx context.Context, field graphql.CollectedField, obj *model.PaperSlot) (ret graphql.Marshaler) {
+func (ec *executionContext) _PaperSlot_value(ctx context.Context, field graphql.CollectedField, obj *paper.PaperSlot) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -15071,7 +15072,7 @@ func (ec *executionContext) fieldContext_PaperSlot_value(_ context.Context, fiel
 	return graphql.NewScalarFieldContext("PaperSlot", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _PaperSlot_hold(ctx context.Context, field graphql.CollectedField, obj *model.PaperSlot) (ret graphql.Marshaler) {
+func (ec *executionContext) _PaperSlot_hold(ctx context.Context, field graphql.CollectedField, obj *paper.PaperSlot) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -15094,7 +15095,7 @@ func (ec *executionContext) fieldContext_PaperSlot_hold(_ context.Context, field
 	return graphql.NewScalarFieldContext("PaperSlot", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _PaperSlot_shares(ctx context.Context, field graphql.CollectedField, obj *model.PaperSlot) (ret graphql.Marshaler) {
+func (ec *executionContext) _PaperSlot_shares(ctx context.Context, field graphql.CollectedField, obj *paper.PaperSlot) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -15117,7 +15118,7 @@ func (ec *executionContext) fieldContext_PaperSlot_shares(_ context.Context, fie
 	return graphql.NewScalarFieldContext("PaperSlot", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _PaperSlot_entry(ctx context.Context, field graphql.CollectedField, obj *model.PaperSlot) (ret graphql.Marshaler) {
+func (ec *executionContext) _PaperSlot_entry(ctx context.Context, field graphql.CollectedField, obj *paper.PaperSlot) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -15129,8 +15130,8 @@ func (ec *executionContext) _PaperSlot_entry(ctx context.Context, field graphql.
 			return obj.Entry, nil
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v *model.PaperEntry) graphql.Marshaler {
-			return ec.marshalOPaperEntry2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐPaperEntry(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v *paper.PaperEntry) graphql.Marshaler {
+			return ec.marshalOPaperEntry2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋpaperᚐPaperEntry(ctx, selections, v)
 		},
 		true,
 		false,
@@ -15149,7 +15150,7 @@ func (ec *executionContext) fieldContext_PaperSlot_entry(_ context.Context, fiel
 	return fc, nil
 }
 
-func (ec *executionContext) _PaperSlot_order(ctx context.Context, field graphql.CollectedField, obj *model.PaperSlot) (ret graphql.Marshaler) {
+func (ec *executionContext) _PaperSlot_order(ctx context.Context, field graphql.CollectedField, obj *paper.PaperSlot) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -15161,8 +15162,8 @@ func (ec *executionContext) _PaperSlot_order(ctx context.Context, field graphql.
 			return obj.Order, nil
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v *model.PaperOrder) graphql.Marshaler {
-			return ec.marshalOPaperOrder2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐPaperOrder(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v *paper.PaperOrder) graphql.Marshaler {
+			return ec.marshalOPaperOrder2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋpaperᚐPaperOrder(ctx, selections, v)
 		},
 		true,
 		false,
@@ -15181,7 +15182,7 @@ func (ec *executionContext) fieldContext_PaperSlot_order(_ context.Context, fiel
 	return fc, nil
 }
 
-func (ec *executionContext) _PaperSlot_levels(ctx context.Context, field graphql.CollectedField, obj *model.PaperSlot) (ret graphql.Marshaler) {
+func (ec *executionContext) _PaperSlot_levels(ctx context.Context, field graphql.CollectedField, obj *paper.PaperSlot) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -15193,8 +15194,8 @@ func (ec *executionContext) _PaperSlot_levels(ctx context.Context, field graphql
 			return obj.Levels, nil
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v []*model.PaperLevel) graphql.Marshaler {
-			return ec.marshalNPaperLevel2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐPaperLevelᚄ(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v []*paper.PaperLevel) graphql.Marshaler {
+			return ec.marshalNPaperLevel2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋpaperᚐPaperLevelᚄ(ctx, selections, v)
 		},
 		true,
 		true,
@@ -15213,7 +15214,7 @@ func (ec *executionContext) fieldContext_PaperSlot_levels(_ context.Context, fie
 	return fc, nil
 }
 
-func (ec *executionContext) _PaperSlot_replay(ctx context.Context, field graphql.CollectedField, obj *model.PaperSlot) (ret graphql.Marshaler) {
+func (ec *executionContext) _PaperSlot_replay(ctx context.Context, field graphql.CollectedField, obj *paper.PaperSlot) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -15225,8 +15226,8 @@ func (ec *executionContext) _PaperSlot_replay(ctx context.Context, field graphql
 			return obj.Replay, nil
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v []*model.PaperFill) graphql.Marshaler {
-			return ec.marshalNPaperFill2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐPaperFillᚄ(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v []*paper.PaperFill) graphql.Marshaler {
+			return ec.marshalNPaperFill2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋpaperᚐPaperFillᚄ(ctx, selections, v)
 		},
 		true,
 		true,
@@ -15360,7 +15361,7 @@ func (ec *executionContext) fieldContext_PaperStrategy_position(_ context.Contex
 	return graphql.NewScalarFieldContext("PaperStrategy", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _PaperTrade_symbol(ctx context.Context, field graphql.CollectedField, obj *model.PaperTrade) (ret graphql.Marshaler) {
+func (ec *executionContext) _PaperTrade_symbol(ctx context.Context, field graphql.CollectedField, obj *paper.PaperTrade) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -15383,7 +15384,7 @@ func (ec *executionContext) fieldContext_PaperTrade_symbol(_ context.Context, fi
 	return graphql.NewScalarFieldContext("PaperTrade", field, false, false, errors.New("field of type String does not have child fields"))
 }
 
-func (ec *executionContext) _PaperTrade_side(ctx context.Context, field graphql.CollectedField, obj *model.PaperTrade) (ret graphql.Marshaler) {
+func (ec *executionContext) _PaperTrade_side(ctx context.Context, field graphql.CollectedField, obj *paper.PaperTrade) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -15406,7 +15407,7 @@ func (ec *executionContext) fieldContext_PaperTrade_side(_ context.Context, fiel
 	return graphql.NewScalarFieldContext("PaperTrade", field, false, false, errors.New("field of type String does not have child fields"))
 }
 
-func (ec *executionContext) _PaperTrade_t(ctx context.Context, field graphql.CollectedField, obj *model.PaperTrade) (ret graphql.Marshaler) {
+func (ec *executionContext) _PaperTrade_t(ctx context.Context, field graphql.CollectedField, obj *paper.PaperTrade) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -15429,7 +15430,7 @@ func (ec *executionContext) fieldContext_PaperTrade_t(_ context.Context, field g
 	return graphql.NewScalarFieldContext("PaperTrade", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _PaperTrade_price(ctx context.Context, field graphql.CollectedField, obj *model.PaperTrade) (ret graphql.Marshaler) {
+func (ec *executionContext) _PaperTrade_price(ctx context.Context, field graphql.CollectedField, obj *paper.PaperTrade) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -15452,7 +15453,7 @@ func (ec *executionContext) fieldContext_PaperTrade_price(_ context.Context, fie
 	return graphql.NewScalarFieldContext("PaperTrade", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _PaperTrade_value(ctx context.Context, field graphql.CollectedField, obj *model.PaperTrade) (ret graphql.Marshaler) {
+func (ec *executionContext) _PaperTrade_value(ctx context.Context, field graphql.CollectedField, obj *paper.PaperTrade) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -15475,7 +15476,7 @@ func (ec *executionContext) fieldContext_PaperTrade_value(_ context.Context, fie
 	return graphql.NewScalarFieldContext("PaperTrade", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _PaperTrade_fee(ctx context.Context, field graphql.CollectedField, obj *model.PaperTrade) (ret graphql.Marshaler) {
+func (ec *executionContext) _PaperTrade_fee(ctx context.Context, field graphql.CollectedField, obj *paper.PaperTrade) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -15498,7 +15499,7 @@ func (ec *executionContext) fieldContext_PaperTrade_fee(_ context.Context, field
 	return graphql.NewScalarFieldContext("PaperTrade", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _PaperTrade_reason(ctx context.Context, field graphql.CollectedField, obj *model.PaperTrade) (ret graphql.Marshaler) {
+func (ec *executionContext) _PaperTrade_reason(ctx context.Context, field graphql.CollectedField, obj *paper.PaperTrade) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -15521,7 +15522,7 @@ func (ec *executionContext) fieldContext_PaperTrade_reason(_ context.Context, fi
 	return graphql.NewScalarFieldContext("PaperTrade", field, false, false, errors.New("field of type String does not have child fields"))
 }
 
-func (ec *executionContext) _PaperTrade_gain(ctx context.Context, field graphql.CollectedField, obj *model.PaperTrade) (ret graphql.Marshaler) {
+func (ec *executionContext) _PaperTrade_gain(ctx context.Context, field graphql.CollectedField, obj *paper.PaperTrade) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -16080,8 +16081,8 @@ func (ec *executionContext) _Query_paperBot(ctx context.Context, field graphql.C
 			return ec.Resolvers.Query().PaperBot(ctx)
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v *model.PaperBot) graphql.Marshaler {
-			return ec.marshalOPaperBot2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐPaperBot(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v *paper.PaperBot) graphql.Marshaler {
+			return ec.marshalOPaperBot2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋpaperᚐPaperBot(ctx, selections, v)
 		},
 		true,
 		false,
@@ -16112,8 +16113,8 @@ func (ec *executionContext) _Query_paperChallenger(ctx context.Context, field gr
 			return ec.Resolvers.Query().PaperChallenger(ctx)
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v *model.PaperBot) graphql.Marshaler {
-			return ec.marshalOPaperBot2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐPaperBot(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v *paper.PaperBot) graphql.Marshaler {
+			return ec.marshalOPaperBot2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋpaperᚐPaperBot(ctx, selections, v)
 		},
 		true,
 		false,
@@ -23634,7 +23635,7 @@ func (ec *executionContext) _Other(ctx context.Context, sel ast.SelectionSet, ob
 
 var paperBotImplementors = []string{"PaperBot"}
 
-func (ec *executionContext) _PaperBot(ctx context.Context, sel ast.SelectionSet, obj *model.PaperBot) graphql.Marshaler {
+func (ec *executionContext) _PaperBot(ctx context.Context, sel ast.SelectionSet, obj *paper.PaperBot) graphql.Marshaler {
 	fields := graphql.CollectFields(ec.OperationContext, sel, paperBotImplementors)
 
 	out := graphql.NewFieldSet(fields)
@@ -23722,7 +23723,7 @@ func (ec *executionContext) _PaperBot(ctx context.Context, sel ast.SelectionSet,
 
 var paperEntryImplementors = []string{"PaperEntry"}
 
-func (ec *executionContext) _PaperEntry(ctx context.Context, sel ast.SelectionSet, obj *model.PaperEntry) graphql.Marshaler {
+func (ec *executionContext) _PaperEntry(ctx context.Context, sel ast.SelectionSet, obj *paper.PaperEntry) graphql.Marshaler {
 	fields := graphql.CollectFields(ec.OperationContext, sel, paperEntryImplementors)
 
 	out := graphql.NewFieldSet(fields)
@@ -23770,7 +23771,7 @@ func (ec *executionContext) _PaperEntry(ctx context.Context, sel ast.SelectionSe
 
 var paperFillImplementors = []string{"PaperFill"}
 
-func (ec *executionContext) _PaperFill(ctx context.Context, sel ast.SelectionSet, obj *model.PaperFill) graphql.Marshaler {
+func (ec *executionContext) _PaperFill(ctx context.Context, sel ast.SelectionSet, obj *paper.PaperFill) graphql.Marshaler {
 	fields := graphql.CollectFields(ec.OperationContext, sel, paperFillImplementors)
 
 	out := graphql.NewFieldSet(fields)
@@ -23823,7 +23824,7 @@ func (ec *executionContext) _PaperFill(ctx context.Context, sel ast.SelectionSet
 
 var paperLevelImplementors = []string{"PaperLevel"}
 
-func (ec *executionContext) _PaperLevel(ctx context.Context, sel ast.SelectionSet, obj *model.PaperLevel) graphql.Marshaler {
+func (ec *executionContext) _PaperLevel(ctx context.Context, sel ast.SelectionSet, obj *paper.PaperLevel) graphql.Marshaler {
 	fields := graphql.CollectFields(ec.OperationContext, sel, paperLevelImplementors)
 
 	out := graphql.NewFieldSet(fields)
@@ -23891,7 +23892,7 @@ func (ec *executionContext) _PaperLevel(ctx context.Context, sel ast.SelectionSe
 
 var paperOrderImplementors = []string{"PaperOrder"}
 
-func (ec *executionContext) _PaperOrder(ctx context.Context, sel ast.SelectionSet, obj *model.PaperOrder) graphql.Marshaler {
+func (ec *executionContext) _PaperOrder(ctx context.Context, sel ast.SelectionSet, obj *paper.PaperOrder) graphql.Marshaler {
 	fields := graphql.CollectFields(ec.OperationContext, sel, paperOrderImplementors)
 
 	out := graphql.NewFieldSet(fields)
@@ -23939,7 +23940,7 @@ func (ec *executionContext) _PaperOrder(ctx context.Context, sel ast.SelectionSe
 
 var paperPointImplementors = []string{"PaperPoint"}
 
-func (ec *executionContext) _PaperPoint(ctx context.Context, sel ast.SelectionSet, obj *model.PaperPoint) graphql.Marshaler {
+func (ec *executionContext) _PaperPoint(ctx context.Context, sel ast.SelectionSet, obj *paper.PaperPoint) graphql.Marshaler {
 	fields := graphql.CollectFields(ec.OperationContext, sel, paperPointImplementors)
 
 	out := graphql.NewFieldSet(fields)
@@ -23992,7 +23993,7 @@ func (ec *executionContext) _PaperPoint(ctx context.Context, sel ast.SelectionSe
 
 var paperSlotImplementors = []string{"PaperSlot"}
 
-func (ec *executionContext) _PaperSlot(ctx context.Context, sel ast.SelectionSet, obj *model.PaperSlot) graphql.Marshaler {
+func (ec *executionContext) _PaperSlot(ctx context.Context, sel ast.SelectionSet, obj *paper.PaperSlot) graphql.Marshaler {
 	fields := graphql.CollectFields(ec.OperationContext, sel, paperSlotImplementors)
 
 	out := graphql.NewFieldSet(fields)
@@ -24133,7 +24134,7 @@ func (ec *executionContext) _PaperStrategy(ctx context.Context, sel ast.Selectio
 
 var paperTradeImplementors = []string{"PaperTrade"}
 
-func (ec *executionContext) _PaperTrade(ctx context.Context, sel ast.SelectionSet, obj *model.PaperTrade) graphql.Marshaler {
+func (ec *executionContext) _PaperTrade(ctx context.Context, sel ast.SelectionSet, obj *paper.PaperTrade) graphql.Marshaler {
 	fields := graphql.CollectFields(ec.OperationContext, sel, paperTradeImplementors)
 
 	out := graphql.NewFieldSet(fields)
@@ -27312,11 +27313,11 @@ func (ec *executionContext) marshalNOther2ᚖgithubᚗcomᚋchenakᚋhackernews�
 	return ec._Other(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNPaperFill2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐPaperFillᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.PaperFill) graphql.Marshaler {
+func (ec *executionContext) marshalNPaperFill2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋpaperᚐPaperFillᚄ(ctx context.Context, sel ast.SelectionSet, v []*paper.PaperFill) graphql.Marshaler {
 	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
 		fc := graphql.GetFieldContext(ctx)
 		fc.Result = &v[i]
-		return ec.marshalNPaperFill2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐPaperFill(ctx, sel, v[i])
+		return ec.marshalNPaperFill2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋpaperᚐPaperFill(ctx, sel, v[i])
 	})
 
 	for _, e := range ret {
@@ -27328,7 +27329,7 @@ func (ec *executionContext) marshalNPaperFill2ᚕᚖgithubᚗcomᚋchenakᚋhack
 	return ret
 }
 
-func (ec *executionContext) marshalNPaperFill2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐPaperFill(ctx context.Context, sel ast.SelectionSet, v *model.PaperFill) graphql.Marshaler {
+func (ec *executionContext) marshalNPaperFill2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋpaperᚐPaperFill(ctx context.Context, sel ast.SelectionSet, v *paper.PaperFill) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
@@ -27338,11 +27339,11 @@ func (ec *executionContext) marshalNPaperFill2ᚖgithubᚗcomᚋchenakᚋhackern
 	return ec._PaperFill(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNPaperLevel2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐPaperLevelᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.PaperLevel) graphql.Marshaler {
+func (ec *executionContext) marshalNPaperLevel2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋpaperᚐPaperLevelᚄ(ctx context.Context, sel ast.SelectionSet, v []*paper.PaperLevel) graphql.Marshaler {
 	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
 		fc := graphql.GetFieldContext(ctx)
 		fc.Result = &v[i]
-		return ec.marshalNPaperLevel2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐPaperLevel(ctx, sel, v[i])
+		return ec.marshalNPaperLevel2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋpaperᚐPaperLevel(ctx, sel, v[i])
 	})
 
 	for _, e := range ret {
@@ -27354,7 +27355,7 @@ func (ec *executionContext) marshalNPaperLevel2ᚕᚖgithubᚗcomᚋchenakᚋhac
 	return ret
 }
 
-func (ec *executionContext) marshalNPaperLevel2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐPaperLevel(ctx context.Context, sel ast.SelectionSet, v *model.PaperLevel) graphql.Marshaler {
+func (ec *executionContext) marshalNPaperLevel2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋpaperᚐPaperLevel(ctx context.Context, sel ast.SelectionSet, v *paper.PaperLevel) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
@@ -27364,11 +27365,11 @@ func (ec *executionContext) marshalNPaperLevel2ᚖgithubᚗcomᚋchenakᚋhacker
 	return ec._PaperLevel(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNPaperPoint2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐPaperPointᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.PaperPoint) graphql.Marshaler {
+func (ec *executionContext) marshalNPaperPoint2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋpaperᚐPaperPointᚄ(ctx context.Context, sel ast.SelectionSet, v []*paper.PaperPoint) graphql.Marshaler {
 	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
 		fc := graphql.GetFieldContext(ctx)
 		fc.Result = &v[i]
-		return ec.marshalNPaperPoint2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐPaperPoint(ctx, sel, v[i])
+		return ec.marshalNPaperPoint2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋpaperᚐPaperPoint(ctx, sel, v[i])
 	})
 
 	for _, e := range ret {
@@ -27380,7 +27381,7 @@ func (ec *executionContext) marshalNPaperPoint2ᚕᚖgithubᚗcomᚋchenakᚋhac
 	return ret
 }
 
-func (ec *executionContext) marshalNPaperPoint2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐPaperPoint(ctx context.Context, sel ast.SelectionSet, v *model.PaperPoint) graphql.Marshaler {
+func (ec *executionContext) marshalNPaperPoint2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋpaperᚐPaperPoint(ctx context.Context, sel ast.SelectionSet, v *paper.PaperPoint) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
@@ -27390,11 +27391,11 @@ func (ec *executionContext) marshalNPaperPoint2ᚖgithubᚗcomᚋchenakᚋhacker
 	return ec._PaperPoint(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNPaperSlot2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐPaperSlotᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.PaperSlot) graphql.Marshaler {
+func (ec *executionContext) marshalNPaperSlot2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋpaperᚐPaperSlotᚄ(ctx context.Context, sel ast.SelectionSet, v []*paper.PaperSlot) graphql.Marshaler {
 	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
 		fc := graphql.GetFieldContext(ctx)
 		fc.Result = &v[i]
-		return ec.marshalNPaperSlot2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐPaperSlot(ctx, sel, v[i])
+		return ec.marshalNPaperSlot2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋpaperᚐPaperSlot(ctx, sel, v[i])
 	})
 
 	for _, e := range ret {
@@ -27406,7 +27407,7 @@ func (ec *executionContext) marshalNPaperSlot2ᚕᚖgithubᚗcomᚋchenakᚋhack
 	return ret
 }
 
-func (ec *executionContext) marshalNPaperSlot2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐPaperSlot(ctx context.Context, sel ast.SelectionSet, v *model.PaperSlot) graphql.Marshaler {
+func (ec *executionContext) marshalNPaperSlot2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋpaperᚐPaperSlot(ctx context.Context, sel ast.SelectionSet, v *paper.PaperSlot) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
@@ -27442,11 +27443,11 @@ func (ec *executionContext) marshalNPaperStrategy2ᚖgithubᚗcomᚋchenakᚋhac
 	return ec._PaperStrategy(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNPaperTrade2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐPaperTradeᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.PaperTrade) graphql.Marshaler {
+func (ec *executionContext) marshalNPaperTrade2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋpaperᚐPaperTradeᚄ(ctx context.Context, sel ast.SelectionSet, v []*paper.PaperTrade) graphql.Marshaler {
 	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
 		fc := graphql.GetFieldContext(ctx)
 		fc.Result = &v[i]
-		return ec.marshalNPaperTrade2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐPaperTrade(ctx, sel, v[i])
+		return ec.marshalNPaperTrade2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋpaperᚐPaperTrade(ctx, sel, v[i])
 	})
 
 	for _, e := range ret {
@@ -27458,7 +27459,7 @@ func (ec *executionContext) marshalNPaperTrade2ᚕᚖgithubᚗcomᚋchenakᚋhac
 	return ret
 }
 
-func (ec *executionContext) marshalNPaperTrade2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐPaperTrade(ctx context.Context, sel ast.SelectionSet, v *model.PaperTrade) graphql.Marshaler {
+func (ec *executionContext) marshalNPaperTrade2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋpaperᚐPaperTrade(ctx context.Context, sel ast.SelectionSet, v *paper.PaperTrade) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
@@ -28190,21 +28191,21 @@ func (ec *executionContext) marshalOOrderBook2ᚖgithubᚗcomᚋchenakᚋhackern
 	return ec._OrderBook(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalOPaperBot2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐPaperBot(ctx context.Context, sel ast.SelectionSet, v *model.PaperBot) graphql.Marshaler {
+func (ec *executionContext) marshalOPaperBot2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋpaperᚐPaperBot(ctx context.Context, sel ast.SelectionSet, v *paper.PaperBot) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}
 	return ec._PaperBot(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalOPaperEntry2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐPaperEntry(ctx context.Context, sel ast.SelectionSet, v *model.PaperEntry) graphql.Marshaler {
+func (ec *executionContext) marshalOPaperEntry2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋpaperᚐPaperEntry(ctx context.Context, sel ast.SelectionSet, v *paper.PaperEntry) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}
 	return ec._PaperEntry(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalOPaperOrder2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐPaperOrder(ctx context.Context, sel ast.SelectionSet, v *model.PaperOrder) graphql.Marshaler {
+func (ec *executionContext) marshalOPaperOrder2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋpaperᚐPaperOrder(ctx context.Context, sel ast.SelectionSet, v *paper.PaperOrder) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}

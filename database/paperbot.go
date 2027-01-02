@@ -2,69 +2,27 @@ package database
 
 import (
 	"context"
-	"errors"
-	"slices"
-	"time"
 
-	"github.com/chenak/hackernews/graph/model"
-	"github.com/chenak/hackernews/querylimits"
-	"go.mongodb.org/mongo-driver/bson"
-	"go.mongodb.org/mongo-driver/mongo"
-	"go.mongodb.org/mongo-driver/mongo/options"
+	"github.com/chenak/hackernews/paper"
 )
 
-const (
-	paperAccountColl = "paperbot_account"
-	paperTradesColl  = "paperbot_trades"
-	paperCurveColl   = "paperbot_curve"
-	// The challenger's account is in the same collection; its trades and curve are not.
-	challengerTradesColl = "paperbot_trades_challenger"
-	challengerCurveColl  = "paperbot_curve_challenger"
-	// The bot updates once a minute.
-	paperFresh = 5 * time.Minute
-	// MaxPaperRows caps the trades and the days of the curve that are served.
-	MaxPaperRows = querylimits.MaxPaperRows
-)
+// Guard also reads accounts from this shared owner collection.
+const paperAccountColl = "paperbot_account"
 
-// PaperBot returns the paper account with its latest trades, or nil when the
-// bot has never run.
-func (s *Store) PaperBot(ctx context.Context) (*model.PaperBot, error) {
-	return s.paperAccount(ctx, "bot", paperTradesColl, paperCurveColl)
+// MaxPaperRows caps the trades and days of the paper-account curve.
+const MaxPaperRows = paper.MaxPaperRows
+
+// PaperAccounts returns the practice-account capability for the owner database.
+func (s *Store) PaperAccounts() *paper.Store {
+	return paper.NewStore(s.desk)
 }
 
-// PaperChallenger returns the account of the model on trial beside PaperBot, or
-// nil when it has never run.
-func (s *Store) PaperChallenger(ctx context.Context) (*model.PaperBot, error) {
-	return s.paperAccount(ctx, "challenger", challengerTradesColl, challengerCurveColl)
+// PaperBot retains the original Store API.
+func (s *Store) PaperBot(ctx context.Context) (*paper.PaperBot, error) {
+	return s.PaperAccounts().PaperBot(ctx)
 }
 
-func (s *Store) paperAccount(ctx context.Context, id, trades, curve string) (*model.PaperBot, error) {
-	var bot model.PaperBot
-	err := s.deskCollection(paperAccountColl).FindOne(ctx, bson.M{"_id": id}).Decode(&bot)
-	if errors.Is(err, mongo.ErrNoDocuments) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	if err := s.latest(ctx, trades, "t", &bot.Trades); err != nil {
-		return nil, err
-	}
-	if err := s.latest(ctx, curve, "_id", &bot.Curve); err != nil {
-		return nil, err
-	}
-	slices.Reverse(bot.Curve)
-	bot.Stale = float64(time.Now().UnixMilli())-bot.UpdatedAt > float64(paperFresh.Milliseconds())
-	bot = bot.WithNonNilLists()
-	return &bot, nil
-}
-
-// latest decodes the newest MaxPaperRows documents by field into out, newest first.
-func (s *Store) latest(ctx context.Context, collection, field string, out any) error {
-	opts := options.Find().SetSort(bson.M{field: -1}).SetLimit(MaxPaperRows)
-	cursor, err := s.deskCollection(collection).Find(ctx, bson.M{}, opts)
-	if err != nil {
-		return err
-	}
-	return cursor.All(ctx, out)
+// PaperChallenger retains the original Store API.
+func (s *Store) PaperChallenger(ctx context.Context) (*paper.PaperBot, error) {
+	return s.PaperAccounts().PaperChallenger(ctx)
 }

@@ -10,6 +10,7 @@ import (
 
 	"github.com/chenak/hackernews/graph/generated"
 	"github.com/chenak/hackernews/graph/model"
+	"github.com/chenak/hackernews/paper"
 )
 
 // SetHolding is the resolver for the setHolding field.
@@ -77,12 +78,12 @@ func (r *queryResolver) TradeBook(ctx context.Context, name string) (*model.Trad
 }
 
 // PaperBot is the resolver for the paperBot field.
-func (r *queryResolver) PaperBot(ctx context.Context) (*model.PaperBot, error) {
+func (r *queryResolver) PaperBot(ctx context.Context) (*paper.PaperBot, error) {
 	return r.Paper.PaperBot(ctx)
 }
 
 // PaperChallenger is the resolver for the paperChallenger field.
-func (r *queryResolver) PaperChallenger(ctx context.Context) (*model.PaperBot, error) {
+func (r *queryResolver) PaperChallenger(ctx context.Context) (*paper.PaperBot, error) {
 	return r.Paper.PaperChallenger(ctx)
 }
 
