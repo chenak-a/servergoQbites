@@ -12,28 +12,25 @@ import (
 
 	"github.com/chenak/hackernews/database"
 	"github.com/chenak/hackernews/graph"
+	"github.com/chenak/hackernews/internal/httpapi"
 )
 
 const (
 	defaultPort     = "8090"
 	defaultMongoURI = "mongodb://localhost:27017"
-	// The UI's largest query is about 1.5 KB and a broker's list of trades up to
-	// 100 KB for every 1,000 of them. The header limit bounds queries sent in the
-	// URL of a GET.
-	maxRequestBytes   = 1 << 20
+	// The header limit bounds queries sent in the URL of a GET.
 	maxHeaderBytes    = 64 << 10
 	readHeaderTimeout = 5 * time.Second
 	readTimeout       = 10 * time.Second
 	writeTimeout      = 30 * time.Second
 	idleTimeout       = 120 * time.Second
 	shutdownTimeout   = 10 * time.Second
-	healthTimeout     = 3 * time.Second
 )
 
 // healthcheck probes this process's /healthz; the distroless image has no
 // curl, so the compose healthcheck runs the binary as `server healthcheck`.
 func healthcheck(port string) int {
-	client := &http.Client{Timeout: healthTimeout}
+	client := &http.Client{Timeout: httpapi.HealthTimeout}
 	resp, err := client.Get("http://127.0.0.1:" + port + "/healthz")
 	if err != nil {
 		log.Print(err)
@@ -67,8 +64,8 @@ func main() {
 		log.Fatal(err)
 	}
 
-	origins := parseOrigins(os.Getenv("CORS_ALLOWED_ORIGINS"))
-	mux := newHTTPHandler(&graph.Resolver{Store: store}, store.Ping, origins, os.Getenv("ENABLE_PLAYGROUND") == "true")
+	origins := httpapi.ParseOrigins(os.Getenv("CORS_ALLOWED_ORIGINS"))
+	mux := httpapi.New(&graph.Resolver{Store: store}, store.Ping, origins, os.Getenv("ENABLE_PLAYGROUND") == "true")
 
 	port := getenv("PORT", defaultPort)
 	server := &http.Server{

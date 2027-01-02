@@ -13,11 +13,13 @@ nexora-api/
 ├── go.mod                            # Go module, toolchain and direct dependencies
 ├── go.sum                            # Dependency checksums
 ├── gqlgen.yml                        # GraphQL code generation and model bindings
-├── http.go                           # HTTP routes, query handler, body limit and CORS
+├── internal/httpapi/
+│   ├── http.go                       # HTTP routes, query handler, body limit and CORS
+│   └── http_test.go                  # HTTP, query guard and CORS tests
 ├── querylimits/limits.go             # Shared query load and cost bounds
 ├── redocly.yaml                      # OpenAPI lint and rendering configuration
 ├── server.go                         # Server lifecycle, connection setup and healthcheck command
-├── server_test.go                    # HTTP, health, request guard and CORS tests
+├── server_test.go                    # Healthcheck command tests
 ├── tools.go                          # Pins code-generation tools outside the server build
 ├── zscaler-root-ca.crt               # CA certificate installed in the Docker build stage
 ├── apidocs/

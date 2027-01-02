@@ -1,4 +1,5 @@
-package main
+// Package httpapi assembles the HTTP API independently of server lifecycle.
+package httpapi
 
 import (
 	"bytes"
@@ -8,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/99designs/gqlgen/graphql/handler"
 	"github.com/99designs/gqlgen/graphql/handler/extension"
@@ -17,6 +19,14 @@ import (
 	"github.com/chenak/hackernews/graph"
 	"github.com/chenak/hackernews/graph/generated"
 	"github.com/vektah/gqlparser/v2/ast"
+)
+
+const (
+	// The UI's largest query is about 1.5 KB and a broker's list of trades up to
+	// 100 KB for every 1,000 of them.
+	maxRequestBytes = 1 << 20
+	// HealthTimeout bounds both the health endpoint and the local healthcheck.
+	HealthTimeout = 3 * time.Second
 )
 
 // corsMiddleware echoes the request origin only when it is in `allowed`. The
@@ -36,7 +46,8 @@ func corsMiddleware(allowed map[string]bool, next http.Handler) http.Handler {
 	})
 }
 
-func parseOrigins(csv string) map[string]bool {
+// ParseOrigins reads the allowed browser origins from a comma-separated list.
+func ParseOrigins(csv string) map[string]bool {
 	out := map[string]bool{}
 	for _, o := range strings.Split(csv, ",") {
 		if o = strings.TrimSpace(o); o != "" {
@@ -85,12 +96,12 @@ func newQueryHandler(resolvers generated.ResolverRoot, origins map[string]bool) 
 	return corsMiddleware(origins, limitBody(srv))
 }
 
-// newHTTPHandler assembles the routes independently of the server lifecycle.
-func newHTTPHandler(resolvers generated.ResolverRoot, ping func(context.Context) error, origins map[string]bool, enablePlayground bool) http.Handler {
+// New assembles the HTTP routes using the supplied resolvers and health check.
+func New(resolvers generated.ResolverRoot, ping func(context.Context) error, origins map[string]bool, enablePlayground bool) http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle("/query", newQueryHandler(resolvers, origins))
 	mux.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) {
-		ctx, cancel := context.WithTimeout(r.Context(), healthTimeout)
+		ctx, cancel := context.WithTimeout(r.Context(), HealthTimeout)
 		defer cancel()
 		if err := ping(ctx); err != nil {
 			http.Error(w, "mongo unreachable", http.StatusServiceUnavailable)
