@@ -30,7 +30,7 @@ nexora-api/
 │   ├── dto.go, dto_test.go           # Mongo document decoding into market models
 │   ├── model.go                      # Market metadata, candle, bot and compatibility user types
 │   ├── orderbook.go, orderbook_model.go  # Compatibility methods and aliases for live books
-│   ├── store.go, store_test.go       # Registry, candle, bot and symbol reads; legacy user delegation
+│   ├── store.go, store_test.go       # Registry, candle and bot reads; symbol and legacy user delegation
 │   ├── tradebook.go, tradebook_model.go # Compatibility methods and aliases for trade books
 │   └── validation.go, validation_test.go # Signal validation models and decoding tests
 ├── marketbook/
@@ -41,6 +41,7 @@ nexora-api/
 │   ├── model.go                      # Practice-account models and list normalization
 │   └── store.go                      # Owner-database practice-account reads
 ├── querylimits/limits.go             # Shared query load and cost bounds
+├── symbolregistry/store.go           # Owner-filtered market symbol listing
 ├── users/
 │   └── store.go, store_test.go       # Legacy user-balance domain and market-database reads
 ├── redocly.yaml                      # OpenAPI lint and rendering configuration
@@ -77,6 +78,7 @@ nexora-api/
 │   ├── paperbot_test.go              # Tests paper-account reads
 │   ├── paper_capability_test.go      # Tests bounded reads and error propagation
 │   ├── store_test.go                 # Tests market reads, paging and errors with mocked Mongo
+│   ├── symbols.go                    # Independent symbol-listing capability construction
 │   ├── users.go                      # User capability construction and GraphQL adapter
 │   └── tradebook_test.go             # Tests stock trade-book reads
 ├── docs/

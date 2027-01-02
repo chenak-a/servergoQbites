@@ -179,6 +179,39 @@ func (s *symbolReader) ListSymbols(context.Context) ([]string, []string, error) 
 	return []string{"BTC"}, []string{"AMD"}, s.err
 }
 
+type independentSymbols struct {
+	calls int
+	err   error
+}
+
+func (s *independentSymbols) ListSymbols(context.Context) ([]string, []string, error) {
+	s.calls++
+	return []string{"ETHUSDT"}, []string{}, s.err
+}
+
+func TestSymbolResolverCapabilityAndLegacyFallback(t *testing.T) {
+	modern := &independentSymbols{}
+	legacy := &symbolReader{}
+	user := &userReader{user: &model.User{Nameuser: "ana"}}
+	resolver := &Resolver{Market: legacy}
+	root := WithSymbols(WithUsers(resolver, user), modern)
+	got, err := root.Query().Symbols(context.Background())
+	if err != nil || !reflect.DeepEqual(got, &model.Symbols{Crypto: []string{"ETHUSDT"}, Stocks: []string{}}) || modern.calls != 1 {
+		t.Fatalf("modern symbols = %+v, error = %v, calls = %d", got, err, modern.calls)
+	}
+	if got, err := root.Query().User(context.Background(), "ana"); err != nil || got != user.user {
+		t.Fatalf("user = %+v, error = %v", got, err)
+	}
+	modern.err = errors.New("symbols unavailable")
+	if got, err := root.Query().Symbols(context.Background()); got != nil || !errors.Is(err, modern.err) {
+		t.Fatalf("symbols = %+v, error = %v", got, err)
+	}
+	got, err = WithSymbols(resolver, nil).Query().Symbols(context.Background())
+	if err != nil || !reflect.DeepEqual(got, &model.Symbols{Crypto: []string{"BTC"}, Stocks: []string{"AMD"}}) {
+		t.Fatalf("legacy symbols = %+v, error = %v", got, err)
+	}
+}
+
 type holdingWriter struct {
 	HoldingStore
 	err     error

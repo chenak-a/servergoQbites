@@ -78,8 +78,10 @@ selection, missing-book behavior, empty-list normalization, and freshness rules.
 wires it independently into the server. Legacy resolver roots continue to use
 `Market.OrderBook` and `Market.TradeBook`; the existing interfaces and methods
 remain available to Go callers.
-The market store's market database and live-book capability are paired with a
-held-symbol reader: `ListSymbols` reads typed symbol names from the configured
+`symbolregistry` owns the symbol-listing capability independently of market
+data: `Store.Symbols()` and `graph.WithSymbols` wire it into GraphQL, and Fall
+Guard uses the same capability for stances. Legacy market and database
+`ListSymbols` methods remain available. It reads typed names from the configured
 owner database, then filters the market registry (or lists all registered
 symbols if no holdings exist). The market capability keeps a raw-ID constructor
 for compatibility, but its composition uses the typed reader so MongoDB's

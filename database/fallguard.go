@@ -6,6 +6,7 @@ import (
 	"github.com/chenak/hackernews/fallguard"
 	"github.com/chenak/hackernews/graph/model"
 	"github.com/chenak/hackernews/market"
+	"github.com/chenak/hackernews/symbolregistry"
 )
 
 const MaxGuardPoints = fallguard.MaxGuardPoints
@@ -13,7 +14,10 @@ const MaxGuardPoints = fallguard.MaxGuardPoints
 // GuardStore preserves the historical name for the Fall Guard capability.
 type GuardStore = fallguard.Store
 
-type guardSymbols struct{ market *market.Store }
+type guardSymbols struct {
+	market  *market.Store
+	symbols *symbolregistry.Store
+}
 
 func (s guardSymbols) ValidateSymbol(ctx context.Context, name string) error {
 	_, err := s.market.CryptoMeta(ctx, name)
@@ -21,12 +25,12 @@ func (s guardSymbols) ValidateSymbol(ctx context.Context, name string) error {
 }
 
 func (s guardSymbols) ListSymbols(ctx context.Context) ([]string, []string, error) {
-	return s.market.ListSymbols(ctx)
+	return s.symbols.ListSymbols(ctx)
 }
 
 // FallGuardDomain returns the independent Fall Guard read capability.
 func (s *Store) FallGuardDomain() *fallguard.Store {
-	return fallguard.NewStore(s.market, s.desk, guardSymbols{market: s.MarketDomain()})
+	return fallguard.NewStore(s.market, s.desk, guardSymbols{market: s.MarketDomain(), symbols: s.Symbols()})
 }
 
 // GuardData returns the GraphQL-compatible Fall Guard capability.
