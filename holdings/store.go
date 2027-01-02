@@ -1,4 +1,4 @@
-package database
+package holdings
 
 import (
 	"context"
@@ -8,7 +8,6 @@ import (
 	"slices"
 	"time"
 
-	"github.com/chenak/hackernews/graph/model"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
@@ -39,9 +38,29 @@ const (
 // The symbol becomes part of collection names in the pipeline.
 var ticker = regexp.MustCompile(`^[A-Z0-9]{1,12}$`)
 
+// Store accesses only the configured owner database.
+type Store struct {
+	desk *mongo.Database
+}
+
+func NewStore(desk *mongo.Database) *Store { return &Store{desk: desk} }
+
+// HeldSymbols returns raw holding IDs for filtering the market registry.
+func (s *Store) HeldSymbols(ctx context.Context) ([]any, error) {
+	return s.desk.Collection(holdingsColl).Distinct(ctx, "_id", bson.M{})
+}
+
+func all(ctx context.Context, collection *mongo.Collection, filter bson.M, out any, opts ...*options.FindOptions) error {
+	cursor, err := collection.Find(ctx, filter, opts...)
+	if err != nil {
+		return err
+	}
+	return cursor.All(ctx, out)
+}
+
 // Holdings returns what the owner holds, sorted by symbol, with the paper bot's view of each.
-func (s *HoldingsStore) Holdings(ctx context.Context) ([]*model.Holding, error) {
-	holdings, live := []*model.Holding{}, []*model.HoldingLive{}
+func (s *Store) Holdings(ctx context.Context) ([]*Holding, error) {
+	holdings, live := []*Holding{}, []*HoldingLive{}
 	if err := all(ctx, s.desk.Collection(holdingsColl), bson.M{}, &holdings, options.Find().SetSort(bson.M{"_id": 1})); err != nil {
 		return nil, err
 	}
@@ -50,7 +69,7 @@ func (s *HoldingsStore) Holdings(ctx context.Context) ([]*model.Holding, error) 
 	}
 	for _, h := range holdings {
 		// A view with another time is of the holding before it was recorded again.
-		if i := slices.IndexFunc(live, func(l *model.HoldingLive) bool { return l.Symbol == h.Symbol && l.AddedAt == h.AddedAt }); i >= 0 {
+		if i := slices.IndexFunc(live, func(l *HoldingLive) bool { return l.Symbol == h.Symbol && l.AddedAt == h.AddedAt }); i >= 0 {
 			h.Live = live[i]
 		}
 	}
@@ -58,15 +77,15 @@ func (s *HoldingsStore) Holdings(ctx context.Context) ([]*model.Holding, error) 
 }
 
 // SetHolding records what the owner holds of one asset, 0 when all of it was sold, and returns every holding.
-func (s *HoldingsStore) SetHolding(ctx context.Context, holding model.HoldingInput) ([]*model.Holding, error) {
+func (s *Store) SetHolding(ctx context.Context, holding HoldingInput) ([]*Holding, error) {
 	now := float64(time.Now().UnixMilli())
 	if holding.Units == 0 {
 		return s.sellAll(ctx, holding.Symbol, now)
 	}
-	return s.record(ctx, typedIn, []*model.HoldingInput{&holding}, now)
+	return s.record(ctx, typedIn, []*HoldingInput{&holding}, now)
 }
 
-func (s *HoldingsStore) sellAll(ctx context.Context, symbol string, at float64) ([]*model.Holding, error) {
+func (s *Store) sellAll(ctx context.Context, symbol string, at float64) ([]*Holding, error) {
 	held, err := s.Holdings(ctx)
 	if err != nil {
 		return nil, err
@@ -83,7 +102,7 @@ func (s *HoldingsStore) sellAll(ctx context.Context, symbol string, at float64) 
 
 // takeOff is for a holding the owner has sold. While the rule is out of it too it
 // stays without units, so that the rule can tell when to buy it back.
-func takeOff(old *model.Holding, at float64) mongo.WriteModel {
+func takeOff(old *Holding, at float64) mongo.WriteModel {
 	filter := bson.M{"_id": old.Symbol}
 	if old.Live != nil && old.Live.Part == 0 {
 		return mongo.NewUpdateOneModel().SetFilter(filter).SetUpdate(bson.M{"$set": bson.M{"units": 0.0, "unitsAt": at}})
@@ -93,7 +112,7 @@ func takeOff(old *model.Holding, at float64) mongo.WriteModel {
 
 // ImportHoldings records the holdings of a broker's report and returns every holding.
 // asOf is when the report was made, or nil if it does not say.
-func (s *HoldingsStore) ImportHoldings(ctx context.Context, report []*model.HoldingInput, asOf *float64) ([]*model.Holding, error) {
+func (s *Store) ImportHoldings(ctx context.Context, report []*HoldingInput, asOf *float64) ([]*Holding, error) {
 	if len(report) == 0 || len(report) > MaxHoldings {
 		return nil, fmt.Errorf("a report must have 1 to %d holdings, not %d", MaxHoldings, len(report))
 	}
@@ -108,7 +127,7 @@ func (s *HoldingsStore) ImportHoldings(ctx context.Context, report []*model.Hold
 }
 
 // RemoveHolding forgets a holding and returns the others.
-func (s *HoldingsStore) RemoveHolding(ctx context.Context, symbol string) ([]*model.Holding, error) {
+func (s *Store) RemoveHolding(ctx context.Context, symbol string) ([]*Holding, error) {
 	if _, err := s.desk.Collection(holdingsColl).DeleteOne(ctx, bson.M{"_id": symbol}); err != nil {
 		return nil, err
 	}
@@ -116,7 +135,7 @@ func (s *HoldingsStore) RemoveHolding(ctx context.Context, symbol string) ([]*mo
 }
 
 // record writes what the owner had at a time.
-func (s *HoldingsStore) record(ctx context.Context, source string, entries []*model.HoldingInput, at float64) ([]*model.Holding, error) {
+func (s *Store) record(ctx context.Context, source string, entries []*HoldingInput, at float64) ([]*Holding, error) {
 	held, err := s.Holdings(ctx)
 	if err != nil {
 		return nil, err
@@ -134,13 +153,13 @@ func (s *HoldingsStore) record(ctx context.Context, source string, entries []*mo
 		}
 		listed[e.Symbol] = true
 
-		h := &model.Holding{Symbol: e.Symbol, Units: e.Units, Taken: e.Units, Price: e.Price, Currency: e.Currency, PaidCad: e.PaidCad,
+		h := &Holding{Symbol: e.Symbol, Units: e.Units, Taken: e.Units, Price: e.Price, Currency: e.Currency, PaidCad: e.PaidCad,
 			Source: source, AddedAt: now, UnitsAt: at}
 		if old := find(held, e.Symbol); old != nil {
 			keep(h, old)
 		}
 		if e.BoughtOn != nil {
-			h.Trades = []*model.HoldingTradeInput{{Day: *e.BoughtOn, Units: h.Units, Money: h.Units * h.Price, Currency: h.Currency}}
+			h.Trades = []*HoldingTradeInput{{Day: *e.BoughtOn, Units: h.Units, Money: h.Units * h.Price, Currency: h.Currency}}
 			h.TradesFrom, h.TradesUntil, h.UnitsAt = nil, nil, at
 		} else if source == typedIn && h.BoughtOn() != nil {
 			h.Trades = nil
@@ -161,15 +180,15 @@ func (s *HoldingsStore) record(ctx context.Context, source string, entries []*mo
 }
 
 // find returns the holding of a symbol, or nil.
-func find(held []*model.Holding, symbol string) *model.Holding {
-	if i := slices.IndexFunc(held, func(h *model.Holding) bool { return h.Symbol == symbol }); i >= 0 {
+func find(held []*Holding, symbol string) *Holding {
+	if i := slices.IndexFunc(held, func(h *Holding) bool { return h.Symbol == symbol }); i >= 0 {
 		return held[i]
 	}
 	return nil
 }
 
 // keep carries over what recording a holding again does not change.
-func keep(h, old *model.Holding) {
+func keep(h, old *Holding) {
 	h.Trades, h.TradesFrom, h.TradesUntil = old.Trades, old.TradesFrom, old.TradesUntil
 	if old.Source == fromReport {
 		h.Source = fromReport // A correction by hand: the next report still decides whether it is there.
@@ -188,7 +207,7 @@ func keep(h, old *model.Holding) {
 	}
 }
 
-func checkEntry(e *model.HoldingInput, now float64) error {
+func checkEntry(e *HoldingInput, now float64) error {
 	inRange := func(v float64) bool { return v > 0 && v <= maxAmount }
 	switch {
 	case !ticker.MatchString(e.Symbol):
@@ -211,7 +230,7 @@ func isCurrency(c string) bool { return c == "USD" || c == "CAD" }
 
 // carriesOn reports whether the owner has what the rule holds, so that recording
 // it again does not start the rule again.
-func carriesOn(old *model.Holding, units float64) bool {
+func carriesOn(old *Holding, units float64) bool {
 	held := old.Units
 	if old.Live != nil {
 		held = old.Live.Held

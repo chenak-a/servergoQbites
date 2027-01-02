@@ -75,6 +75,12 @@ then filters the market registry (or lists all registered symbols if no holdings
 exist). Guard stances use the same listing. This organizational boundary does
 not change public access rules or provide authorization. Resolver tests and
 other callers can provide only the capabilities they exercise.
+`holdings` owns the portfolio models and Mongo reads and writes without a
+GraphQL dependency. `Store.HoldingsDomain()` exposes this owner-only capability;
+`Store.OwnerHoldings()` and the original `Store` methods adapt its inputs and
+results to the existing GraphQL-shaped Go API. Stored BSON fields and the
+paper bot's live-view join remain unchanged. Other capabilities, including
+Fall Guard, have not been moved to independent domain models.
 Database queries explicitly select the market-data or owner-data database;
 storage placement does not depend on collection names or prefixes.
 The `querylimits` package supplies the same load bounds to storage and
