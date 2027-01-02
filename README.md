@@ -93,13 +93,15 @@ selection, missing-book behavior, empty-list normalization, and freshness rules.
 wires it independently into the server. Legacy resolver roots continue to use
 `Market.OrderBook` and `Market.TradeBook`; the existing interfaces and methods
 remain available to Go callers.
-`symbolregistry` owns asset-registry lookup and symbol listing independently of
-market candles and bots. `Store.Symbols().Asset` reads registry metadata and
-collection routing from the market database without consulting holdings;
-missing assets return `mongo.ErrNoDocuments`. Market reads use the same lookup
-and preserve their existing `ErrNotFound` behavior. Fall Guard validates
-directly through the registry rather than depending on market metadata reads,
-with the same missing-asset error. `Store.Symbols()` and
+`assetregistry` owns individual asset metadata and collection-routing reads.
+`Store.Assets()` exposes it without an owner-filtered listing dependency;
+bot, candle and Fall Guard validation use it. Missing assets return
+`mongo.ErrNoDocuments` at this raw capability, while the existing compatibility
+surfaces preserve their `ErrNotFound` behavior. `symbolregistry.Store.Asset`
+delegates to the same lookup; its `Asset`, `TimeFrame` and `GainLose` names
+remain Go aliases, though reflection reports `assetregistry` as their defining
+package. `symbolregistry` independently owns the owner-filtered symbol listing.
+`Store.Symbols()` and
 `graph.WithSymbols` wire listing into GraphQL, and Fall
 Guard uses the same capability for stances. Legacy market and database
 `ListSymbols` methods remain available. It reads typed names from the configured
@@ -113,6 +115,8 @@ instead of exposing every symbol. Guard stances use the same listing. This
 organizational boundary does not change public access rules or provide
 authorization. Resolver tests and other callers can provide only the
 capabilities they exercise.
+Asset lookup and symbol listing still read the same market `datastore`
+collection; the split does not provide physical database isolation.
 Registry listing and live books share the USDT classification rule via a
 small internal package, rather than making registry reads depend on book storage.
 The legacy market facade still composes multiple capabilities. These boundaries

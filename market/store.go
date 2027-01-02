@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/chenak/hackernews/assetregistry"
 	"github.com/chenak/hackernews/bot"
 	"github.com/chenak/hackernews/candles"
 	"github.com/chenak/hackernews/marketbook"
@@ -57,7 +58,10 @@ func NewStoreWithHeldSymbolState(marketDB *mongo.Database, heldSymbols func(cont
 }
 
 func newStore(db *mongo.Database, symbols *symbolregistry.Store) *Store {
-	return &Store{market: db, books: marketbook.NewStore(db), bots: bot.NewStore(db), symbols: symbols, candles: candles.NewStore(db, symbols)}
+	return &Store{
+		market: db, books: marketbook.NewStore(db), bots: bot.NewStore(db),
+		symbols: symbols, candles: candles.NewStore(db, assetregistry.NewStore(db)),
+	}
 }
 
 func candleError(name string, err error) error {

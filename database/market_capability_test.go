@@ -68,18 +68,24 @@ func TestCandleCompatibilityUsesCurrentMarketSentinel(t *testing.T) {
 }
 
 func TestAssetRegistryLookupUsesMarketDatabaseOnly(t *testing.T) {
-	runMocked(t, "asset lookup", []bson.D{btc}, func(mt *mtest.T, s *Store) {
-		s.market, s.desk = mt.Client.Database("market"), mt.Client.Database("desk")
-		asset, err := s.Symbols().Asset(context.Background(), "BTCUSDT")
-		if err != nil || asset.TimeFrame.CandleColl != "btc_candles" || asset.TimeFrame.BotColl != "btc_bot" {
-			mt.Fatalf("asset = %+v, error = %v", asset, err)
-		}
-		events := mt.GetAllStartedEvents()
-		if len(events) != 1 || events[0].Command.Lookup("$db").StringValue() != "market" ||
-			events[0].Command.Lookup("find").StringValue() != "datastore" {
-			mt.Fatalf("unexpected commands: %v", events)
-		}
-	})
+	for _, legacy := range []bool{false, true} {
+		runMocked(t, fmt.Sprintf("legacy=%t", legacy), []bson.D{btc}, func(mt *mtest.T, s *Store) {
+			s.market, s.desk = mt.Client.Database("market"), nil
+			reader := s.Assets().Asset
+			if legacy {
+				reader = s.Symbols().Asset
+			}
+			asset, err := reader(context.Background(), "BTCUSDT")
+			if err != nil || asset.TimeFrame.CandleColl != "btc_candles" || asset.TimeFrame.BotColl != "btc_bot" {
+				mt.Fatalf("asset = %+v, error = %v", asset, err)
+			}
+			events := mt.GetAllStartedEvents()
+			if len(events) != 1 || events[0].Command.Lookup("$db").StringValue() != "market" ||
+				events[0].Command.Lookup("find").StringValue() != "datastore" {
+				mt.Fatalf("unexpected commands: %v", events)
+			}
+		})
+	}
 }
 
 func TestMarketSymbolsAcrossDatabases(t *testing.T) {

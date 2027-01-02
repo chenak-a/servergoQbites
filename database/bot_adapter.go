@@ -18,7 +18,7 @@ type BotStore struct {
 
 // BotDomain returns the GraphQL-independent precomputed bot capability.
 func (s *Store) BotDomain() *bot.Store {
-	return bot.NewStore(s.market)
+	return bot.NewStoreWithRegistry(s.market, s.Assets())
 }
 
 // BotData returns the GraphQL-shaped bot reader.

@@ -13,6 +13,8 @@ nexora-api/
 ├── go.mod                            # Go module, toolchain and direct dependencies
 ├── go.sum                            # Dependency checksums
 ├── gqlgen.yml                        # GraphQL code generation and model bindings
+├── assetregistry/
+│   └── store.go, store_test.go       # Market asset lookup, routing metadata and compatibility tests
 ├── bot/
 │   ├── dto.go, dto_test.go           # Precomputed strategy BSON decoding and validation normalization
 │   ├── model.go                      # Backtest and paper-strategy result models
@@ -55,7 +57,7 @@ nexora-api/
 │   └── store.go                      # Owner-database practice-account reads
 ├── querylimits/limits.go             # Shared query load and cost bounds
 ├── symbolregistry/
-│   ├── asset.go, asset_test.go       # Market asset metadata and collection routing lookup
+│   ├── asset.go, asset_test.go       # Legacy asset lookup delegation and aliases
 │   └── store.go                      # Owner-filtered market symbol listing
 ├── users/
 │   └── store.go, store_test.go       # Legacy user-balance domain and market-database reads
@@ -95,7 +97,7 @@ nexora-api/
 │   ├── paperbot_test.go              # Tests paper-account reads
 │   ├── paper_capability_test.go      # Tests bounded reads and error propagation
 │   ├── store_test.go                 # Tests market reads, paging and errors with mocked Mongo
-│   ├── symbols.go                    # Independent symbol-listing capability construction
+│   ├── symbols.go                    # Independent asset and symbol-listing capability construction
 │   ├── users.go                      # User capability construction and GraphQL adapter
 │   └── tradebook_test.go             # Tests stock trade-book reads
 ├── docs/

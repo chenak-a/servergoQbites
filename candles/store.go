@@ -3,8 +3,9 @@ package candles
 import (
 	"context"
 	"errors"
+
+	"github.com/chenak/hackernews/assetregistry"
 	"github.com/chenak/hackernews/querylimits"
-	"github.com/chenak/hackernews/symbolregistry"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
@@ -29,7 +30,7 @@ func EffectiveCandleLimit(limit int) int {
 
 // Registry supplies the routing and metadata for an asset.
 type Registry interface {
-	Asset(context.Context, string) (symbolregistry.Asset, error)
+	Asset(context.Context, string) (assetregistry.Asset, error)
 }
 
 // Store reads market candles and metadata without other market capabilities.
@@ -49,11 +50,11 @@ func (s *Store) marketCollection(name string) *mongo.Collection {
 }
 
 // loadDatastore fetches the asset-registry document for an asset.
-func (s *Store) loadDatastore(ctx context.Context, name string) (symbolregistry.Asset, error) {
+func (s *Store) loadDatastore(ctx context.Context, name string) (assetregistry.Asset, error) {
 	return s.symbols.Asset(ctx, name)
 }
 
-func metadataOf(ds symbolregistry.Asset) Metadata {
+func metadataOf(ds assetregistry.Asset) Metadata {
 	return Metadata{
 		Name:       ds.Name,
 		Timeframe:  ds.TimeFrame.Label,

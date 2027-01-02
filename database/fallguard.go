@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/chenak/hackernews/assetregistry"
 	"github.com/chenak/hackernews/fallguard"
 	"github.com/chenak/hackernews/graph/model"
 	"github.com/chenak/hackernews/market"
@@ -18,11 +19,12 @@ const MaxGuardPoints = fallguard.MaxGuardPoints
 type GuardStore = fallguard.Store
 
 type guardSymbols struct {
+	assets  *assetregistry.Store
 	symbols *symbolregistry.Store
 }
 
 func (s guardSymbols) ValidateSymbol(ctx context.Context, name string) error {
-	_, err := s.symbols.Asset(ctx, name)
+	_, err := s.assets.Asset(ctx, name)
 	if errors.Is(err, mongo.ErrNoDocuments) {
 		return fmt.Errorf("asset %q: %w", name, market.ErrNotFound)
 	}
@@ -35,7 +37,7 @@ func (s guardSymbols) ListSymbols(ctx context.Context) ([]string, []string, erro
 
 // FallGuardDomain returns the independent Fall Guard read capability.
 func (s *Store) FallGuardDomain() *fallguard.Store {
-	return fallguard.NewStore(s.market, s.desk, guardSymbols{symbols: s.Symbols()})
+	return fallguard.NewStore(s.market, s.desk, guardSymbols{assets: s.Assets(), symbols: s.Symbols()})
 }
 
 // GuardData returns the GraphQL-compatible Fall Guard capability.

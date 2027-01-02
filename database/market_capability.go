@@ -8,7 +8,6 @@ import (
 	"github.com/chenak/hackernews/candles"
 	"github.com/chenak/hackernews/graph/model"
 	"github.com/chenak/hackernews/market"
-	"github.com/chenak/hackernews/symbolregistry"
 	"go.mongodb.org/mongo-driver/mongo"
 )
 
@@ -34,7 +33,7 @@ type CandleStore struct {
 
 // CandleDomain returns candle reads without constructing other market capabilities.
 func (s *Store) CandleDomain() *candles.Store {
-	return candles.NewStore(s.market, symbolregistry.NewStore(s.market, nil))
+	return candles.NewStore(s.market, s.Assets())
 }
 
 // MarketCandles returns a market-only capability with no owner dependency.

@@ -5,7 +5,7 @@ import (
 	"context"
 	"errors"
 
-	"github.com/chenak/hackernews/symbolregistry"
+	"github.com/chenak/hackernews/assetregistry"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo"
 )
@@ -16,7 +16,7 @@ var botDocKey = bson.M{"_key": "bot"}
 
 // Registry supplies the asset's precomputed-bot collection routing.
 type Registry interface {
-	Asset(context.Context, string) (symbolregistry.Asset, error)
+	Asset(context.Context, string) (assetregistry.Asset, error)
 }
 
 type Store struct {
@@ -26,7 +26,7 @@ type Store struct {
 
 // NewStore uses the Mongo-backed asset registry.
 func NewStore(marketDB *mongo.Database) *Store {
-	return NewStoreWithRegistry(marketDB, symbolregistry.NewStore(marketDB, nil))
+	return NewStoreWithRegistry(marketDB, assetregistry.NewStore(marketDB))
 }
 
 // NewStoreWithRegistry supplies asset routing independently of registry storage.
