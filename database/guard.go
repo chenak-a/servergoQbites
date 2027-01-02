@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/chenak/hackernews/graph/model"
+	"github.com/chenak/hackernews/querylimits"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
@@ -26,7 +27,7 @@ const (
 	// The bot updates every few seconds.
 	guardFresh = 2 * time.Minute
 	// MaxGuardPoints caps the points of the live curve that are served.
-	MaxGuardPoints = 10_000
+	MaxGuardPoints = querylimits.MaxGuardPoints
 )
 
 // FallGuard returns the trading rule replayed on one asset, or nil when the

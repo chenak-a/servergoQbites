@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/chenak/hackernews/graph/model"
+	"github.com/chenak/hackernews/querylimits"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
@@ -26,18 +27,15 @@ const (
 
 const (
 	// DefaultCandleLimit is the page size when a caller asks for no bars or fewer.
-	DefaultCandleLimit = 1500
+	DefaultCandleLimit = querylimits.DefaultCandles
 	// MaxCandleLimit caps how many candles one query field loads.
-	MaxCandleLimit = 5000
+	MaxCandleLimit = querylimits.MaxCandles
 )
 
 // EffectiveCandleLimit returns how many candles a requested limit really loads.
 // The complexity budget prices queries with it, so both must share this rule.
 func EffectiveCandleLimit(limit int) int {
-	if limit <= 0 {
-		return DefaultCandleLimit
-	}
-	return min(limit, MaxCandleLimit)
+	return querylimits.Candles(limit)
 }
 
 // ErrNotFound is returned when an asset is not registered in the datastore.

@@ -60,7 +60,8 @@ connection and server lifecycle setup in `main`. Its route tests use a stub
 health check and resolvers, so they do not require MongoDB.
 GraphQL resolvers depend on the storage capabilities defined in
 `graph/resolver.go`; `database.Store` provides them in the running server.
-Query-cost configuration still uses database limits to price requests.
+The `querylimits` package supplies the same load bounds to storage and
+query-cost configuration, keeping those safeguards in step.
 
 CI (`.github/workflows/ci.yml`) also runs gofmt, vet, staticcheck, the race
 detector and govulncheck. To update Go, change the `toolchain` line in `go.mod`

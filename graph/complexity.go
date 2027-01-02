@@ -3,9 +3,9 @@ package graph
 import (
 	"math"
 
-	"github.com/chenak/hackernews/database"
 	"github.com/chenak/hackernews/graph/generated"
 	"github.com/chenak/hackernews/graph/model"
+	"github.com/chenak/hackernews/querylimits"
 )
 
 // Query costs. A field that loads data costs
@@ -16,7 +16,7 @@ import (
 // whatever is selected. Fields are multiplied by rows because an alias inside a
 // list repeats its value on every row. Any other field costs one point.
 const (
-	// MaxComplexity admits one candles field of database.MaxCandleLimit bars
+	// MaxComplexity admits one candles field of querylimits.MaxCandles bars
 	// with every field selected, and never two such fields.
 	MaxComplexity = 1_000_000
 
@@ -32,7 +32,7 @@ const (
 	// A trade book is one document of about 15 KB with up to 230 list entries.
 	tradeBookRows = 230
 	// The paper account: up to 500 trades, 500 days and a few hundred replayed trades.
-	paperRows = 2*database.MaxPaperRows + 500
+	paperRows = 2*querylimits.MaxPaperRows + 500
 	// The rule replayed since 2018: about 3,000 days in up to four lists, and its trades.
 	guardRows = 5_000
 	// The last values of every asset's replay.
@@ -51,10 +51,10 @@ func NewConfig(resolvers generated.ResolverRoot) generated.Config {
 	cfg := generated.Config{Resolvers: resolvers}
 	q := &cfg.Complexity.Query
 	q.Candles = func(fields int, _ string, _ *float64, limit int) int {
-		return loadCost(database.EffectiveCandleLimit(limit), candleLoad, fields)
+		return loadCost(querylimits.Candles(limit), candleLoad, fields)
 	}
 	q.Crypto = func(fields int, _ string) int {
-		return loadCost(database.MaxCandleLimit, candleLoad, fields)
+		return loadCost(querylimits.MaxCandles, candleLoad, fields)
 	}
 	q.Bot = func(fields int, _ string) int { return loadCost(botRows, botLoad, fields) }
 	q.OrderBook = func(fields int, _ string) int { return loadCost(bookRows, bookLoad, fields) }
@@ -67,7 +67,7 @@ func NewConfig(resolvers generated.ResolverRoot) generated.Config {
 	q.FallGuard = func(fields int, _ string) int { return loadCost(guardRows, bookLoad, fields) }
 	q.GuardStances = func(fields int) int { return loadCost(stanceRows, bookLoad, fields) }
 	q.GuardPast = func(fields int) int { return loadCost(guardRows, bookLoad, fields) }
-	q.GuardCurve = func(fields int, _ *float64) int { return loadCost(database.MaxGuardPoints, bookLoad, fields) }
+	q.GuardCurve = func(fields int, _ *float64) int { return loadCost(querylimits.MaxGuardPoints, bookLoad, fields) }
 	q.GuardAccount = func(fields int) int { return loadCost(accountRows, bookLoad, fields) }
 	q.DollarRates = func(fields int, _ *float64) int { return loadCost(dollarRows, bookLoad, fields) }
 	q.Holdings = func(fields int) int { return loadCost(holdingRows, bookLoad, fields) }

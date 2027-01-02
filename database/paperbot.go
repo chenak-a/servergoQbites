@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/chenak/hackernews/graph/model"
+	"github.com/chenak/hackernews/querylimits"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
@@ -24,7 +25,7 @@ const (
 	// The bot updates once a minute.
 	paperFresh = 5 * time.Minute
 	// MaxPaperRows caps the trades and the days of the curve that are served.
-	MaxPaperRows = 500
+	MaxPaperRows = querylimits.MaxPaperRows
 )
 
 // PaperBot returns the paper account with its latest trades, or nil when the

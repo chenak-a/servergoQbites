@@ -13,6 +13,7 @@ nexora-api/
 ├── go.mod                            # Go module, toolchain and direct dependencies
 ├── go.sum                            # Dependency checksums
 ├── gqlgen.yml                        # GraphQL code generation and model bindings
+├── querylimits/limits.go             # Shared query load and cost bounds
 ├── redocly.yaml                      # OpenAPI lint and rendering configuration
 ├── server.go                         # Server lifecycle, routes, health, request limits and CORS
 ├── server_test.go                    # HTTP, health, request guard and CORS tests
