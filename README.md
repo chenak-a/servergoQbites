@@ -63,7 +63,8 @@ Route and health tests use stub probes, so they do not require MongoDB.
 GraphQL resolvers depend on the storage capabilities defined in
 `graph/resolver.go`. The server wires independent candle, user, bot, rate,
 book and symbol readers, `database.Store.GuardRules()` into Fall Guard reads,
-`database.Store.PaperAccounts()` into the `paper` capability,
+`database.Store.PaperAccounts()` into the `paper` capability through
+`graph.WithPaper`,
 and `database.Store.HoldingsDomain()` through the GraphQL holdings adapter.
 Paper owns its models and Mongo reads independently of GraphQL; GraphQL model
 aliases and the original `database.Store` market, paper and portfolio methods

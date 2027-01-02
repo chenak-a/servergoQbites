@@ -22,7 +22,7 @@ func (paperAccounts) PaperChallenger(context.Context) (*paper.PaperBot, error) {
 }
 
 func TestPaperGraphQLResponse(t *testing.T) {
-	h := New(&graph.Resolver{Paper: paperAccounts{}}, nil, nil, false)
+	h := New(graph.WithPaper(&graph.Resolver{}, paperAccounts{}), nil, nil, false)
 	rec := postQuery(t, h, `{ paperBot { equity slots { symbol levels { source } replay { side } } trades { symbol } curve { day } } paperChallenger { equity } }`, nil)
 	var got map[string]any
 	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
