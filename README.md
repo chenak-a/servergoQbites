@@ -65,14 +65,16 @@ market reads, `database.Store` into Fall Guard reads,
 and `database.Store.OwnerHoldings()` into the owner's portfolio capability.
 Paper owns its models and Mongo reads independently of GraphQL; GraphQL model
 aliases and the original `database.Store` market, paper and portfolio methods
-preserve existing Go callers. The market capability holds only the market
-database and a narrow held-symbol reader: `ListSymbols` reads holding IDs from
-the configured owner database, then filters the market registry (or lists all
-registered symbols if no holdings exist). Guard stances use the same listing.
-This organizational boundary does not change public access rules or provide
-authorization. Resolver tests and other callers can provide only the capabilities
-they exercise. Market persistence still uses GraphQL models and shares the
-`database` package with guard and owner persistence.
+preserve existing Go callers. `market` owns the market models and Mongo reads
+without depending on GraphQL; `Store.MarketDomain()` exposes this capability.
+`Store.MarketData()` adapts it to the existing GraphQL-shaped interface, including
+legacy candle and user fields; book and validation types use compatibility
+aliases. The market store holds only the market database and a held-symbol
+reader: `ListSymbols` reads holding IDs from the configured owner database,
+then filters the market registry (or lists all registered symbols if no holdings
+exist). Guard stances use the same listing. This organizational boundary does
+not change public access rules or provide authorization. Resolver tests and
+other callers can provide only the capabilities they exercise.
 Database queries explicitly select the market-data or owner-data database;
 storage placement does not depend on collection names or prefixes.
 The `querylimits` package supplies the same load bounds to storage and

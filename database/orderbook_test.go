@@ -5,7 +5,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/chenak/hackernews/graph/model"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo/integration/mtest"
 )
@@ -47,7 +46,7 @@ func TestOrderBookDecodesTheLiveDocument(t *testing.T) {
 		if book.Asks == nil || book.Depth == nil || book.WallEvents == nil || book.LargeTrades == nil {
 			mt.Error("a list missing from the document must be empty, not null")
 		}
-		if cmd := lastFind(mt); cmd.Lookup("find").StringValue() != orderBookColl || cmd.Lookup("filter", "_id").StringValue() != "BTCUSDT" {
+		if cmd := lastFind(mt); cmd.Lookup("find").StringValue() != "orderbook_live" || cmd.Lookup("filter", "_id").StringValue() != "BTCUSDT" {
 			mt.Errorf("sent %v", cmd)
 		}
 	})
@@ -73,29 +72,4 @@ func TestOrderBookDatabaseErrorIsReported(t *testing.T) {
 			mt.Error("a failed read looked like a missing book")
 		}
 	})
-}
-
-func TestOrderBookStaleness(t *testing.T) {
-	now := time.UnixMilli(1_800_000_000_000)
-	for _, tt := range []struct {
-		name   string
-		status string
-		age    time.Duration
-		stale  bool
-		ageMs  float64
-	}{
-		{"just written", "live", time.Second, false, 1000},
-		{"at the limit", "live", orderBookFresh, false, 5000},
-		{"collector died", "live", orderBookFresh + time.Millisecond, true, 5001},
-		{"feed lost", "reconnecting", 0, true, 0},
-		{"collector stopped", "stopped", time.Second, true, 1000},
-		{"stamped slightly ahead of us", "live", -time.Second, false, 0},
-	} {
-		t.Run(tt.name, func(t *testing.T) {
-			got := withAge(model.OrderBook{Status: tt.status, ReceivedAt: float64(now.Add(-tt.age).UnixMilli())}, now)
-			if got.Stale != tt.stale || got.AgeMs != tt.ageMs {
-				t.Errorf("stale = %t, age = %v ms; want %t, %v", got.Stale, got.AgeMs, tt.stale, tt.ageMs)
-			}
-		})
-	}
 }

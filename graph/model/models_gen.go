@@ -2,6 +2,10 @@
 
 package model
 
+import (
+	"github.com/chenak/hackernews/market"
+)
+
 // The model's output on one bar. Only `other` is populated; the remaining blocks belong to a retired neural-network ensemble and are always 0.
 type Ai struct {
 	// Retired; always 0.
@@ -107,7 +111,7 @@ type Bot struct {
 	// Daily paper strategies replayed over the same span, with paper-ledger costs (0.15% per side crypto, 0.12% equities).
 	Strategies []*PaperStrategy `json:"strategies"`
 	// Risk-adjusted, luck-corrected scoring of the bot and the paper strategies. Null until the pipeline has computed it.
-	Validation *Validation `json:"validation,omitempty"`
+	Validation *market.Validation `json:"validation,omitempty"`
 }
 
 // One page of candles from `candles`.

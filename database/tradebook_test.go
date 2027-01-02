@@ -29,7 +29,7 @@ func TestTradeBook(t *testing.T) {
 		if book.Minutes == nil || groups[1].Rows == nil {
 			mt.Error("a list missing from the document must be empty, not null")
 		}
-		if cmd := lastFind(mt); cmd.Lookup("find").StringValue() != tradeBookColl || cmd.Lookup("filter", "_id").StringValue() != "AAPL" {
+		if cmd := lastFind(mt); cmd.Lookup("find").StringValue() != "tradebook_live" || cmd.Lookup("filter", "_id").StringValue() != "AAPL" {
 			mt.Errorf("sent %v", cmd)
 		}
 	})

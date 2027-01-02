@@ -14,6 +14,7 @@ import (
 	"github.com/99designs/gqlgen/graphql"
 	"github.com/99designs/gqlgen/graphql/introspection"
 	"github.com/chenak/hackernews/graph/model"
+	"github.com/chenak/hackernews/market"
 	"github.com/chenak/hackernews/paper"
 	gqlparser "github.com/vektah/gqlparser/v2"
 	"github.com/vektah/gqlparser/v2/ast"
@@ -773,8 +774,8 @@ type QueryResolver interface {
 	User(ctx context.Context, nameuser string) (*model.User, error)
 	Symbols(ctx context.Context) (*model.Symbols, error)
 	Bot(ctx context.Context, name string) (*model.Bot, error)
-	OrderBook(ctx context.Context, name string) (*model.OrderBook, error)
-	TradeBook(ctx context.Context, name string) (*model.TradeBook, error)
+	OrderBook(ctx context.Context, name string) (*market.OrderBook, error)
+	TradeBook(ctx context.Context, name string) (*market.TradeBook, error)
 	PaperBot(ctx context.Context) (*paper.PaperBot, error)
 	PaperChallenger(ctx context.Context) (*paper.PaperBot, error)
 	FallGuard(ctx context.Context, name string) (*model.GuardPanel, error)
@@ -7808,7 +7809,7 @@ func (ec *executionContext) fieldContext_Bigmome_ambi(_ context.Context, field g
 	return graphql.NewScalarFieldContext("Bigmome", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _BookGroup_bucketSize(ctx context.Context, field graphql.CollectedField, obj *model.BookGroup) (ret graphql.Marshaler) {
+func (ec *executionContext) _BookGroup_bucketSize(ctx context.Context, field graphql.CollectedField, obj *market.BookGroup) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -7831,7 +7832,7 @@ func (ec *executionContext) fieldContext_BookGroup_bucketSize(_ context.Context,
 	return graphql.NewScalarFieldContext("BookGroup", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _BookGroup_bids(ctx context.Context, field graphql.CollectedField, obj *model.BookGroup) (ret graphql.Marshaler) {
+func (ec *executionContext) _BookGroup_bids(ctx context.Context, field graphql.CollectedField, obj *market.BookGroup) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -7843,8 +7844,8 @@ func (ec *executionContext) _BookGroup_bids(ctx context.Context, field graphql.C
 			return obj.Bids, nil
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v []*model.BookLevel) graphql.Marshaler {
-			return ec.marshalNBookLevel2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐBookLevelᚄ(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v []*market.BookLevel) graphql.Marshaler {
+			return ec.marshalNBookLevel2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐBookLevelᚄ(ctx, selections, v)
 		},
 		true,
 		true,
@@ -7863,7 +7864,7 @@ func (ec *executionContext) fieldContext_BookGroup_bids(_ context.Context, field
 	return fc, nil
 }
 
-func (ec *executionContext) _BookGroup_asks(ctx context.Context, field graphql.CollectedField, obj *model.BookGroup) (ret graphql.Marshaler) {
+func (ec *executionContext) _BookGroup_asks(ctx context.Context, field graphql.CollectedField, obj *market.BookGroup) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -7875,8 +7876,8 @@ func (ec *executionContext) _BookGroup_asks(ctx context.Context, field graphql.C
 			return obj.Asks, nil
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v []*model.BookLevel) graphql.Marshaler {
-			return ec.marshalNBookLevel2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐBookLevelᚄ(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v []*market.BookLevel) graphql.Marshaler {
+			return ec.marshalNBookLevel2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐBookLevelᚄ(ctx, selections, v)
 		},
 		true,
 		true,
@@ -7895,7 +7896,7 @@ func (ec *executionContext) fieldContext_BookGroup_asks(_ context.Context, field
 	return fc, nil
 }
 
-func (ec *executionContext) _BookLevel_price(ctx context.Context, field graphql.CollectedField, obj *model.BookLevel) (ret graphql.Marshaler) {
+func (ec *executionContext) _BookLevel_price(ctx context.Context, field graphql.CollectedField, obj *market.BookLevel) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -7918,7 +7919,7 @@ func (ec *executionContext) fieldContext_BookLevel_price(_ context.Context, fiel
 	return graphql.NewScalarFieldContext("BookLevel", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _BookLevel_size(ctx context.Context, field graphql.CollectedField, obj *model.BookLevel) (ret graphql.Marshaler) {
+func (ec *executionContext) _BookLevel_size(ctx context.Context, field graphql.CollectedField, obj *market.BookLevel) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -7941,7 +7942,7 @@ func (ec *executionContext) fieldContext_BookLevel_size(_ context.Context, field
 	return graphql.NewScalarFieldContext("BookLevel", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _BookLevel_total(ctx context.Context, field graphql.CollectedField, obj *model.BookLevel) (ret graphql.Marshaler) {
+func (ec *executionContext) _BookLevel_total(ctx context.Context, field graphql.CollectedField, obj *market.BookLevel) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -8468,8 +8469,8 @@ func (ec *executionContext) _Bot_validation(ctx context.Context, field graphql.C
 			return obj.Validation, nil
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v *model.Validation) graphql.Marshaler {
-			return ec.marshalOValidation2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐValidation(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v *market.Validation) graphql.Marshaler {
+			return ec.marshalOValidation2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐValidation(ctx, selections, v)
 		},
 		true,
 		false,
@@ -8832,7 +8833,7 @@ func (ec *executionContext) fieldContext_Data_ai(_ context.Context, field graphq
 	return fc, nil
 }
 
-func (ec *executionContext) _DepthBand_pct(ctx context.Context, field graphql.CollectedField, obj *model.DepthBand) (ret graphql.Marshaler) {
+func (ec *executionContext) _DepthBand_pct(ctx context.Context, field graphql.CollectedField, obj *market.DepthBand) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -8855,7 +8856,7 @@ func (ec *executionContext) fieldContext_DepthBand_pct(_ context.Context, field 
 	return graphql.NewScalarFieldContext("DepthBand", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _DepthBand_bid(ctx context.Context, field graphql.CollectedField, obj *model.DepthBand) (ret graphql.Marshaler) {
+func (ec *executionContext) _DepthBand_bid(ctx context.Context, field graphql.CollectedField, obj *market.DepthBand) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -8878,7 +8879,7 @@ func (ec *executionContext) fieldContext_DepthBand_bid(_ context.Context, field 
 	return graphql.NewScalarFieldContext("DepthBand", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _DepthBand_ask(ctx context.Context, field graphql.CollectedField, obj *model.DepthBand) (ret graphql.Marshaler) {
+func (ec *executionContext) _DepthBand_ask(ctx context.Context, field graphql.CollectedField, obj *market.DepthBand) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -8901,7 +8902,7 @@ func (ec *executionContext) fieldContext_DepthBand_ask(_ context.Context, field 
 	return graphql.NewScalarFieldContext("DepthBand", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _DepthBand_imbalance(ctx context.Context, field graphql.CollectedField, obj *model.DepthBand) (ret graphql.Marshaler) {
+func (ec *executionContext) _DepthBand_imbalance(ctx context.Context, field graphql.CollectedField, obj *market.DepthBand) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -13377,7 +13378,7 @@ func (ec *executionContext) fieldContext_Mutation_removeHolding(ctx context.Cont
 	return fc, nil
 }
 
-func (ec *executionContext) _NamedValue_name(ctx context.Context, field graphql.CollectedField, obj *model.NamedValue) (ret graphql.Marshaler) {
+func (ec *executionContext) _NamedValue_name(ctx context.Context, field graphql.CollectedField, obj *market.NamedValue) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -13400,7 +13401,7 @@ func (ec *executionContext) fieldContext_NamedValue_name(_ context.Context, fiel
 	return graphql.NewScalarFieldContext("NamedValue", field, false, false, errors.New("field of type String does not have child fields"))
 }
 
-func (ec *executionContext) _NamedValue_value(ctx context.Context, field graphql.CollectedField, obj *model.NamedValue) (ret graphql.Marshaler) {
+func (ec *executionContext) _NamedValue_value(ctx context.Context, field graphql.CollectedField, obj *market.NamedValue) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -13423,7 +13424,7 @@ func (ec *executionContext) fieldContext_NamedValue_value(_ context.Context, fie
 	return graphql.NewScalarFieldContext("NamedValue", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _OrderBook_name(ctx context.Context, field graphql.CollectedField, obj *model.OrderBook) (ret graphql.Marshaler) {
+func (ec *executionContext) _OrderBook_name(ctx context.Context, field graphql.CollectedField, obj *market.OrderBook) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -13446,7 +13447,7 @@ func (ec *executionContext) fieldContext_OrderBook_name(_ context.Context, field
 	return graphql.NewScalarFieldContext("OrderBook", field, false, false, errors.New("field of type String does not have child fields"))
 }
 
-func (ec *executionContext) _OrderBook_source(ctx context.Context, field graphql.CollectedField, obj *model.OrderBook) (ret graphql.Marshaler) {
+func (ec *executionContext) _OrderBook_source(ctx context.Context, field graphql.CollectedField, obj *market.OrderBook) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -13469,7 +13470,7 @@ func (ec *executionContext) fieldContext_OrderBook_source(_ context.Context, fie
 	return graphql.NewScalarFieldContext("OrderBook", field, false, false, errors.New("field of type String does not have child fields"))
 }
 
-func (ec *executionContext) _OrderBook_product(ctx context.Context, field graphql.CollectedField, obj *model.OrderBook) (ret graphql.Marshaler) {
+func (ec *executionContext) _OrderBook_product(ctx context.Context, field graphql.CollectedField, obj *market.OrderBook) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -13492,7 +13493,7 @@ func (ec *executionContext) fieldContext_OrderBook_product(_ context.Context, fi
 	return graphql.NewScalarFieldContext("OrderBook", field, false, false, errors.New("field of type String does not have child fields"))
 }
 
-func (ec *executionContext) _OrderBook_status(ctx context.Context, field graphql.CollectedField, obj *model.OrderBook) (ret graphql.Marshaler) {
+func (ec *executionContext) _OrderBook_status(ctx context.Context, field graphql.CollectedField, obj *market.OrderBook) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -13515,7 +13516,7 @@ func (ec *executionContext) fieldContext_OrderBook_status(_ context.Context, fie
 	return graphql.NewScalarFieldContext("OrderBook", field, false, false, errors.New("field of type String does not have child fields"))
 }
 
-func (ec *executionContext) _OrderBook_stale(ctx context.Context, field graphql.CollectedField, obj *model.OrderBook) (ret graphql.Marshaler) {
+func (ec *executionContext) _OrderBook_stale(ctx context.Context, field graphql.CollectedField, obj *market.OrderBook) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -13538,7 +13539,7 @@ func (ec *executionContext) fieldContext_OrderBook_stale(_ context.Context, fiel
 	return graphql.NewScalarFieldContext("OrderBook", field, false, false, errors.New("field of type Boolean does not have child fields"))
 }
 
-func (ec *executionContext) _OrderBook_ageMs(ctx context.Context, field graphql.CollectedField, obj *model.OrderBook) (ret graphql.Marshaler) {
+func (ec *executionContext) _OrderBook_ageMs(ctx context.Context, field graphql.CollectedField, obj *market.OrderBook) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -13561,7 +13562,7 @@ func (ec *executionContext) fieldContext_OrderBook_ageMs(_ context.Context, fiel
 	return graphql.NewScalarFieldContext("OrderBook", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _OrderBook_receivedAt(ctx context.Context, field graphql.CollectedField, obj *model.OrderBook) (ret graphql.Marshaler) {
+func (ec *executionContext) _OrderBook_receivedAt(ctx context.Context, field graphql.CollectedField, obj *market.OrderBook) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -13584,7 +13585,7 @@ func (ec *executionContext) fieldContext_OrderBook_receivedAt(_ context.Context,
 	return graphql.NewScalarFieldContext("OrderBook", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _OrderBook_t(ctx context.Context, field graphql.CollectedField, obj *model.OrderBook) (ret graphql.Marshaler) {
+func (ec *executionContext) _OrderBook_t(ctx context.Context, field graphql.CollectedField, obj *market.OrderBook) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -13607,7 +13608,7 @@ func (ec *executionContext) fieldContext_OrderBook_t(_ context.Context, field gr
 	return graphql.NewScalarFieldContext("OrderBook", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _OrderBook_bestBid(ctx context.Context, field graphql.CollectedField, obj *model.OrderBook) (ret graphql.Marshaler) {
+func (ec *executionContext) _OrderBook_bestBid(ctx context.Context, field graphql.CollectedField, obj *market.OrderBook) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -13630,7 +13631,7 @@ func (ec *executionContext) fieldContext_OrderBook_bestBid(_ context.Context, fi
 	return graphql.NewScalarFieldContext("OrderBook", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _OrderBook_bestAsk(ctx context.Context, field graphql.CollectedField, obj *model.OrderBook) (ret graphql.Marshaler) {
+func (ec *executionContext) _OrderBook_bestAsk(ctx context.Context, field graphql.CollectedField, obj *market.OrderBook) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -13653,7 +13654,7 @@ func (ec *executionContext) fieldContext_OrderBook_bestAsk(_ context.Context, fi
 	return graphql.NewScalarFieldContext("OrderBook", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _OrderBook_mid(ctx context.Context, field graphql.CollectedField, obj *model.OrderBook) (ret graphql.Marshaler) {
+func (ec *executionContext) _OrderBook_mid(ctx context.Context, field graphql.CollectedField, obj *market.OrderBook) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -13676,7 +13677,7 @@ func (ec *executionContext) fieldContext_OrderBook_mid(_ context.Context, field 
 	return graphql.NewScalarFieldContext("OrderBook", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _OrderBook_spread(ctx context.Context, field graphql.CollectedField, obj *model.OrderBook) (ret graphql.Marshaler) {
+func (ec *executionContext) _OrderBook_spread(ctx context.Context, field graphql.CollectedField, obj *market.OrderBook) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -13699,7 +13700,7 @@ func (ec *executionContext) fieldContext_OrderBook_spread(_ context.Context, fie
 	return graphql.NewScalarFieldContext("OrderBook", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _OrderBook_spreadBps(ctx context.Context, field graphql.CollectedField, obj *model.OrderBook) (ret graphql.Marshaler) {
+func (ec *executionContext) _OrderBook_spreadBps(ctx context.Context, field graphql.CollectedField, obj *market.OrderBook) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -13722,7 +13723,7 @@ func (ec *executionContext) fieldContext_OrderBook_spreadBps(_ context.Context, 
 	return graphql.NewScalarFieldContext("OrderBook", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _OrderBook_bucketSize(ctx context.Context, field graphql.CollectedField, obj *model.OrderBook) (ret graphql.Marshaler) {
+func (ec *executionContext) _OrderBook_bucketSize(ctx context.Context, field graphql.CollectedField, obj *market.OrderBook) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -13745,7 +13746,7 @@ func (ec *executionContext) fieldContext_OrderBook_bucketSize(_ context.Context,
 	return graphql.NewScalarFieldContext("OrderBook", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _OrderBook_bids(ctx context.Context, field graphql.CollectedField, obj *model.OrderBook) (ret graphql.Marshaler) {
+func (ec *executionContext) _OrderBook_bids(ctx context.Context, field graphql.CollectedField, obj *market.OrderBook) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -13757,8 +13758,8 @@ func (ec *executionContext) _OrderBook_bids(ctx context.Context, field graphql.C
 			return obj.Bids, nil
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v []*model.BookLevel) graphql.Marshaler {
-			return ec.marshalNBookLevel2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐBookLevelᚄ(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v []*market.BookLevel) graphql.Marshaler {
+			return ec.marshalNBookLevel2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐBookLevelᚄ(ctx, selections, v)
 		},
 		true,
 		true,
@@ -13777,7 +13778,7 @@ func (ec *executionContext) fieldContext_OrderBook_bids(_ context.Context, field
 	return fc, nil
 }
 
-func (ec *executionContext) _OrderBook_asks(ctx context.Context, field graphql.CollectedField, obj *model.OrderBook) (ret graphql.Marshaler) {
+func (ec *executionContext) _OrderBook_asks(ctx context.Context, field graphql.CollectedField, obj *market.OrderBook) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -13789,8 +13790,8 @@ func (ec *executionContext) _OrderBook_asks(ctx context.Context, field graphql.C
 			return obj.Asks, nil
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v []*model.BookLevel) graphql.Marshaler {
-			return ec.marshalNBookLevel2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐBookLevelᚄ(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v []*market.BookLevel) graphql.Marshaler {
+			return ec.marshalNBookLevel2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐBookLevelᚄ(ctx, selections, v)
 		},
 		true,
 		true,
@@ -13809,7 +13810,7 @@ func (ec *executionContext) fieldContext_OrderBook_asks(_ context.Context, field
 	return fc, nil
 }
 
-func (ec *executionContext) _OrderBook_groups(ctx context.Context, field graphql.CollectedField, obj *model.OrderBook) (ret graphql.Marshaler) {
+func (ec *executionContext) _OrderBook_groups(ctx context.Context, field graphql.CollectedField, obj *market.OrderBook) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -13821,8 +13822,8 @@ func (ec *executionContext) _OrderBook_groups(ctx context.Context, field graphql
 			return obj.Groups, nil
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v []*model.BookGroup) graphql.Marshaler {
-			return ec.marshalNBookGroup2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐBookGroupᚄ(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v []*market.BookGroup) graphql.Marshaler {
+			return ec.marshalNBookGroup2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐBookGroupᚄ(ctx, selections, v)
 		},
 		true,
 		true,
@@ -13841,7 +13842,7 @@ func (ec *executionContext) fieldContext_OrderBook_groups(_ context.Context, fie
 	return fc, nil
 }
 
-func (ec *executionContext) _OrderBook_depth(ctx context.Context, field graphql.CollectedField, obj *model.OrderBook) (ret graphql.Marshaler) {
+func (ec *executionContext) _OrderBook_depth(ctx context.Context, field graphql.CollectedField, obj *market.OrderBook) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -13853,8 +13854,8 @@ func (ec *executionContext) _OrderBook_depth(ctx context.Context, field graphql.
 			return obj.Depth, nil
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v []*model.DepthBand) graphql.Marshaler {
-			return ec.marshalNDepthBand2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐDepthBandᚄ(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v []*market.DepthBand) graphql.Marshaler {
+			return ec.marshalNDepthBand2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐDepthBandᚄ(ctx, selections, v)
 		},
 		true,
 		true,
@@ -13873,7 +13874,7 @@ func (ec *executionContext) fieldContext_OrderBook_depth(_ context.Context, fiel
 	return fc, nil
 }
 
-func (ec *executionContext) _OrderBook_walls(ctx context.Context, field graphql.CollectedField, obj *model.OrderBook) (ret graphql.Marshaler) {
+func (ec *executionContext) _OrderBook_walls(ctx context.Context, field graphql.CollectedField, obj *market.OrderBook) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -13885,8 +13886,8 @@ func (ec *executionContext) _OrderBook_walls(ctx context.Context, field graphql.
 			return obj.Walls, nil
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v []*model.Wall) graphql.Marshaler {
-			return ec.marshalNWall2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐWallᚄ(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v []*market.Wall) graphql.Marshaler {
+			return ec.marshalNWall2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐWallᚄ(ctx, selections, v)
 		},
 		true,
 		true,
@@ -13905,7 +13906,7 @@ func (ec *executionContext) fieldContext_OrderBook_walls(_ context.Context, fiel
 	return fc, nil
 }
 
-func (ec *executionContext) _OrderBook_wallEvents(ctx context.Context, field graphql.CollectedField, obj *model.OrderBook) (ret graphql.Marshaler) {
+func (ec *executionContext) _OrderBook_wallEvents(ctx context.Context, field graphql.CollectedField, obj *market.OrderBook) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -13917,8 +13918,8 @@ func (ec *executionContext) _OrderBook_wallEvents(ctx context.Context, field gra
 			return obj.WallEvents, nil
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v []*model.WallEvent) graphql.Marshaler {
-			return ec.marshalNWallEvent2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐWallEventᚄ(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v []*market.WallEvent) graphql.Marshaler {
+			return ec.marshalNWallEvent2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐWallEventᚄ(ctx, selections, v)
 		},
 		true,
 		true,
@@ -13937,7 +13938,7 @@ func (ec *executionContext) fieldContext_OrderBook_wallEvents(_ context.Context,
 	return fc, nil
 }
 
-func (ec *executionContext) _OrderBook_trades(ctx context.Context, field graphql.CollectedField, obj *model.OrderBook) (ret graphql.Marshaler) {
+func (ec *executionContext) _OrderBook_trades(ctx context.Context, field graphql.CollectedField, obj *market.OrderBook) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -13949,8 +13950,8 @@ func (ec *executionContext) _OrderBook_trades(ctx context.Context, field graphql
 			return obj.Trades, nil
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v []*model.Print) graphql.Marshaler {
-			return ec.marshalNPrint2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐPrintᚄ(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v []*market.Print) graphql.Marshaler {
+			return ec.marshalNPrint2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐPrintᚄ(ctx, selections, v)
 		},
 		true,
 		true,
@@ -13969,7 +13970,7 @@ func (ec *executionContext) fieldContext_OrderBook_trades(_ context.Context, fie
 	return fc, nil
 }
 
-func (ec *executionContext) _OrderBook_largeTrades(ctx context.Context, field graphql.CollectedField, obj *model.OrderBook) (ret graphql.Marshaler) {
+func (ec *executionContext) _OrderBook_largeTrades(ctx context.Context, field graphql.CollectedField, obj *market.OrderBook) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -13981,8 +13982,8 @@ func (ec *executionContext) _OrderBook_largeTrades(ctx context.Context, field gr
 			return obj.LargeTrades, nil
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v []*model.Print) graphql.Marshaler {
-			return ec.marshalNPrint2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐPrintᚄ(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v []*market.Print) graphql.Marshaler {
+			return ec.marshalNPrint2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐPrintᚄ(ctx, selections, v)
 		},
 		true,
 		true,
@@ -14001,7 +14002,7 @@ func (ec *executionContext) fieldContext_OrderBook_largeTrades(_ context.Context
 	return fc, nil
 }
 
-func (ec *executionContext) _OrderBook_flow(ctx context.Context, field graphql.CollectedField, obj *model.OrderBook) (ret graphql.Marshaler) {
+func (ec *executionContext) _OrderBook_flow(ctx context.Context, field graphql.CollectedField, obj *market.OrderBook) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -14013,8 +14014,8 @@ func (ec *executionContext) _OrderBook_flow(ctx context.Context, field graphql.C
 			return obj.Flow, nil
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v model.TradeFlow) graphql.Marshaler {
-			return ec.marshalNTradeFlow2githubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐTradeFlow(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v market.TradeFlow) graphql.Marshaler {
+			return ec.marshalNTradeFlow2githubᚗcomᚋchenakᚋhackernewsᚋmarketᚐTradeFlow(ctx, selections, v)
 		},
 		true,
 		true,
@@ -15545,7 +15546,7 @@ func (ec *executionContext) fieldContext_PaperTrade_gain(_ context.Context, fiel
 	return graphql.NewScalarFieldContext("PaperTrade", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _Print_id(ctx context.Context, field graphql.CollectedField, obj *model.Print) (ret graphql.Marshaler) {
+func (ec *executionContext) _Print_id(ctx context.Context, field graphql.CollectedField, obj *market.Print) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -15568,7 +15569,7 @@ func (ec *executionContext) fieldContext_Print_id(_ context.Context, field graph
 	return graphql.NewScalarFieldContext("Print", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _Print_t(ctx context.Context, field graphql.CollectedField, obj *model.Print) (ret graphql.Marshaler) {
+func (ec *executionContext) _Print_t(ctx context.Context, field graphql.CollectedField, obj *market.Print) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -15591,7 +15592,7 @@ func (ec *executionContext) fieldContext_Print_t(_ context.Context, field graphq
 	return graphql.NewScalarFieldContext("Print", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _Print_side(ctx context.Context, field graphql.CollectedField, obj *model.Print) (ret graphql.Marshaler) {
+func (ec *executionContext) _Print_side(ctx context.Context, field graphql.CollectedField, obj *market.Print) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -15614,7 +15615,7 @@ func (ec *executionContext) fieldContext_Print_side(_ context.Context, field gra
 	return graphql.NewScalarFieldContext("Print", field, false, false, errors.New("field of type String does not have child fields"))
 }
 
-func (ec *executionContext) _Print_price(ctx context.Context, field graphql.CollectedField, obj *model.Print) (ret graphql.Marshaler) {
+func (ec *executionContext) _Print_price(ctx context.Context, field graphql.CollectedField, obj *market.Print) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -15637,7 +15638,7 @@ func (ec *executionContext) fieldContext_Print_price(_ context.Context, field gr
 	return graphql.NewScalarFieldContext("Print", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _Print_size(ctx context.Context, field graphql.CollectedField, obj *model.Print) (ret graphql.Marshaler) {
+func (ec *executionContext) _Print_size(ctx context.Context, field graphql.CollectedField, obj *market.Print) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -15660,7 +15661,7 @@ func (ec *executionContext) fieldContext_Print_size(_ context.Context, field gra
 	return graphql.NewScalarFieldContext("Print", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _Print_notional(ctx context.Context, field graphql.CollectedField, obj *model.Print) (ret graphql.Marshaler) {
+func (ec *executionContext) _Print_notional(ctx context.Context, field graphql.CollectedField, obj *market.Print) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -15683,7 +15684,7 @@ func (ec *executionContext) fieldContext_Print_notional(_ context.Context, field
 	return graphql.NewScalarFieldContext("Print", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _Print_fills(ctx context.Context, field graphql.CollectedField, obj *model.Print) (ret graphql.Marshaler) {
+func (ec *executionContext) _Print_fills(ctx context.Context, field graphql.CollectedField, obj *market.Print) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -15706,7 +15707,7 @@ func (ec *executionContext) fieldContext_Print_fills(_ context.Context, field gr
 	return graphql.NewScalarFieldContext("Print", field, false, false, errors.New("field of type Int does not have child fields"))
 }
 
-func (ec *executionContext) _Print_large(ctx context.Context, field graphql.CollectedField, obj *model.Print) (ret graphql.Marshaler) {
+func (ec *executionContext) _Print_large(ctx context.Context, field graphql.CollectedField, obj *market.Print) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -15994,8 +15995,8 @@ func (ec *executionContext) _Query_orderBook(ctx context.Context, field graphql.
 			return ec.Resolvers.Query().OrderBook(ctx, fc.Args["name"].(string))
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v *model.OrderBook) graphql.Marshaler {
-			return ec.marshalOOrderBook2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐOrderBook(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v *market.OrderBook) graphql.Marshaler {
+			return ec.marshalOOrderBook2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐOrderBook(ctx, selections, v)
 		},
 		true,
 		false,
@@ -16038,8 +16039,8 @@ func (ec *executionContext) _Query_tradeBook(ctx context.Context, field graphql.
 			return ec.Resolvers.Query().TradeBook(ctx, fc.Args["name"].(string))
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v *model.TradeBook) graphql.Marshaler {
-			return ec.marshalOTradeBook2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐTradeBook(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v *market.TradeBook) graphql.Marshaler {
+			return ec.marshalOTradeBook2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐTradeBook(ctx, selections, v)
 		},
 		true,
 		false,
@@ -16538,7 +16539,7 @@ func (ec *executionContext) fieldContext_Rsi_d(_ context.Context, field graphql.
 	return graphql.NewScalarFieldContext("Rsi", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _Scorecard_name(ctx context.Context, field graphql.CollectedField, obj *model.Scorecard) (ret graphql.Marshaler) {
+func (ec *executionContext) _Scorecard_name(ctx context.Context, field graphql.CollectedField, obj *market.Scorecard) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -16561,7 +16562,7 @@ func (ec *executionContext) fieldContext_Scorecard_name(_ context.Context, field
 	return graphql.NewScalarFieldContext("Scorecard", field, false, false, errors.New("field of type String does not have child fields"))
 }
 
-func (ec *executionContext) _Scorecard_mult(ctx context.Context, field graphql.CollectedField, obj *model.Scorecard) (ret graphql.Marshaler) {
+func (ec *executionContext) _Scorecard_mult(ctx context.Context, field graphql.CollectedField, obj *market.Scorecard) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -16584,7 +16585,7 @@ func (ec *executionContext) fieldContext_Scorecard_mult(_ context.Context, field
 	return graphql.NewScalarFieldContext("Scorecard", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _Scorecard_cagr(ctx context.Context, field graphql.CollectedField, obj *model.Scorecard) (ret graphql.Marshaler) {
+func (ec *executionContext) _Scorecard_cagr(ctx context.Context, field graphql.CollectedField, obj *market.Scorecard) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -16607,7 +16608,7 @@ func (ec *executionContext) fieldContext_Scorecard_cagr(_ context.Context, field
 	return graphql.NewScalarFieldContext("Scorecard", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _Scorecard_sharpe(ctx context.Context, field graphql.CollectedField, obj *model.Scorecard) (ret graphql.Marshaler) {
+func (ec *executionContext) _Scorecard_sharpe(ctx context.Context, field graphql.CollectedField, obj *market.Scorecard) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -16630,7 +16631,7 @@ func (ec *executionContext) fieldContext_Scorecard_sharpe(_ context.Context, fie
 	return graphql.NewScalarFieldContext("Scorecard", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _Scorecard_sortino(ctx context.Context, field graphql.CollectedField, obj *model.Scorecard) (ret graphql.Marshaler) {
+func (ec *executionContext) _Scorecard_sortino(ctx context.Context, field graphql.CollectedField, obj *market.Scorecard) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -16653,7 +16654,7 @@ func (ec *executionContext) fieldContext_Scorecard_sortino(_ context.Context, fi
 	return graphql.NewScalarFieldContext("Scorecard", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _Scorecard_maxDd(ctx context.Context, field graphql.CollectedField, obj *model.Scorecard) (ret graphql.Marshaler) {
+func (ec *executionContext) _Scorecard_maxDd(ctx context.Context, field graphql.CollectedField, obj *market.Scorecard) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -16676,7 +16677,7 @@ func (ec *executionContext) fieldContext_Scorecard_maxDd(_ context.Context, fiel
 	return graphql.NewScalarFieldContext("Scorecard", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _Scorecard_calmar(ctx context.Context, field graphql.CollectedField, obj *model.Scorecard) (ret graphql.Marshaler) {
+func (ec *executionContext) _Scorecard_calmar(ctx context.Context, field graphql.CollectedField, obj *market.Scorecard) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -16699,7 +16700,7 @@ func (ec *executionContext) fieldContext_Scorecard_calmar(_ context.Context, fie
 	return graphql.NewScalarFieldContext("Scorecard", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _Scorecard_underwaterPct(ctx context.Context, field graphql.CollectedField, obj *model.Scorecard) (ret graphql.Marshaler) {
+func (ec *executionContext) _Scorecard_underwaterPct(ctx context.Context, field graphql.CollectedField, obj *market.Scorecard) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -16722,7 +16723,7 @@ func (ec *executionContext) fieldContext_Scorecard_underwaterPct(_ context.Conte
 	return graphql.NewScalarFieldContext("Scorecard", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _Scorecard_longestUnderwaterDays(ctx context.Context, field graphql.CollectedField, obj *model.Scorecard) (ret graphql.Marshaler) {
+func (ec *executionContext) _Scorecard_longestUnderwaterDays(ctx context.Context, field graphql.CollectedField, obj *market.Scorecard) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -16745,7 +16746,7 @@ func (ec *executionContext) fieldContext_Scorecard_longestUnderwaterDays(_ conte
 	return graphql.NewScalarFieldContext("Scorecard", field, false, false, errors.New("field of type Int does not have child fields"))
 }
 
-func (ec *executionContext) _Scorecard_upCapture(ctx context.Context, field graphql.CollectedField, obj *model.Scorecard) (ret graphql.Marshaler) {
+func (ec *executionContext) _Scorecard_upCapture(ctx context.Context, field graphql.CollectedField, obj *market.Scorecard) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -16768,7 +16769,7 @@ func (ec *executionContext) fieldContext_Scorecard_upCapture(_ context.Context, 
 	return graphql.NewScalarFieldContext("Scorecard", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _Scorecard_downCapture(ctx context.Context, field graphql.CollectedField, obj *model.Scorecard) (ret graphql.Marshaler) {
+func (ec *executionContext) _Scorecard_downCapture(ctx context.Context, field graphql.CollectedField, obj *market.Scorecard) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -16791,7 +16792,7 @@ func (ec *executionContext) fieldContext_Scorecard_downCapture(_ context.Context
 	return graphql.NewScalarFieldContext("Scorecard", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _Scorecard_deflatedSharpe(ctx context.Context, field graphql.CollectedField, obj *model.Scorecard) (ret graphql.Marshaler) {
+func (ec *executionContext) _Scorecard_deflatedSharpe(ctx context.Context, field graphql.CollectedField, obj *market.Scorecard) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -16814,7 +16815,7 @@ func (ec *executionContext) fieldContext_Scorecard_deflatedSharpe(_ context.Cont
 	return graphql.NewScalarFieldContext("Scorecard", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _Scorecard_beatsHoldP(ctx context.Context, field graphql.CollectedField, obj *model.Scorecard) (ret graphql.Marshaler) {
+func (ec *executionContext) _Scorecard_beatsHoldP(ctx context.Context, field graphql.CollectedField, obj *market.Scorecard) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -16837,7 +16838,7 @@ func (ec *executionContext) fieldContext_Scorecard_beatsHoldP(_ context.Context,
 	return graphql.NewScalarFieldContext("Scorecard", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _Scorecard_beatsHoldPAdj(ctx context.Context, field graphql.CollectedField, obj *model.Scorecard) (ret graphql.Marshaler) {
+func (ec *executionContext) _Scorecard_beatsHoldPAdj(ctx context.Context, field graphql.CollectedField, obj *market.Scorecard) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -16860,7 +16861,7 @@ func (ec *executionContext) fieldContext_Scorecard_beatsHoldPAdj(_ context.Conte
 	return graphql.NewScalarFieldContext("Scorecard", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _Scorecard_exposure(ctx context.Context, field graphql.CollectedField, obj *model.Scorecard) (ret graphql.Marshaler) {
+func (ec *executionContext) _Scorecard_exposure(ctx context.Context, field graphql.CollectedField, obj *market.Scorecard) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -16883,7 +16884,7 @@ func (ec *executionContext) fieldContext_Scorecard_exposure(_ context.Context, f
 	return graphql.NewScalarFieldContext("Scorecard", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _Scorecard_costPerSide(ctx context.Context, field graphql.CollectedField, obj *model.Scorecard) (ret graphql.Marshaler) {
+func (ec *executionContext) _Scorecard_costPerSide(ctx context.Context, field graphql.CollectedField, obj *market.Scorecard) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -17021,7 +17022,7 @@ func (ec *executionContext) fieldContext_Sell_amb99(_ context.Context, field gra
 	return graphql.NewScalarFieldContext("Sell", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _Sensitivity_base(ctx context.Context, field graphql.CollectedField, obj *model.Sensitivity) (ret graphql.Marshaler) {
+func (ec *executionContext) _Sensitivity_base(ctx context.Context, field graphql.CollectedField, obj *market.Sensitivity) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -17033,8 +17034,8 @@ func (ec *executionContext) _Sensitivity_base(ctx context.Context, field graphql
 			return obj.Base, nil
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v *model.SweepResult) graphql.Marshaler {
-			return ec.marshalNSweepResult2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐSweepResult(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v *market.SweepResult) graphql.Marshaler {
+			return ec.marshalNSweepResult2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐSweepResult(ctx, selections, v)
 		},
 		true,
 		true,
@@ -17053,7 +17054,7 @@ func (ec *executionContext) fieldContext_Sensitivity_base(_ context.Context, fie
 	return fc, nil
 }
 
-func (ec *executionContext) _Sensitivity_rows(ctx context.Context, field graphql.CollectedField, obj *model.Sensitivity) (ret graphql.Marshaler) {
+func (ec *executionContext) _Sensitivity_rows(ctx context.Context, field graphql.CollectedField, obj *market.Sensitivity) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -17065,8 +17066,8 @@ func (ec *executionContext) _Sensitivity_rows(ctx context.Context, field graphql
 			return obj.Rows, nil
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v []*model.SweepRow) graphql.Marshaler {
-			return ec.marshalNSweepRow2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐSweepRowᚄ(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v []*market.SweepRow) graphql.Marshaler {
+			return ec.marshalNSweepRow2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐSweepRowᚄ(ctx, selections, v)
 		},
 		true,
 		true,
@@ -17085,7 +17086,7 @@ func (ec *executionContext) fieldContext_Sensitivity_rows(_ context.Context, fie
 	return fc, nil
 }
 
-func (ec *executionContext) _Sensitivity_sharpeMin(ctx context.Context, field graphql.CollectedField, obj *model.Sensitivity) (ret graphql.Marshaler) {
+func (ec *executionContext) _Sensitivity_sharpeMin(ctx context.Context, field graphql.CollectedField, obj *market.Sensitivity) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -17108,7 +17109,7 @@ func (ec *executionContext) fieldContext_Sensitivity_sharpeMin(_ context.Context
 	return graphql.NewScalarFieldContext("Sensitivity", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _Sensitivity_sharpeMax(ctx context.Context, field graphql.CollectedField, obj *model.Sensitivity) (ret graphql.Marshaler) {
+func (ec *executionContext) _Sensitivity_sharpeMax(ctx context.Context, field graphql.CollectedField, obj *market.Sensitivity) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -17131,7 +17132,7 @@ func (ec *executionContext) fieldContext_Sensitivity_sharpeMax(_ context.Context
 	return graphql.NewScalarFieldContext("Sensitivity", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _Sensitivity_worstMultChange(ctx context.Context, field graphql.CollectedField, obj *model.Sensitivity) (ret graphql.Marshaler) {
+func (ec *executionContext) _Sensitivity_worstMultChange(ctx context.Context, field graphql.CollectedField, obj *market.Sensitivity) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -17154,7 +17155,7 @@ func (ec *executionContext) fieldContext_Sensitivity_worstMultChange(_ context.C
 	return graphql.NewScalarFieldContext("Sensitivity", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _SignalHitRate_kind(ctx context.Context, field graphql.CollectedField, obj *model.SignalHitRate) (ret graphql.Marshaler) {
+func (ec *executionContext) _SignalHitRate_kind(ctx context.Context, field graphql.CollectedField, obj *market.SignalHitRate) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -17177,7 +17178,7 @@ func (ec *executionContext) fieldContext_SignalHitRate_kind(_ context.Context, f
 	return graphql.NewScalarFieldContext("SignalHitRate", field, false, false, errors.New("field of type String does not have child fields"))
 }
 
-func (ec *executionContext) _SignalHitRate_events(ctx context.Context, field graphql.CollectedField, obj *model.SignalHitRate) (ret graphql.Marshaler) {
+func (ec *executionContext) _SignalHitRate_events(ctx context.Context, field graphql.CollectedField, obj *market.SignalHitRate) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -17200,7 +17201,7 @@ func (ec *executionContext) fieldContext_SignalHitRate_events(_ context.Context,
 	return graphql.NewScalarFieldContext("SignalHitRate", field, false, false, errors.New("field of type Int does not have child fields"))
 }
 
-func (ec *executionContext) _SignalHitRate_hits(ctx context.Context, field graphql.CollectedField, obj *model.SignalHitRate) (ret graphql.Marshaler) {
+func (ec *executionContext) _SignalHitRate_hits(ctx context.Context, field graphql.CollectedField, obj *market.SignalHitRate) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -17223,7 +17224,7 @@ func (ec *executionContext) fieldContext_SignalHitRate_hits(_ context.Context, f
 	return graphql.NewScalarFieldContext("SignalHitRate", field, false, false, errors.New("field of type Int does not have child fields"))
 }
 
-func (ec *executionContext) _SignalHitRate_rate(ctx context.Context, field graphql.CollectedField, obj *model.SignalHitRate) (ret graphql.Marshaler) {
+func (ec *executionContext) _SignalHitRate_rate(ctx context.Context, field graphql.CollectedField, obj *market.SignalHitRate) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -17246,7 +17247,7 @@ func (ec *executionContext) fieldContext_SignalHitRate_rate(_ context.Context, f
 	return graphql.NewScalarFieldContext("SignalHitRate", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _SignalHitRate_ciLow(ctx context.Context, field graphql.CollectedField, obj *model.SignalHitRate) (ret graphql.Marshaler) {
+func (ec *executionContext) _SignalHitRate_ciLow(ctx context.Context, field graphql.CollectedField, obj *market.SignalHitRate) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -17269,7 +17270,7 @@ func (ec *executionContext) fieldContext_SignalHitRate_ciLow(_ context.Context, 
 	return graphql.NewScalarFieldContext("SignalHitRate", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _SignalHitRate_ciHigh(ctx context.Context, field graphql.CollectedField, obj *model.SignalHitRate) (ret graphql.Marshaler) {
+func (ec *executionContext) _SignalHitRate_ciHigh(ctx context.Context, field graphql.CollectedField, obj *market.SignalHitRate) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -17292,7 +17293,7 @@ func (ec *executionContext) fieldContext_SignalHitRate_ciHigh(_ context.Context,
 	return graphql.NewScalarFieldContext("SignalHitRate", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _SignalHitRate_baseRate(ctx context.Context, field graphql.CollectedField, obj *model.SignalHitRate) (ret graphql.Marshaler) {
+func (ec *executionContext) _SignalHitRate_baseRate(ctx context.Context, field graphql.CollectedField, obj *market.SignalHitRate) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -17315,7 +17316,7 @@ func (ec *executionContext) fieldContext_SignalHitRate_baseRate(_ context.Contex
 	return graphql.NewScalarFieldContext("SignalHitRate", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _SignalHitRate_pending(ctx context.Context, field graphql.CollectedField, obj *model.SignalHitRate) (ret graphql.Marshaler) {
+func (ec *executionContext) _SignalHitRate_pending(ctx context.Context, field graphql.CollectedField, obj *market.SignalHitRate) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -17338,7 +17339,7 @@ func (ec *executionContext) fieldContext_SignalHitRate_pending(_ context.Context
 	return graphql.NewScalarFieldContext("SignalHitRate", field, false, false, errors.New("field of type Int does not have child fields"))
 }
 
-func (ec *executionContext) _SignalIntegrity_logged(ctx context.Context, field graphql.CollectedField, obj *model.SignalIntegrity) (ret graphql.Marshaler) {
+func (ec *executionContext) _SignalIntegrity_logged(ctx context.Context, field graphql.CollectedField, obj *market.SignalIntegrity) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -17361,7 +17362,7 @@ func (ec *executionContext) fieldContext_SignalIntegrity_logged(_ context.Contex
 	return graphql.NewScalarFieldContext("SignalIntegrity", field, false, false, errors.New("field of type Int does not have child fields"))
 }
 
-func (ec *executionContext) _SignalIntegrity_live(ctx context.Context, field graphql.CollectedField, obj *model.SignalIntegrity) (ret graphql.Marshaler) {
+func (ec *executionContext) _SignalIntegrity_live(ctx context.Context, field graphql.CollectedField, obj *market.SignalIntegrity) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -17384,7 +17385,7 @@ func (ec *executionContext) fieldContext_SignalIntegrity_live(_ context.Context,
 	return graphql.NewScalarFieldContext("SignalIntegrity", field, false, false, errors.New("field of type Int does not have child fields"))
 }
 
-func (ec *executionContext) _SignalIntegrity_backfilled(ctx context.Context, field graphql.CollectedField, obj *model.SignalIntegrity) (ret graphql.Marshaler) {
+func (ec *executionContext) _SignalIntegrity_backfilled(ctx context.Context, field graphql.CollectedField, obj *market.SignalIntegrity) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -17407,7 +17408,7 @@ func (ec *executionContext) fieldContext_SignalIntegrity_backfilled(_ context.Co
 	return graphql.NewScalarFieldContext("SignalIntegrity", field, false, false, errors.New("field of type Int does not have child fields"))
 }
 
-func (ec *executionContext) _SignalIntegrity_late(ctx context.Context, field graphql.CollectedField, obj *model.SignalIntegrity) (ret graphql.Marshaler) {
+func (ec *executionContext) _SignalIntegrity_late(ctx context.Context, field graphql.CollectedField, obj *market.SignalIntegrity) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -17430,7 +17431,7 @@ func (ec *executionContext) fieldContext_SignalIntegrity_late(_ context.Context,
 	return graphql.NewScalarFieldContext("SignalIntegrity", field, false, false, errors.New("field of type Int does not have child fields"))
 }
 
-func (ec *executionContext) _SignalIntegrity_vanished(ctx context.Context, field graphql.CollectedField, obj *model.SignalIntegrity) (ret graphql.Marshaler) {
+func (ec *executionContext) _SignalIntegrity_vanished(ctx context.Context, field graphql.CollectedField, obj *market.SignalIntegrity) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -17453,7 +17454,7 @@ func (ec *executionContext) fieldContext_SignalIntegrity_vanished(_ context.Cont
 	return graphql.NewScalarFieldContext("SignalIntegrity", field, false, false, errors.New("field of type Int does not have child fields"))
 }
 
-func (ec *executionContext) _SignalIntegrity_firstLoggedMs(ctx context.Context, field graphql.CollectedField, obj *model.SignalIntegrity) (ret graphql.Marshaler) {
+func (ec *executionContext) _SignalIntegrity_firstLoggedMs(ctx context.Context, field graphql.CollectedField, obj *market.SignalIntegrity) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -17476,7 +17477,7 @@ func (ec *executionContext) fieldContext_SignalIntegrity_firstLoggedMs(_ context
 	return graphql.NewScalarFieldContext("SignalIntegrity", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _SignalIntegrity_liveSinceMs(ctx context.Context, field graphql.CollectedField, obj *model.SignalIntegrity) (ret graphql.Marshaler) {
+func (ec *executionContext) _SignalIntegrity_liveSinceMs(ctx context.Context, field graphql.CollectedField, obj *market.SignalIntegrity) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -17545,7 +17546,7 @@ func (ec *executionContext) fieldContext_Smallmome_ci(_ context.Context, field g
 	return graphql.NewScalarFieldContext("Smallmome", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _StressWindow_start(ctx context.Context, field graphql.CollectedField, obj *model.StressWindow) (ret graphql.Marshaler) {
+func (ec *executionContext) _StressWindow_start(ctx context.Context, field graphql.CollectedField, obj *market.StressWindow) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -17568,7 +17569,7 @@ func (ec *executionContext) fieldContext_StressWindow_start(_ context.Context, f
 	return graphql.NewScalarFieldContext("StressWindow", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _StressWindow_end(ctx context.Context, field graphql.CollectedField, obj *model.StressWindow) (ret graphql.Marshaler) {
+func (ec *executionContext) _StressWindow_end(ctx context.Context, field graphql.CollectedField, obj *market.StressWindow) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -17591,7 +17592,7 @@ func (ec *executionContext) fieldContext_StressWindow_end(_ context.Context, fie
 	return graphql.NewScalarFieldContext("StressWindow", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _StressWindow_depth(ctx context.Context, field graphql.CollectedField, obj *model.StressWindow) (ret graphql.Marshaler) {
+func (ec *executionContext) _StressWindow_depth(ctx context.Context, field graphql.CollectedField, obj *market.StressWindow) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -17614,7 +17615,7 @@ func (ec *executionContext) fieldContext_StressWindow_depth(_ context.Context, f
 	return graphql.NewScalarFieldContext("StressWindow", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _StressWindow_returns(ctx context.Context, field graphql.CollectedField, obj *model.StressWindow) (ret graphql.Marshaler) {
+func (ec *executionContext) _StressWindow_returns(ctx context.Context, field graphql.CollectedField, obj *market.StressWindow) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -17626,8 +17627,8 @@ func (ec *executionContext) _StressWindow_returns(ctx context.Context, field gra
 			return obj.Returns, nil
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v []*model.NamedValue) graphql.Marshaler {
-			return ec.marshalNNamedValue2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐNamedValueᚄ(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v []*market.NamedValue) graphql.Marshaler {
+			return ec.marshalNNamedValue2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐNamedValueᚄ(ctx, selections, v)
 		},
 		true,
 		true,
@@ -17646,7 +17647,7 @@ func (ec *executionContext) fieldContext_StressWindow_returns(_ context.Context,
 	return fc, nil
 }
 
-func (ec *executionContext) _SweepResult_mult(ctx context.Context, field graphql.CollectedField, obj *model.SweepResult) (ret graphql.Marshaler) {
+func (ec *executionContext) _SweepResult_mult(ctx context.Context, field graphql.CollectedField, obj *market.SweepResult) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -17669,7 +17670,7 @@ func (ec *executionContext) fieldContext_SweepResult_mult(_ context.Context, fie
 	return graphql.NewScalarFieldContext("SweepResult", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _SweepResult_sharpe(ctx context.Context, field graphql.CollectedField, obj *model.SweepResult) (ret graphql.Marshaler) {
+func (ec *executionContext) _SweepResult_sharpe(ctx context.Context, field graphql.CollectedField, obj *market.SweepResult) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -17692,7 +17693,7 @@ func (ec *executionContext) fieldContext_SweepResult_sharpe(_ context.Context, f
 	return graphql.NewScalarFieldContext("SweepResult", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _SweepResult_maxDd(ctx context.Context, field graphql.CollectedField, obj *model.SweepResult) (ret graphql.Marshaler) {
+func (ec *executionContext) _SweepResult_maxDd(ctx context.Context, field graphql.CollectedField, obj *market.SweepResult) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -17715,7 +17716,7 @@ func (ec *executionContext) fieldContext_SweepResult_maxDd(_ context.Context, fi
 	return graphql.NewScalarFieldContext("SweepResult", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _SweepRow_param(ctx context.Context, field graphql.CollectedField, obj *model.SweepRow) (ret graphql.Marshaler) {
+func (ec *executionContext) _SweepRow_param(ctx context.Context, field graphql.CollectedField, obj *market.SweepRow) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -17738,7 +17739,7 @@ func (ec *executionContext) fieldContext_SweepRow_param(_ context.Context, field
 	return graphql.NewScalarFieldContext("SweepRow", field, false, false, errors.New("field of type String does not have child fields"))
 }
 
-func (ec *executionContext) _SweepRow_factor(ctx context.Context, field graphql.CollectedField, obj *model.SweepRow) (ret graphql.Marshaler) {
+func (ec *executionContext) _SweepRow_factor(ctx context.Context, field graphql.CollectedField, obj *market.SweepRow) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -17761,7 +17762,7 @@ func (ec *executionContext) fieldContext_SweepRow_factor(_ context.Context, fiel
 	return graphql.NewScalarFieldContext("SweepRow", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _SweepRow_value(ctx context.Context, field graphql.CollectedField, obj *model.SweepRow) (ret graphql.Marshaler) {
+func (ec *executionContext) _SweepRow_value(ctx context.Context, field graphql.CollectedField, obj *market.SweepRow) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -17784,7 +17785,7 @@ func (ec *executionContext) fieldContext_SweepRow_value(_ context.Context, field
 	return graphql.NewScalarFieldContext("SweepRow", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _SweepRow_mult(ctx context.Context, field graphql.CollectedField, obj *model.SweepRow) (ret graphql.Marshaler) {
+func (ec *executionContext) _SweepRow_mult(ctx context.Context, field graphql.CollectedField, obj *market.SweepRow) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -17807,7 +17808,7 @@ func (ec *executionContext) fieldContext_SweepRow_mult(_ context.Context, field 
 	return graphql.NewScalarFieldContext("SweepRow", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _SweepRow_sharpe(ctx context.Context, field graphql.CollectedField, obj *model.SweepRow) (ret graphql.Marshaler) {
+func (ec *executionContext) _SweepRow_sharpe(ctx context.Context, field graphql.CollectedField, obj *market.SweepRow) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -17830,7 +17831,7 @@ func (ec *executionContext) fieldContext_SweepRow_sharpe(_ context.Context, fiel
 	return graphql.NewScalarFieldContext("SweepRow", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _SweepRow_maxDd(ctx context.Context, field graphql.CollectedField, obj *model.SweepRow) (ret graphql.Marshaler) {
+func (ec *executionContext) _SweepRow_maxDd(ctx context.Context, field graphql.CollectedField, obj *market.SweepRow) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -17899,7 +17900,7 @@ func (ec *executionContext) fieldContext_Symbols_stocks(_ context.Context, field
 	return graphql.NewScalarFieldContext("Symbols", field, false, false, errors.New("field of type String does not have child fields"))
 }
 
-func (ec *executionContext) _TradeBook_name(ctx context.Context, field graphql.CollectedField, obj *model.TradeBook) (ret graphql.Marshaler) {
+func (ec *executionContext) _TradeBook_name(ctx context.Context, field graphql.CollectedField, obj *market.TradeBook) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -17922,7 +17923,7 @@ func (ec *executionContext) fieldContext_TradeBook_name(_ context.Context, field
 	return graphql.NewScalarFieldContext("TradeBook", field, false, false, errors.New("field of type String does not have child fields"))
 }
 
-func (ec *executionContext) _TradeBook_source(ctx context.Context, field graphql.CollectedField, obj *model.TradeBook) (ret graphql.Marshaler) {
+func (ec *executionContext) _TradeBook_source(ctx context.Context, field graphql.CollectedField, obj *market.TradeBook) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -17945,7 +17946,7 @@ func (ec *executionContext) fieldContext_TradeBook_source(_ context.Context, fie
 	return graphql.NewScalarFieldContext("TradeBook", field, false, false, errors.New("field of type String does not have child fields"))
 }
 
-func (ec *executionContext) _TradeBook_t(ctx context.Context, field graphql.CollectedField, obj *model.TradeBook) (ret graphql.Marshaler) {
+func (ec *executionContext) _TradeBook_t(ctx context.Context, field graphql.CollectedField, obj *market.TradeBook) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -17968,7 +17969,7 @@ func (ec *executionContext) fieldContext_TradeBook_t(_ context.Context, field gr
 	return graphql.NewScalarFieldContext("TradeBook", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _TradeBook_updatedAt(ctx context.Context, field graphql.CollectedField, obj *model.TradeBook) (ret graphql.Marshaler) {
+func (ec *executionContext) _TradeBook_updatedAt(ctx context.Context, field graphql.CollectedField, obj *market.TradeBook) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -17991,7 +17992,7 @@ func (ec *executionContext) fieldContext_TradeBook_updatedAt(_ context.Context, 
 	return graphql.NewScalarFieldContext("TradeBook", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _TradeBook_everyMs(ctx context.Context, field graphql.CollectedField, obj *model.TradeBook) (ret graphql.Marshaler) {
+func (ec *executionContext) _TradeBook_everyMs(ctx context.Context, field graphql.CollectedField, obj *market.TradeBook) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -18014,7 +18015,7 @@ func (ec *executionContext) fieldContext_TradeBook_everyMs(_ context.Context, fi
 	return graphql.NewScalarFieldContext("TradeBook", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _TradeBook_last(ctx context.Context, field graphql.CollectedField, obj *model.TradeBook) (ret graphql.Marshaler) {
+func (ec *executionContext) _TradeBook_last(ctx context.Context, field graphql.CollectedField, obj *market.TradeBook) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -18037,7 +18038,7 @@ func (ec *executionContext) fieldContext_TradeBook_last(_ context.Context, field
 	return graphql.NewScalarFieldContext("TradeBook", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _TradeBook_ranges(ctx context.Context, field graphql.CollectedField, obj *model.TradeBook) (ret graphql.Marshaler) {
+func (ec *executionContext) _TradeBook_ranges(ctx context.Context, field graphql.CollectedField, obj *market.TradeBook) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -18049,8 +18050,8 @@ func (ec *executionContext) _TradeBook_ranges(ctx context.Context, field graphql
 			return obj.Ranges, nil
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v []*model.TradeBookRange) graphql.Marshaler {
-			return ec.marshalNTradeBookRange2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐTradeBookRangeᚄ(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v []*market.TradeBookRange) graphql.Marshaler {
+			return ec.marshalNTradeBookRange2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐTradeBookRangeᚄ(ctx, selections, v)
 		},
 		true,
 		true,
@@ -18069,7 +18070,7 @@ func (ec *executionContext) fieldContext_TradeBook_ranges(_ context.Context, fie
 	return fc, nil
 }
 
-func (ec *executionContext) _TradeBook_minutes(ctx context.Context, field graphql.CollectedField, obj *model.TradeBook) (ret graphql.Marshaler) {
+func (ec *executionContext) _TradeBook_minutes(ctx context.Context, field graphql.CollectedField, obj *market.TradeBook) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -18081,8 +18082,8 @@ func (ec *executionContext) _TradeBook_minutes(ctx context.Context, field graphq
 			return obj.Minutes, nil
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v []*model.TradeBookMinute) graphql.Marshaler {
-			return ec.marshalNTradeBookMinute2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐTradeBookMinuteᚄ(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v []*market.TradeBookMinute) graphql.Marshaler {
+			return ec.marshalNTradeBookMinute2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐTradeBookMinuteᚄ(ctx, selections, v)
 		},
 		true,
 		true,
@@ -18101,7 +18102,7 @@ func (ec *executionContext) fieldContext_TradeBook_minutes(_ context.Context, fi
 	return fc, nil
 }
 
-func (ec *executionContext) _TradeBookGroup_bucketSize(ctx context.Context, field graphql.CollectedField, obj *model.TradeBookGroup) (ret graphql.Marshaler) {
+func (ec *executionContext) _TradeBookGroup_bucketSize(ctx context.Context, field graphql.CollectedField, obj *market.TradeBookGroup) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -18124,7 +18125,7 @@ func (ec *executionContext) fieldContext_TradeBookGroup_bucketSize(_ context.Con
 	return graphql.NewScalarFieldContext("TradeBookGroup", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _TradeBookGroup_mostTraded(ctx context.Context, field graphql.CollectedField, obj *model.TradeBookGroup) (ret graphql.Marshaler) {
+func (ec *executionContext) _TradeBookGroup_mostTraded(ctx context.Context, field graphql.CollectedField, obj *market.TradeBookGroup) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -18147,7 +18148,7 @@ func (ec *executionContext) fieldContext_TradeBookGroup_mostTraded(_ context.Con
 	return graphql.NewScalarFieldContext("TradeBookGroup", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _TradeBookGroup_rows(ctx context.Context, field graphql.CollectedField, obj *model.TradeBookGroup) (ret graphql.Marshaler) {
+func (ec *executionContext) _TradeBookGroup_rows(ctx context.Context, field graphql.CollectedField, obj *market.TradeBookGroup) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -18159,8 +18160,8 @@ func (ec *executionContext) _TradeBookGroup_rows(ctx context.Context, field grap
 			return obj.Rows, nil
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v []*model.TradeBookRow) graphql.Marshaler {
-			return ec.marshalNTradeBookRow2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐTradeBookRowᚄ(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v []*market.TradeBookRow) graphql.Marshaler {
+			return ec.marshalNTradeBookRow2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐTradeBookRowᚄ(ctx, selections, v)
 		},
 		true,
 		true,
@@ -18179,7 +18180,7 @@ func (ec *executionContext) fieldContext_TradeBookGroup_rows(_ context.Context, 
 	return fc, nil
 }
 
-func (ec *executionContext) _TradeBookMinute_t(ctx context.Context, field graphql.CollectedField, obj *model.TradeBookMinute) (ret graphql.Marshaler) {
+func (ec *executionContext) _TradeBookMinute_t(ctx context.Context, field graphql.CollectedField, obj *market.TradeBookMinute) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -18202,7 +18203,7 @@ func (ec *executionContext) fieldContext_TradeBookMinute_t(_ context.Context, fi
 	return graphql.NewScalarFieldContext("TradeBookMinute", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _TradeBookMinute_open(ctx context.Context, field graphql.CollectedField, obj *model.TradeBookMinute) (ret graphql.Marshaler) {
+func (ec *executionContext) _TradeBookMinute_open(ctx context.Context, field graphql.CollectedField, obj *market.TradeBookMinute) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -18225,7 +18226,7 @@ func (ec *executionContext) fieldContext_TradeBookMinute_open(_ context.Context,
 	return graphql.NewScalarFieldContext("TradeBookMinute", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _TradeBookMinute_close(ctx context.Context, field graphql.CollectedField, obj *model.TradeBookMinute) (ret graphql.Marshaler) {
+func (ec *executionContext) _TradeBookMinute_close(ctx context.Context, field graphql.CollectedField, obj *market.TradeBookMinute) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -18248,7 +18249,7 @@ func (ec *executionContext) fieldContext_TradeBookMinute_close(_ context.Context
 	return graphql.NewScalarFieldContext("TradeBookMinute", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _TradeBookMinute_shares(ctx context.Context, field graphql.CollectedField, obj *model.TradeBookMinute) (ret graphql.Marshaler) {
+func (ec *executionContext) _TradeBookMinute_shares(ctx context.Context, field graphql.CollectedField, obj *market.TradeBookMinute) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -18271,7 +18272,7 @@ func (ec *executionContext) fieldContext_TradeBookMinute_shares(_ context.Contex
 	return graphql.NewScalarFieldContext("TradeBookMinute", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _TradeBookRange_days(ctx context.Context, field graphql.CollectedField, obj *model.TradeBookRange) (ret graphql.Marshaler) {
+func (ec *executionContext) _TradeBookRange_days(ctx context.Context, field graphql.CollectedField, obj *market.TradeBookRange) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -18294,7 +18295,7 @@ func (ec *executionContext) fieldContext_TradeBookRange_days(_ context.Context, 
 	return graphql.NewScalarFieldContext("TradeBookRange", field, false, false, errors.New("field of type Int does not have child fields"))
 }
 
-func (ec *executionContext) _TradeBookRange_from(ctx context.Context, field graphql.CollectedField, obj *model.TradeBookRange) (ret graphql.Marshaler) {
+func (ec *executionContext) _TradeBookRange_from(ctx context.Context, field graphql.CollectedField, obj *market.TradeBookRange) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -18317,7 +18318,7 @@ func (ec *executionContext) fieldContext_TradeBookRange_from(_ context.Context, 
 	return graphql.NewScalarFieldContext("TradeBookRange", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _TradeBookRange_shares(ctx context.Context, field graphql.CollectedField, obj *model.TradeBookRange) (ret graphql.Marshaler) {
+func (ec *executionContext) _TradeBookRange_shares(ctx context.Context, field graphql.CollectedField, obj *market.TradeBookRange) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -18340,7 +18341,7 @@ func (ec *executionContext) fieldContext_TradeBookRange_shares(_ context.Context
 	return graphql.NewScalarFieldContext("TradeBookRange", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _TradeBookRange_groups(ctx context.Context, field graphql.CollectedField, obj *model.TradeBookRange) (ret graphql.Marshaler) {
+func (ec *executionContext) _TradeBookRange_groups(ctx context.Context, field graphql.CollectedField, obj *market.TradeBookRange) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -18352,8 +18353,8 @@ func (ec *executionContext) _TradeBookRange_groups(ctx context.Context, field gr
 			return obj.Groups, nil
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v []*model.TradeBookGroup) graphql.Marshaler {
-			return ec.marshalNTradeBookGroup2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐTradeBookGroupᚄ(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v []*market.TradeBookGroup) graphql.Marshaler {
+			return ec.marshalNTradeBookGroup2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐTradeBookGroupᚄ(ctx, selections, v)
 		},
 		true,
 		true,
@@ -18372,7 +18373,7 @@ func (ec *executionContext) fieldContext_TradeBookRange_groups(_ context.Context
 	return fc, nil
 }
 
-func (ec *executionContext) _TradeBookRow_price(ctx context.Context, field graphql.CollectedField, obj *model.TradeBookRow) (ret graphql.Marshaler) {
+func (ec *executionContext) _TradeBookRow_price(ctx context.Context, field graphql.CollectedField, obj *market.TradeBookRow) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -18395,7 +18396,7 @@ func (ec *executionContext) fieldContext_TradeBookRow_price(_ context.Context, f
 	return graphql.NewScalarFieldContext("TradeBookRow", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _TradeBookRow_shares(ctx context.Context, field graphql.CollectedField, obj *model.TradeBookRow) (ret graphql.Marshaler) {
+func (ec *executionContext) _TradeBookRow_shares(ctx context.Context, field graphql.CollectedField, obj *market.TradeBookRow) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -18418,7 +18419,7 @@ func (ec *executionContext) fieldContext_TradeBookRow_shares(_ context.Context, 
 	return graphql.NewScalarFieldContext("TradeBookRow", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _TradeFlow_seconds(ctx context.Context, field graphql.CollectedField, obj *model.TradeFlow) (ret graphql.Marshaler) {
+func (ec *executionContext) _TradeFlow_seconds(ctx context.Context, field graphql.CollectedField, obj *market.TradeFlow) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -18441,7 +18442,7 @@ func (ec *executionContext) fieldContext_TradeFlow_seconds(_ context.Context, fi
 	return graphql.NewScalarFieldContext("TradeFlow", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _TradeFlow_buy(ctx context.Context, field graphql.CollectedField, obj *model.TradeFlow) (ret graphql.Marshaler) {
+func (ec *executionContext) _TradeFlow_buy(ctx context.Context, field graphql.CollectedField, obj *market.TradeFlow) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -18464,7 +18465,7 @@ func (ec *executionContext) fieldContext_TradeFlow_buy(_ context.Context, field 
 	return graphql.NewScalarFieldContext("TradeFlow", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _TradeFlow_sell(ctx context.Context, field graphql.CollectedField, obj *model.TradeFlow) (ret graphql.Marshaler) {
+func (ec *executionContext) _TradeFlow_sell(ctx context.Context, field graphql.CollectedField, obj *market.TradeFlow) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -18487,7 +18488,7 @@ func (ec *executionContext) fieldContext_TradeFlow_sell(_ context.Context, field
 	return graphql.NewScalarFieldContext("TradeFlow", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _TradeFlow_largeBuy(ctx context.Context, field graphql.CollectedField, obj *model.TradeFlow) (ret graphql.Marshaler) {
+func (ec *executionContext) _TradeFlow_largeBuy(ctx context.Context, field graphql.CollectedField, obj *market.TradeFlow) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -18510,7 +18511,7 @@ func (ec *executionContext) fieldContext_TradeFlow_largeBuy(_ context.Context, f
 	return graphql.NewScalarFieldContext("TradeFlow", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _TradeFlow_largeSell(ctx context.Context, field graphql.CollectedField, obj *model.TradeFlow) (ret graphql.Marshaler) {
+func (ec *executionContext) _TradeFlow_largeSell(ctx context.Context, field graphql.CollectedField, obj *market.TradeFlow) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -18533,7 +18534,7 @@ func (ec *executionContext) fieldContext_TradeFlow_largeSell(_ context.Context, 
 	return graphql.NewScalarFieldContext("TradeFlow", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _TradeFlow_prints(ctx context.Context, field graphql.CollectedField, obj *model.TradeFlow) (ret graphql.Marshaler) {
+func (ec *executionContext) _TradeFlow_prints(ctx context.Context, field graphql.CollectedField, obj *market.TradeFlow) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -18611,7 +18612,7 @@ func (ec *executionContext) fieldContext_User_balance(_ context.Context, field g
 	return fc, nil
 }
 
-func (ec *executionContext) _Validation_nTrials(ctx context.Context, field graphql.CollectedField, obj *model.Validation) (ret graphql.Marshaler) {
+func (ec *executionContext) _Validation_nTrials(ctx context.Context, field graphql.CollectedField, obj *market.Validation) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -18634,7 +18635,7 @@ func (ec *executionContext) fieldContext_Validation_nTrials(_ context.Context, f
 	return graphql.NewScalarFieldContext("Validation", field, false, false, errors.New("field of type Int does not have child fields"))
 }
 
-func (ec *executionContext) _Validation_periodsPerYear(ctx context.Context, field graphql.CollectedField, obj *model.Validation) (ret graphql.Marshaler) {
+func (ec *executionContext) _Validation_periodsPerYear(ctx context.Context, field graphql.CollectedField, obj *market.Validation) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -18657,7 +18658,7 @@ func (ec *executionContext) fieldContext_Validation_periodsPerYear(_ context.Con
 	return graphql.NewScalarFieldContext("Validation", field, false, false, errors.New("field of type Int does not have child fields"))
 }
 
-func (ec *executionContext) _Validation_scorecards(ctx context.Context, field graphql.CollectedField, obj *model.Validation) (ret graphql.Marshaler) {
+func (ec *executionContext) _Validation_scorecards(ctx context.Context, field graphql.CollectedField, obj *market.Validation) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -18669,8 +18670,8 @@ func (ec *executionContext) _Validation_scorecards(ctx context.Context, field gr
 			return obj.Scorecards, nil
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v []*model.Scorecard) graphql.Marshaler {
-			return ec.marshalNScorecard2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐScorecardᚄ(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v []*market.Scorecard) graphql.Marshaler {
+			return ec.marshalNScorecard2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐScorecardᚄ(ctx, selections, v)
 		},
 		true,
 		true,
@@ -18689,7 +18690,7 @@ func (ec *executionContext) fieldContext_Validation_scorecards(_ context.Context
 	return fc, nil
 }
 
-func (ec *executionContext) _Validation_stress(ctx context.Context, field graphql.CollectedField, obj *model.Validation) (ret graphql.Marshaler) {
+func (ec *executionContext) _Validation_stress(ctx context.Context, field graphql.CollectedField, obj *market.Validation) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -18701,8 +18702,8 @@ func (ec *executionContext) _Validation_stress(ctx context.Context, field graphq
 			return obj.Stress, nil
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v []*model.StressWindow) graphql.Marshaler {
-			return ec.marshalNStressWindow2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐStressWindowᚄ(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v []*market.StressWindow) graphql.Marshaler {
+			return ec.marshalNStressWindow2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐStressWindowᚄ(ctx, selections, v)
 		},
 		true,
 		true,
@@ -18721,7 +18722,7 @@ func (ec *executionContext) fieldContext_Validation_stress(_ context.Context, fi
 	return fc, nil
 }
 
-func (ec *executionContext) _Validation_signals(ctx context.Context, field graphql.CollectedField, obj *model.Validation) (ret graphql.Marshaler) {
+func (ec *executionContext) _Validation_signals(ctx context.Context, field graphql.CollectedField, obj *market.Validation) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -18733,8 +18734,8 @@ func (ec *executionContext) _Validation_signals(ctx context.Context, field graph
 			return obj.Signals, nil
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v []*model.SignalHitRate) graphql.Marshaler {
-			return ec.marshalNSignalHitRate2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐSignalHitRateᚄ(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v []*market.SignalHitRate) graphql.Marshaler {
+			return ec.marshalNSignalHitRate2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐSignalHitRateᚄ(ctx, selections, v)
 		},
 		true,
 		true,
@@ -18753,7 +18754,7 @@ func (ec *executionContext) fieldContext_Validation_signals(_ context.Context, f
 	return fc, nil
 }
 
-func (ec *executionContext) _Validation_sensitivity(ctx context.Context, field graphql.CollectedField, obj *model.Validation) (ret graphql.Marshaler) {
+func (ec *executionContext) _Validation_sensitivity(ctx context.Context, field graphql.CollectedField, obj *market.Validation) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -18765,8 +18766,8 @@ func (ec *executionContext) _Validation_sensitivity(ctx context.Context, field g
 			return obj.Sensitivity, nil
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v *model.Sensitivity) graphql.Marshaler {
-			return ec.marshalOSensitivity2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐSensitivity(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v *market.Sensitivity) graphql.Marshaler {
+			return ec.marshalOSensitivity2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐSensitivity(ctx, selections, v)
 		},
 		true,
 		false,
@@ -18785,7 +18786,7 @@ func (ec *executionContext) fieldContext_Validation_sensitivity(_ context.Contex
 	return fc, nil
 }
 
-func (ec *executionContext) _Validation_integrity(ctx context.Context, field graphql.CollectedField, obj *model.Validation) (ret graphql.Marshaler) {
+func (ec *executionContext) _Validation_integrity(ctx context.Context, field graphql.CollectedField, obj *market.Validation) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -18797,8 +18798,8 @@ func (ec *executionContext) _Validation_integrity(ctx context.Context, field gra
 			return obj.Integrity, nil
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v *model.SignalIntegrity) graphql.Marshaler {
-			return ec.marshalOSignalIntegrity2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐSignalIntegrity(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v *market.SignalIntegrity) graphql.Marshaler {
+			return ec.marshalOSignalIntegrity2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐSignalIntegrity(ctx, selections, v)
 		},
 		true,
 		false,
@@ -18817,7 +18818,7 @@ func (ec *executionContext) fieldContext_Validation_integrity(_ context.Context,
 	return fc, nil
 }
 
-func (ec *executionContext) _Wall_side(ctx context.Context, field graphql.CollectedField, obj *model.Wall) (ret graphql.Marshaler) {
+func (ec *executionContext) _Wall_side(ctx context.Context, field graphql.CollectedField, obj *market.Wall) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -18840,7 +18841,7 @@ func (ec *executionContext) fieldContext_Wall_side(_ context.Context, field grap
 	return graphql.NewScalarFieldContext("Wall", field, false, false, errors.New("field of type String does not have child fields"))
 }
 
-func (ec *executionContext) _Wall_price(ctx context.Context, field graphql.CollectedField, obj *model.Wall) (ret graphql.Marshaler) {
+func (ec *executionContext) _Wall_price(ctx context.Context, field graphql.CollectedField, obj *market.Wall) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -18863,7 +18864,7 @@ func (ec *executionContext) fieldContext_Wall_price(_ context.Context, field gra
 	return graphql.NewScalarFieldContext("Wall", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _Wall_size(ctx context.Context, field graphql.CollectedField, obj *model.Wall) (ret graphql.Marshaler) {
+func (ec *executionContext) _Wall_size(ctx context.Context, field graphql.CollectedField, obj *market.Wall) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -18886,7 +18887,7 @@ func (ec *executionContext) fieldContext_Wall_size(_ context.Context, field grap
 	return graphql.NewScalarFieldContext("Wall", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _Wall_notional(ctx context.Context, field graphql.CollectedField, obj *model.Wall) (ret graphql.Marshaler) {
+func (ec *executionContext) _Wall_notional(ctx context.Context, field graphql.CollectedField, obj *market.Wall) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -18909,7 +18910,7 @@ func (ec *executionContext) fieldContext_Wall_notional(_ context.Context, field 
 	return graphql.NewScalarFieldContext("Wall", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _Wall_distancePct(ctx context.Context, field graphql.CollectedField, obj *model.Wall) (ret graphql.Marshaler) {
+func (ec *executionContext) _Wall_distancePct(ctx context.Context, field graphql.CollectedField, obj *market.Wall) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -18932,7 +18933,7 @@ func (ec *executionContext) fieldContext_Wall_distancePct(_ context.Context, fie
 	return graphql.NewScalarFieldContext("Wall", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _Wall_since(ctx context.Context, field graphql.CollectedField, obj *model.Wall) (ret graphql.Marshaler) {
+func (ec *executionContext) _Wall_since(ctx context.Context, field graphql.CollectedField, obj *market.Wall) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -18955,7 +18956,7 @@ func (ec *executionContext) fieldContext_Wall_since(_ context.Context, field gra
 	return graphql.NewScalarFieldContext("Wall", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _Wall_absorbed(ctx context.Context, field graphql.CollectedField, obj *model.Wall) (ret graphql.Marshaler) {
+func (ec *executionContext) _Wall_absorbed(ctx context.Context, field graphql.CollectedField, obj *market.Wall) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -18978,7 +18979,7 @@ func (ec *executionContext) fieldContext_Wall_absorbed(_ context.Context, field 
 	return graphql.NewScalarFieldContext("Wall", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _WallEvent_side(ctx context.Context, field graphql.CollectedField, obj *model.WallEvent) (ret graphql.Marshaler) {
+func (ec *executionContext) _WallEvent_side(ctx context.Context, field graphql.CollectedField, obj *market.WallEvent) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -19001,7 +19002,7 @@ func (ec *executionContext) fieldContext_WallEvent_side(_ context.Context, field
 	return graphql.NewScalarFieldContext("WallEvent", field, false, false, errors.New("field of type String does not have child fields"))
 }
 
-func (ec *executionContext) _WallEvent_price(ctx context.Context, field graphql.CollectedField, obj *model.WallEvent) (ret graphql.Marshaler) {
+func (ec *executionContext) _WallEvent_price(ctx context.Context, field graphql.CollectedField, obj *market.WallEvent) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -19024,7 +19025,7 @@ func (ec *executionContext) fieldContext_WallEvent_price(_ context.Context, fiel
 	return graphql.NewScalarFieldContext("WallEvent", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _WallEvent_size(ctx context.Context, field graphql.CollectedField, obj *model.WallEvent) (ret graphql.Marshaler) {
+func (ec *executionContext) _WallEvent_size(ctx context.Context, field graphql.CollectedField, obj *market.WallEvent) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -19047,7 +19048,7 @@ func (ec *executionContext) fieldContext_WallEvent_size(_ context.Context, field
 	return graphql.NewScalarFieldContext("WallEvent", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _WallEvent_outcome(ctx context.Context, field graphql.CollectedField, obj *model.WallEvent) (ret graphql.Marshaler) {
+func (ec *executionContext) _WallEvent_outcome(ctx context.Context, field graphql.CollectedField, obj *market.WallEvent) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -19070,7 +19071,7 @@ func (ec *executionContext) fieldContext_WallEvent_outcome(_ context.Context, fi
 	return graphql.NewScalarFieldContext("WallEvent", field, false, false, errors.New("field of type String does not have child fields"))
 }
 
-func (ec *executionContext) _WallEvent_fillRatio(ctx context.Context, field graphql.CollectedField, obj *model.WallEvent) (ret graphql.Marshaler) {
+func (ec *executionContext) _WallEvent_fillRatio(ctx context.Context, field graphql.CollectedField, obj *market.WallEvent) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -19093,7 +19094,7 @@ func (ec *executionContext) fieldContext_WallEvent_fillRatio(_ context.Context, 
 	return graphql.NewScalarFieldContext("WallEvent", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _WallEvent_absorbed(ctx context.Context, field graphql.CollectedField, obj *model.WallEvent) (ret graphql.Marshaler) {
+func (ec *executionContext) _WallEvent_absorbed(ctx context.Context, field graphql.CollectedField, obj *market.WallEvent) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -19116,7 +19117,7 @@ func (ec *executionContext) fieldContext_WallEvent_absorbed(_ context.Context, f
 	return graphql.NewScalarFieldContext("WallEvent", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _WallEvent_distancePct(ctx context.Context, field graphql.CollectedField, obj *model.WallEvent) (ret graphql.Marshaler) {
+func (ec *executionContext) _WallEvent_distancePct(ctx context.Context, field graphql.CollectedField, obj *market.WallEvent) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -19139,7 +19140,7 @@ func (ec *executionContext) fieldContext_WallEvent_distancePct(_ context.Context
 	return graphql.NewScalarFieldContext("WallEvent", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _WallEvent_since(ctx context.Context, field graphql.CollectedField, obj *model.WallEvent) (ret graphql.Marshaler) {
+func (ec *executionContext) _WallEvent_since(ctx context.Context, field graphql.CollectedField, obj *market.WallEvent) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -19162,7 +19163,7 @@ func (ec *executionContext) fieldContext_WallEvent_since(_ context.Context, fiel
 	return graphql.NewScalarFieldContext("WallEvent", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _WallEvent_endedAt(ctx context.Context, field graphql.CollectedField, obj *model.WallEvent) (ret graphql.Marshaler) {
+func (ec *executionContext) _WallEvent_endedAt(ctx context.Context, field graphql.CollectedField, obj *market.WallEvent) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -21080,7 +21081,7 @@ func (ec *executionContext) _Bigmome(ctx context.Context, sel ast.SelectionSet, 
 
 var bookGroupImplementors = []string{"BookGroup"}
 
-func (ec *executionContext) _BookGroup(ctx context.Context, sel ast.SelectionSet, obj *model.BookGroup) graphql.Marshaler {
+func (ec *executionContext) _BookGroup(ctx context.Context, sel ast.SelectionSet, obj *market.BookGroup) graphql.Marshaler {
 	fields := graphql.CollectFields(ec.OperationContext, sel, bookGroupImplementors)
 
 	out := graphql.NewFieldSet(fields)
@@ -21128,7 +21129,7 @@ func (ec *executionContext) _BookGroup(ctx context.Context, sel ast.SelectionSet
 
 var bookLevelImplementors = []string{"BookLevel"}
 
-func (ec *executionContext) _BookLevel(ctx context.Context, sel ast.SelectionSet, obj *model.BookLevel) graphql.Marshaler {
+func (ec *executionContext) _BookLevel(ctx context.Context, sel ast.SelectionSet, obj *market.BookLevel) graphql.Marshaler {
 	fields := graphql.CollectFields(ec.OperationContext, sel, bookLevelImplementors)
 
 	out := graphql.NewFieldSet(fields)
@@ -21516,7 +21517,7 @@ func (ec *executionContext) _Data(ctx context.Context, sel ast.SelectionSet, obj
 
 var depthBandImplementors = []string{"DepthBand"}
 
-func (ec *executionContext) _DepthBand(ctx context.Context, sel ast.SelectionSet, obj *model.DepthBand) graphql.Marshaler {
+func (ec *executionContext) _DepthBand(ctx context.Context, sel ast.SelectionSet, obj *market.DepthBand) graphql.Marshaler {
 	fields := graphql.CollectFields(ec.OperationContext, sel, depthBandImplementors)
 
 	out := graphql.NewFieldSet(fields)
@@ -23371,7 +23372,7 @@ func (ec *executionContext) _Mutation(ctx context.Context, sel ast.SelectionSet)
 
 var namedValueImplementors = []string{"NamedValue"}
 
-func (ec *executionContext) _NamedValue(ctx context.Context, sel ast.SelectionSet, obj *model.NamedValue) graphql.Marshaler {
+func (ec *executionContext) _NamedValue(ctx context.Context, sel ast.SelectionSet, obj *market.NamedValue) graphql.Marshaler {
 	fields := graphql.CollectFields(ec.OperationContext, sel, namedValueImplementors)
 
 	out := graphql.NewFieldSet(fields)
@@ -23414,7 +23415,7 @@ func (ec *executionContext) _NamedValue(ctx context.Context, sel ast.SelectionSe
 
 var orderBookImplementors = []string{"OrderBook"}
 
-func (ec *executionContext) _OrderBook(ctx context.Context, sel ast.SelectionSet, obj *model.OrderBook) graphql.Marshaler {
+func (ec *executionContext) _OrderBook(ctx context.Context, sel ast.SelectionSet, obj *market.OrderBook) graphql.Marshaler {
 	fields := graphql.CollectFields(ec.OperationContext, sel, orderBookImplementors)
 
 	out := graphql.NewFieldSet(fields)
@@ -24207,7 +24208,7 @@ func (ec *executionContext) _PaperTrade(ctx context.Context, sel ast.SelectionSe
 
 var printImplementors = []string{"Print"}
 
-func (ec *executionContext) _Print(ctx context.Context, sel ast.SelectionSet, obj *model.Print) graphql.Marshaler {
+func (ec *executionContext) _Print(ctx context.Context, sel ast.SelectionSet, obj *market.Print) graphql.Marshaler {
 	fields := graphql.CollectFields(ec.OperationContext, sel, printImplementors)
 
 	out := graphql.NewFieldSet(fields)
@@ -24757,7 +24758,7 @@ func (ec *executionContext) _Rsi(ctx context.Context, sel ast.SelectionSet, obj 
 
 var scorecardImplementors = []string{"Scorecard"}
 
-func (ec *executionContext) _Scorecard(ctx context.Context, sel ast.SelectionSet, obj *model.Scorecard) graphql.Marshaler {
+func (ec *executionContext) _Scorecard(ctx context.Context, sel ast.SelectionSet, obj *market.Scorecard) graphql.Marshaler {
 	fields := graphql.CollectFields(ec.OperationContext, sel, scorecardImplementors)
 
 	out := graphql.NewFieldSet(fields)
@@ -24928,7 +24929,7 @@ func (ec *executionContext) _Sell(ctx context.Context, sel ast.SelectionSet, obj
 
 var sensitivityImplementors = []string{"Sensitivity"}
 
-func (ec *executionContext) _Sensitivity(ctx context.Context, sel ast.SelectionSet, obj *model.Sensitivity) graphql.Marshaler {
+func (ec *executionContext) _Sensitivity(ctx context.Context, sel ast.SelectionSet, obj *market.Sensitivity) graphql.Marshaler {
 	fields := graphql.CollectFields(ec.OperationContext, sel, sensitivityImplementors)
 
 	out := graphql.NewFieldSet(fields)
@@ -24986,7 +24987,7 @@ func (ec *executionContext) _Sensitivity(ctx context.Context, sel ast.SelectionS
 
 var signalHitRateImplementors = []string{"SignalHitRate"}
 
-func (ec *executionContext) _SignalHitRate(ctx context.Context, sel ast.SelectionSet, obj *model.SignalHitRate) graphql.Marshaler {
+func (ec *executionContext) _SignalHitRate(ctx context.Context, sel ast.SelectionSet, obj *market.SignalHitRate) graphql.Marshaler {
 	fields := graphql.CollectFields(ec.OperationContext, sel, signalHitRateImplementors)
 
 	out := graphql.NewFieldSet(fields)
@@ -25059,7 +25060,7 @@ func (ec *executionContext) _SignalHitRate(ctx context.Context, sel ast.Selectio
 
 var signalIntegrityImplementors = []string{"SignalIntegrity"}
 
-func (ec *executionContext) _SignalIntegrity(ctx context.Context, sel ast.SelectionSet, obj *model.SignalIntegrity) graphql.Marshaler {
+func (ec *executionContext) _SignalIntegrity(ctx context.Context, sel ast.SelectionSet, obj *market.SignalIntegrity) graphql.Marshaler {
 	fields := graphql.CollectFields(ec.OperationContext, sel, signalIntegrityImplementors)
 
 	out := graphql.NewFieldSet(fields)
@@ -25170,7 +25171,7 @@ func (ec *executionContext) _Smallmome(ctx context.Context, sel ast.SelectionSet
 
 var stressWindowImplementors = []string{"StressWindow"}
 
-func (ec *executionContext) _StressWindow(ctx context.Context, sel ast.SelectionSet, obj *model.StressWindow) graphql.Marshaler {
+func (ec *executionContext) _StressWindow(ctx context.Context, sel ast.SelectionSet, obj *market.StressWindow) graphql.Marshaler {
 	fields := graphql.CollectFields(ec.OperationContext, sel, stressWindowImplementors)
 
 	out := graphql.NewFieldSet(fields)
@@ -25223,7 +25224,7 @@ func (ec *executionContext) _StressWindow(ctx context.Context, sel ast.Selection
 
 var sweepResultImplementors = []string{"SweepResult"}
 
-func (ec *executionContext) _SweepResult(ctx context.Context, sel ast.SelectionSet, obj *model.SweepResult) graphql.Marshaler {
+func (ec *executionContext) _SweepResult(ctx context.Context, sel ast.SelectionSet, obj *market.SweepResult) graphql.Marshaler {
 	fields := graphql.CollectFields(ec.OperationContext, sel, sweepResultImplementors)
 
 	out := graphql.NewFieldSet(fields)
@@ -25271,7 +25272,7 @@ func (ec *executionContext) _SweepResult(ctx context.Context, sel ast.SelectionS
 
 var sweepRowImplementors = []string{"SweepRow"}
 
-func (ec *executionContext) _SweepRow(ctx context.Context, sel ast.SelectionSet, obj *model.SweepRow) graphql.Marshaler {
+func (ec *executionContext) _SweepRow(ctx context.Context, sel ast.SelectionSet, obj *market.SweepRow) graphql.Marshaler {
 	fields := graphql.CollectFields(ec.OperationContext, sel, sweepRowImplementors)
 
 	out := graphql.NewFieldSet(fields)
@@ -25377,7 +25378,7 @@ func (ec *executionContext) _Symbols(ctx context.Context, sel ast.SelectionSet, 
 
 var tradeBookImplementors = []string{"TradeBook"}
 
-func (ec *executionContext) _TradeBook(ctx context.Context, sel ast.SelectionSet, obj *model.TradeBook) graphql.Marshaler {
+func (ec *executionContext) _TradeBook(ctx context.Context, sel ast.SelectionSet, obj *market.TradeBook) graphql.Marshaler {
 	fields := graphql.CollectFields(ec.OperationContext, sel, tradeBookImplementors)
 
 	out := graphql.NewFieldSet(fields)
@@ -25450,7 +25451,7 @@ func (ec *executionContext) _TradeBook(ctx context.Context, sel ast.SelectionSet
 
 var tradeBookGroupImplementors = []string{"TradeBookGroup"}
 
-func (ec *executionContext) _TradeBookGroup(ctx context.Context, sel ast.SelectionSet, obj *model.TradeBookGroup) graphql.Marshaler {
+func (ec *executionContext) _TradeBookGroup(ctx context.Context, sel ast.SelectionSet, obj *market.TradeBookGroup) graphql.Marshaler {
 	fields := graphql.CollectFields(ec.OperationContext, sel, tradeBookGroupImplementors)
 
 	out := graphql.NewFieldSet(fields)
@@ -25498,7 +25499,7 @@ func (ec *executionContext) _TradeBookGroup(ctx context.Context, sel ast.Selecti
 
 var tradeBookMinuteImplementors = []string{"TradeBookMinute"}
 
-func (ec *executionContext) _TradeBookMinute(ctx context.Context, sel ast.SelectionSet, obj *model.TradeBookMinute) graphql.Marshaler {
+func (ec *executionContext) _TradeBookMinute(ctx context.Context, sel ast.SelectionSet, obj *market.TradeBookMinute) graphql.Marshaler {
 	fields := graphql.CollectFields(ec.OperationContext, sel, tradeBookMinuteImplementors)
 
 	out := graphql.NewFieldSet(fields)
@@ -25551,7 +25552,7 @@ func (ec *executionContext) _TradeBookMinute(ctx context.Context, sel ast.Select
 
 var tradeBookRangeImplementors = []string{"TradeBookRange"}
 
-func (ec *executionContext) _TradeBookRange(ctx context.Context, sel ast.SelectionSet, obj *model.TradeBookRange) graphql.Marshaler {
+func (ec *executionContext) _TradeBookRange(ctx context.Context, sel ast.SelectionSet, obj *market.TradeBookRange) graphql.Marshaler {
 	fields := graphql.CollectFields(ec.OperationContext, sel, tradeBookRangeImplementors)
 
 	out := graphql.NewFieldSet(fields)
@@ -25604,7 +25605,7 @@ func (ec *executionContext) _TradeBookRange(ctx context.Context, sel ast.Selecti
 
 var tradeBookRowImplementors = []string{"TradeBookRow"}
 
-func (ec *executionContext) _TradeBookRow(ctx context.Context, sel ast.SelectionSet, obj *model.TradeBookRow) graphql.Marshaler {
+func (ec *executionContext) _TradeBookRow(ctx context.Context, sel ast.SelectionSet, obj *market.TradeBookRow) graphql.Marshaler {
 	fields := graphql.CollectFields(ec.OperationContext, sel, tradeBookRowImplementors)
 
 	out := graphql.NewFieldSet(fields)
@@ -25647,7 +25648,7 @@ func (ec *executionContext) _TradeBookRow(ctx context.Context, sel ast.Selection
 
 var tradeFlowImplementors = []string{"TradeFlow"}
 
-func (ec *executionContext) _TradeFlow(ctx context.Context, sel ast.SelectionSet, obj *model.TradeFlow) graphql.Marshaler {
+func (ec *executionContext) _TradeFlow(ctx context.Context, sel ast.SelectionSet, obj *market.TradeFlow) graphql.Marshaler {
 	fields := graphql.CollectFields(ec.OperationContext, sel, tradeFlowImplementors)
 
 	out := graphql.NewFieldSet(fields)
@@ -25753,7 +25754,7 @@ func (ec *executionContext) _User(ctx context.Context, sel ast.SelectionSet, obj
 
 var validationImplementors = []string{"Validation"}
 
-func (ec *executionContext) _Validation(ctx context.Context, sel ast.SelectionSet, obj *model.Validation) graphql.Marshaler {
+func (ec *executionContext) _Validation(ctx context.Context, sel ast.SelectionSet, obj *market.Validation) graphql.Marshaler {
 	fields := graphql.CollectFields(ec.OperationContext, sel, validationImplementors)
 
 	out := graphql.NewFieldSet(fields)
@@ -25821,7 +25822,7 @@ func (ec *executionContext) _Validation(ctx context.Context, sel ast.SelectionSe
 
 var wallImplementors = []string{"Wall"}
 
-func (ec *executionContext) _Wall(ctx context.Context, sel ast.SelectionSet, obj *model.Wall) graphql.Marshaler {
+func (ec *executionContext) _Wall(ctx context.Context, sel ast.SelectionSet, obj *market.Wall) graphql.Marshaler {
 	fields := graphql.CollectFields(ec.OperationContext, sel, wallImplementors)
 
 	out := graphql.NewFieldSet(fields)
@@ -25889,7 +25890,7 @@ func (ec *executionContext) _Wall(ctx context.Context, sel ast.SelectionSet, obj
 
 var wallEventImplementors = []string{"WallEvent"}
 
-func (ec *executionContext) _WallEvent(ctx context.Context, sel ast.SelectionSet, obj *model.WallEvent) graphql.Marshaler {
+func (ec *executionContext) _WallEvent(ctx context.Context, sel ast.SelectionSet, obj *market.WallEvent) graphql.Marshaler {
 	fields := graphql.CollectFields(ec.OperationContext, sel, wallEventImplementors)
 
 	out := graphql.NewFieldSet(fields)
@@ -26644,11 +26645,11 @@ func (ec *executionContext) marshalNBigmome2ᚖgithubᚗcomᚋchenakᚋhackernew
 	return ec._Bigmome(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNBookGroup2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐBookGroupᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.BookGroup) graphql.Marshaler {
+func (ec *executionContext) marshalNBookGroup2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐBookGroupᚄ(ctx context.Context, sel ast.SelectionSet, v []*market.BookGroup) graphql.Marshaler {
 	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
 		fc := graphql.GetFieldContext(ctx)
 		fc.Result = &v[i]
-		return ec.marshalNBookGroup2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐBookGroup(ctx, sel, v[i])
+		return ec.marshalNBookGroup2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐBookGroup(ctx, sel, v[i])
 	})
 
 	for _, e := range ret {
@@ -26660,7 +26661,7 @@ func (ec *executionContext) marshalNBookGroup2ᚕᚖgithubᚗcomᚋchenakᚋhack
 	return ret
 }
 
-func (ec *executionContext) marshalNBookGroup2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐBookGroup(ctx context.Context, sel ast.SelectionSet, v *model.BookGroup) graphql.Marshaler {
+func (ec *executionContext) marshalNBookGroup2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐBookGroup(ctx context.Context, sel ast.SelectionSet, v *market.BookGroup) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
@@ -26670,11 +26671,11 @@ func (ec *executionContext) marshalNBookGroup2ᚖgithubᚗcomᚋchenakᚋhackern
 	return ec._BookGroup(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNBookLevel2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐBookLevelᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.BookLevel) graphql.Marshaler {
+func (ec *executionContext) marshalNBookLevel2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐBookLevelᚄ(ctx context.Context, sel ast.SelectionSet, v []*market.BookLevel) graphql.Marshaler {
 	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
 		fc := graphql.GetFieldContext(ctx)
 		fc.Result = &v[i]
-		return ec.marshalNBookLevel2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐBookLevel(ctx, sel, v[i])
+		return ec.marshalNBookLevel2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐBookLevel(ctx, sel, v[i])
 	})
 
 	for _, e := range ret {
@@ -26686,7 +26687,7 @@ func (ec *executionContext) marshalNBookLevel2ᚕᚖgithubᚗcomᚋchenakᚋhack
 	return ret
 }
 
-func (ec *executionContext) marshalNBookLevel2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐBookLevel(ctx context.Context, sel ast.SelectionSet, v *model.BookLevel) graphql.Marshaler {
+func (ec *executionContext) marshalNBookLevel2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐBookLevel(ctx context.Context, sel ast.SelectionSet, v *market.BookLevel) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
@@ -26780,11 +26781,11 @@ func (ec *executionContext) marshalNData2ᚖgithubᚗcomᚋchenakᚋhackernews�
 	return ec._Data(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNDepthBand2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐDepthBandᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.DepthBand) graphql.Marshaler {
+func (ec *executionContext) marshalNDepthBand2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐDepthBandᚄ(ctx context.Context, sel ast.SelectionSet, v []*market.DepthBand) graphql.Marshaler {
 	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
 		fc := graphql.GetFieldContext(ctx)
 		fc.Result = &v[i]
-		return ec.marshalNDepthBand2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐDepthBand(ctx, sel, v[i])
+		return ec.marshalNDepthBand2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐDepthBand(ctx, sel, v[i])
 	})
 
 	for _, e := range ret {
@@ -26796,7 +26797,7 @@ func (ec *executionContext) marshalNDepthBand2ᚕᚖgithubᚗcomᚋchenakᚋhack
 	return ret
 }
 
-func (ec *executionContext) marshalNDepthBand2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐDepthBand(ctx context.Context, sel ast.SelectionSet, v *model.DepthBand) graphql.Marshaler {
+func (ec *executionContext) marshalNDepthBand2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐDepthBand(ctx context.Context, sel ast.SelectionSet, v *market.DepthBand) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
@@ -27277,11 +27278,11 @@ func (ec *executionContext) marshalNMoney2ᚖgithubᚗcomᚋchenakᚋhackernews�
 	return ec._Money(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNNamedValue2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐNamedValueᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.NamedValue) graphql.Marshaler {
+func (ec *executionContext) marshalNNamedValue2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐNamedValueᚄ(ctx context.Context, sel ast.SelectionSet, v []*market.NamedValue) graphql.Marshaler {
 	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
 		fc := graphql.GetFieldContext(ctx)
 		fc.Result = &v[i]
-		return ec.marshalNNamedValue2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐNamedValue(ctx, sel, v[i])
+		return ec.marshalNNamedValue2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐNamedValue(ctx, sel, v[i])
 	})
 
 	for _, e := range ret {
@@ -27293,7 +27294,7 @@ func (ec *executionContext) marshalNNamedValue2ᚕᚖgithubᚗcomᚋchenakᚋhac
 	return ret
 }
 
-func (ec *executionContext) marshalNNamedValue2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐNamedValue(ctx context.Context, sel ast.SelectionSet, v *model.NamedValue) graphql.Marshaler {
+func (ec *executionContext) marshalNNamedValue2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐNamedValue(ctx context.Context, sel ast.SelectionSet, v *market.NamedValue) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
@@ -27469,11 +27470,11 @@ func (ec *executionContext) marshalNPaperTrade2ᚖgithubᚗcomᚋchenakᚋhacker
 	return ec._PaperTrade(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNPrint2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐPrintᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.Print) graphql.Marshaler {
+func (ec *executionContext) marshalNPrint2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐPrintᚄ(ctx context.Context, sel ast.SelectionSet, v []*market.Print) graphql.Marshaler {
 	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
 		fc := graphql.GetFieldContext(ctx)
 		fc.Result = &v[i]
-		return ec.marshalNPrint2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐPrint(ctx, sel, v[i])
+		return ec.marshalNPrint2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐPrint(ctx, sel, v[i])
 	})
 
 	for _, e := range ret {
@@ -27485,7 +27486,7 @@ func (ec *executionContext) marshalNPrint2ᚕᚖgithubᚗcomᚋchenakᚋhackerne
 	return ret
 }
 
-func (ec *executionContext) marshalNPrint2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐPrint(ctx context.Context, sel ast.SelectionSet, v *model.Print) graphql.Marshaler {
+func (ec *executionContext) marshalNPrint2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐPrint(ctx context.Context, sel ast.SelectionSet, v *market.Print) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
@@ -27505,11 +27506,11 @@ func (ec *executionContext) marshalNRsi2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋ
 	return ec._Rsi(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNScorecard2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐScorecardᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.Scorecard) graphql.Marshaler {
+func (ec *executionContext) marshalNScorecard2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐScorecardᚄ(ctx context.Context, sel ast.SelectionSet, v []*market.Scorecard) graphql.Marshaler {
 	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
 		fc := graphql.GetFieldContext(ctx)
 		fc.Result = &v[i]
-		return ec.marshalNScorecard2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐScorecard(ctx, sel, v[i])
+		return ec.marshalNScorecard2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐScorecard(ctx, sel, v[i])
 	})
 
 	for _, e := range ret {
@@ -27521,7 +27522,7 @@ func (ec *executionContext) marshalNScorecard2ᚕᚖgithubᚗcomᚋchenakᚋhack
 	return ret
 }
 
-func (ec *executionContext) marshalNScorecard2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐScorecard(ctx context.Context, sel ast.SelectionSet, v *model.Scorecard) graphql.Marshaler {
+func (ec *executionContext) marshalNScorecard2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐScorecard(ctx context.Context, sel ast.SelectionSet, v *market.Scorecard) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
@@ -27541,11 +27542,11 @@ func (ec *executionContext) marshalNSell2ᚖgithubᚗcomᚋchenakᚋhackernews�
 	return ec._Sell(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNSignalHitRate2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐSignalHitRateᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.SignalHitRate) graphql.Marshaler {
+func (ec *executionContext) marshalNSignalHitRate2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐSignalHitRateᚄ(ctx context.Context, sel ast.SelectionSet, v []*market.SignalHitRate) graphql.Marshaler {
 	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
 		fc := graphql.GetFieldContext(ctx)
 		fc.Result = &v[i]
-		return ec.marshalNSignalHitRate2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐSignalHitRate(ctx, sel, v[i])
+		return ec.marshalNSignalHitRate2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐSignalHitRate(ctx, sel, v[i])
 	})
 
 	for _, e := range ret {
@@ -27557,7 +27558,7 @@ func (ec *executionContext) marshalNSignalHitRate2ᚕᚖgithubᚗcomᚋchenakᚋ
 	return ret
 }
 
-func (ec *executionContext) marshalNSignalHitRate2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐSignalHitRate(ctx context.Context, sel ast.SelectionSet, v *model.SignalHitRate) graphql.Marshaler {
+func (ec *executionContext) marshalNSignalHitRate2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐSignalHitRate(ctx context.Context, sel ast.SelectionSet, v *market.SignalHitRate) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
@@ -27577,11 +27578,11 @@ func (ec *executionContext) marshalNSmallmome2ᚖgithubᚗcomᚋchenakᚋhackern
 	return ec._Smallmome(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNStressWindow2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐStressWindowᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.StressWindow) graphql.Marshaler {
+func (ec *executionContext) marshalNStressWindow2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐStressWindowᚄ(ctx context.Context, sel ast.SelectionSet, v []*market.StressWindow) graphql.Marshaler {
 	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
 		fc := graphql.GetFieldContext(ctx)
 		fc.Result = &v[i]
-		return ec.marshalNStressWindow2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐStressWindow(ctx, sel, v[i])
+		return ec.marshalNStressWindow2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐStressWindow(ctx, sel, v[i])
 	})
 
 	for _, e := range ret {
@@ -27593,7 +27594,7 @@ func (ec *executionContext) marshalNStressWindow2ᚕᚖgithubᚗcomᚋchenakᚋh
 	return ret
 }
 
-func (ec *executionContext) marshalNStressWindow2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐStressWindow(ctx context.Context, sel ast.SelectionSet, v *model.StressWindow) graphql.Marshaler {
+func (ec *executionContext) marshalNStressWindow2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐStressWindow(ctx context.Context, sel ast.SelectionSet, v *market.StressWindow) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
@@ -27649,7 +27650,7 @@ func (ec *executionContext) marshalNString2ᚕstringᚄ(ctx context.Context, sel
 	return ret
 }
 
-func (ec *executionContext) marshalNSweepResult2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐSweepResult(ctx context.Context, sel ast.SelectionSet, v *model.SweepResult) graphql.Marshaler {
+func (ec *executionContext) marshalNSweepResult2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐSweepResult(ctx context.Context, sel ast.SelectionSet, v *market.SweepResult) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
@@ -27659,11 +27660,11 @@ func (ec *executionContext) marshalNSweepResult2ᚖgithubᚗcomᚋchenakᚋhacke
 	return ec._SweepResult(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNSweepRow2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐSweepRowᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.SweepRow) graphql.Marshaler {
+func (ec *executionContext) marshalNSweepRow2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐSweepRowᚄ(ctx context.Context, sel ast.SelectionSet, v []*market.SweepRow) graphql.Marshaler {
 	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
 		fc := graphql.GetFieldContext(ctx)
 		fc.Result = &v[i]
-		return ec.marshalNSweepRow2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐSweepRow(ctx, sel, v[i])
+		return ec.marshalNSweepRow2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐSweepRow(ctx, sel, v[i])
 	})
 
 	for _, e := range ret {
@@ -27675,7 +27676,7 @@ func (ec *executionContext) marshalNSweepRow2ᚕᚖgithubᚗcomᚋchenakᚋhacke
 	return ret
 }
 
-func (ec *executionContext) marshalNSweepRow2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐSweepRow(ctx context.Context, sel ast.SelectionSet, v *model.SweepRow) graphql.Marshaler {
+func (ec *executionContext) marshalNSweepRow2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐSweepRow(ctx context.Context, sel ast.SelectionSet, v *market.SweepRow) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
@@ -27699,11 +27700,11 @@ func (ec *executionContext) marshalNSymbols2ᚖgithubᚗcomᚋchenakᚋhackernew
 	return ec._Symbols(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNTradeBookGroup2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐTradeBookGroupᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.TradeBookGroup) graphql.Marshaler {
+func (ec *executionContext) marshalNTradeBookGroup2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐTradeBookGroupᚄ(ctx context.Context, sel ast.SelectionSet, v []*market.TradeBookGroup) graphql.Marshaler {
 	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
 		fc := graphql.GetFieldContext(ctx)
 		fc.Result = &v[i]
-		return ec.marshalNTradeBookGroup2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐTradeBookGroup(ctx, sel, v[i])
+		return ec.marshalNTradeBookGroup2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐTradeBookGroup(ctx, sel, v[i])
 	})
 
 	for _, e := range ret {
@@ -27715,7 +27716,7 @@ func (ec *executionContext) marshalNTradeBookGroup2ᚕᚖgithubᚗcomᚋchenak�
 	return ret
 }
 
-func (ec *executionContext) marshalNTradeBookGroup2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐTradeBookGroup(ctx context.Context, sel ast.SelectionSet, v *model.TradeBookGroup) graphql.Marshaler {
+func (ec *executionContext) marshalNTradeBookGroup2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐTradeBookGroup(ctx context.Context, sel ast.SelectionSet, v *market.TradeBookGroup) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
@@ -27725,11 +27726,11 @@ func (ec *executionContext) marshalNTradeBookGroup2ᚖgithubᚗcomᚋchenakᚋha
 	return ec._TradeBookGroup(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNTradeBookMinute2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐTradeBookMinuteᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.TradeBookMinute) graphql.Marshaler {
+func (ec *executionContext) marshalNTradeBookMinute2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐTradeBookMinuteᚄ(ctx context.Context, sel ast.SelectionSet, v []*market.TradeBookMinute) graphql.Marshaler {
 	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
 		fc := graphql.GetFieldContext(ctx)
 		fc.Result = &v[i]
-		return ec.marshalNTradeBookMinute2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐTradeBookMinute(ctx, sel, v[i])
+		return ec.marshalNTradeBookMinute2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐTradeBookMinute(ctx, sel, v[i])
 	})
 
 	for _, e := range ret {
@@ -27741,7 +27742,7 @@ func (ec *executionContext) marshalNTradeBookMinute2ᚕᚖgithubᚗcomᚋchenak�
 	return ret
 }
 
-func (ec *executionContext) marshalNTradeBookMinute2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐTradeBookMinute(ctx context.Context, sel ast.SelectionSet, v *model.TradeBookMinute) graphql.Marshaler {
+func (ec *executionContext) marshalNTradeBookMinute2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐTradeBookMinute(ctx context.Context, sel ast.SelectionSet, v *market.TradeBookMinute) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
@@ -27751,11 +27752,11 @@ func (ec *executionContext) marshalNTradeBookMinute2ᚖgithubᚗcomᚋchenakᚋh
 	return ec._TradeBookMinute(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNTradeBookRange2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐTradeBookRangeᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.TradeBookRange) graphql.Marshaler {
+func (ec *executionContext) marshalNTradeBookRange2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐTradeBookRangeᚄ(ctx context.Context, sel ast.SelectionSet, v []*market.TradeBookRange) graphql.Marshaler {
 	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
 		fc := graphql.GetFieldContext(ctx)
 		fc.Result = &v[i]
-		return ec.marshalNTradeBookRange2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐTradeBookRange(ctx, sel, v[i])
+		return ec.marshalNTradeBookRange2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐTradeBookRange(ctx, sel, v[i])
 	})
 
 	for _, e := range ret {
@@ -27767,7 +27768,7 @@ func (ec *executionContext) marshalNTradeBookRange2ᚕᚖgithubᚗcomᚋchenak�
 	return ret
 }
 
-func (ec *executionContext) marshalNTradeBookRange2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐTradeBookRange(ctx context.Context, sel ast.SelectionSet, v *model.TradeBookRange) graphql.Marshaler {
+func (ec *executionContext) marshalNTradeBookRange2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐTradeBookRange(ctx context.Context, sel ast.SelectionSet, v *market.TradeBookRange) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
@@ -27777,11 +27778,11 @@ func (ec *executionContext) marshalNTradeBookRange2ᚖgithubᚗcomᚋchenakᚋha
 	return ec._TradeBookRange(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNTradeBookRow2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐTradeBookRowᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.TradeBookRow) graphql.Marshaler {
+func (ec *executionContext) marshalNTradeBookRow2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐTradeBookRowᚄ(ctx context.Context, sel ast.SelectionSet, v []*market.TradeBookRow) graphql.Marshaler {
 	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
 		fc := graphql.GetFieldContext(ctx)
 		fc.Result = &v[i]
-		return ec.marshalNTradeBookRow2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐTradeBookRow(ctx, sel, v[i])
+		return ec.marshalNTradeBookRow2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐTradeBookRow(ctx, sel, v[i])
 	})
 
 	for _, e := range ret {
@@ -27793,7 +27794,7 @@ func (ec *executionContext) marshalNTradeBookRow2ᚕᚖgithubᚗcomᚋchenakᚋh
 	return ret
 }
 
-func (ec *executionContext) marshalNTradeBookRow2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐTradeBookRow(ctx context.Context, sel ast.SelectionSet, v *model.TradeBookRow) graphql.Marshaler {
+func (ec *executionContext) marshalNTradeBookRow2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐTradeBookRow(ctx context.Context, sel ast.SelectionSet, v *market.TradeBookRow) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
@@ -27803,7 +27804,7 @@ func (ec *executionContext) marshalNTradeBookRow2ᚖgithubᚗcomᚋchenakᚋhack
 	return ec._TradeBookRow(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNTradeFlow2githubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐTradeFlow(ctx context.Context, sel ast.SelectionSet, v model.TradeFlow) graphql.Marshaler {
+func (ec *executionContext) marshalNTradeFlow2githubᚗcomᚋchenakᚋhackernewsᚋmarketᚐTradeFlow(ctx context.Context, sel ast.SelectionSet, v market.TradeFlow) graphql.Marshaler {
 	return ec._TradeFlow(ctx, sel, &v)
 }
 
@@ -27821,11 +27822,11 @@ func (ec *executionContext) marshalNUser2ᚖgithubᚗcomᚋchenakᚋhackernews�
 	return ec._User(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNWall2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐWallᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.Wall) graphql.Marshaler {
+func (ec *executionContext) marshalNWall2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐWallᚄ(ctx context.Context, sel ast.SelectionSet, v []*market.Wall) graphql.Marshaler {
 	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
 		fc := graphql.GetFieldContext(ctx)
 		fc.Result = &v[i]
-		return ec.marshalNWall2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐWall(ctx, sel, v[i])
+		return ec.marshalNWall2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐWall(ctx, sel, v[i])
 	})
 
 	for _, e := range ret {
@@ -27837,7 +27838,7 @@ func (ec *executionContext) marshalNWall2ᚕᚖgithubᚗcomᚋchenakᚋhackernew
 	return ret
 }
 
-func (ec *executionContext) marshalNWall2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐWall(ctx context.Context, sel ast.SelectionSet, v *model.Wall) graphql.Marshaler {
+func (ec *executionContext) marshalNWall2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐWall(ctx context.Context, sel ast.SelectionSet, v *market.Wall) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
@@ -27847,11 +27848,11 @@ func (ec *executionContext) marshalNWall2ᚖgithubᚗcomᚋchenakᚋhackernews�
 	return ec._Wall(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNWallEvent2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐWallEventᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.WallEvent) graphql.Marshaler {
+func (ec *executionContext) marshalNWallEvent2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐWallEventᚄ(ctx context.Context, sel ast.SelectionSet, v []*market.WallEvent) graphql.Marshaler {
 	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
 		fc := graphql.GetFieldContext(ctx)
 		fc.Result = &v[i]
-		return ec.marshalNWallEvent2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐWallEvent(ctx, sel, v[i])
+		return ec.marshalNWallEvent2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐWallEvent(ctx, sel, v[i])
 	})
 
 	for _, e := range ret {
@@ -27863,7 +27864,7 @@ func (ec *executionContext) marshalNWallEvent2ᚕᚖgithubᚗcomᚋchenakᚋhack
 	return ret
 }
 
-func (ec *executionContext) marshalNWallEvent2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐWallEvent(ctx context.Context, sel ast.SelectionSet, v *model.WallEvent) graphql.Marshaler {
+func (ec *executionContext) marshalNWallEvent2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐWallEvent(ctx context.Context, sel ast.SelectionSet, v *market.WallEvent) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
@@ -28184,7 +28185,7 @@ func (ec *executionContext) marshalOMoney2ᚖgithubᚗcomᚋchenakᚋhackernews�
 	return ec._Money(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalOOrderBook2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐOrderBook(ctx context.Context, sel ast.SelectionSet, v *model.OrderBook) graphql.Marshaler {
+func (ec *executionContext) marshalOOrderBook2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐOrderBook(ctx context.Context, sel ast.SelectionSet, v *market.OrderBook) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}
@@ -28212,14 +28213,14 @@ func (ec *executionContext) marshalOPaperOrder2ᚖgithubᚗcomᚋchenakᚋhacker
 	return ec._PaperOrder(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalOSensitivity2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐSensitivity(ctx context.Context, sel ast.SelectionSet, v *model.Sensitivity) graphql.Marshaler {
+func (ec *executionContext) marshalOSensitivity2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐSensitivity(ctx context.Context, sel ast.SelectionSet, v *market.Sensitivity) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}
 	return ec._Sensitivity(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalOSignalIntegrity2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐSignalIntegrity(ctx context.Context, sel ast.SelectionSet, v *model.SignalIntegrity) graphql.Marshaler {
+func (ec *executionContext) marshalOSignalIntegrity2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐSignalIntegrity(ctx context.Context, sel ast.SelectionSet, v *market.SignalIntegrity) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}
@@ -28244,14 +28245,14 @@ func (ec *executionContext) marshalOString2ᚖstring(ctx context.Context, sel as
 	return res
 }
 
-func (ec *executionContext) marshalOTradeBook2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐTradeBook(ctx context.Context, sel ast.SelectionSet, v *model.TradeBook) graphql.Marshaler {
+func (ec *executionContext) marshalOTradeBook2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐTradeBook(ctx context.Context, sel ast.SelectionSet, v *market.TradeBook) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}
 	return ec._TradeBook(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalOValidation2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐValidation(ctx context.Context, sel ast.SelectionSet, v *model.Validation) graphql.Marshaler {
+func (ec *executionContext) marshalOValidation2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋmarketᚐValidation(ctx context.Context, sel ast.SelectionSet, v *market.Validation) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}

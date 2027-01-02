@@ -1,11 +1,10 @@
-package database
+package market
 
 import (
 	"context"
 	"errors"
 	"time"
 
-	"github.com/chenak/hackernews/graph/model"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo"
 )
@@ -22,11 +21,11 @@ const (
 // there is none: equities have no book, and a pair has none until the
 // collector has run for it. A book the collector stopped updating is still
 // returned, marked stale.
-func (s *MarketStore) OrderBook(ctx context.Context, name string) (*model.OrderBook, error) {
+func (s *Store) OrderBook(ctx context.Context, name string) (*OrderBook, error) {
 	if !isCrypto(name) {
 		return nil, nil
 	}
-	var book model.OrderBook
+	var book OrderBook
 	err := s.marketCollection(orderBookColl).FindOne(ctx, bson.M{"_id": name}).Decode(&book)
 	if errors.Is(err, mongo.ErrNoDocuments) {
 		return nil, nil
@@ -40,7 +39,7 @@ func (s *MarketStore) OrderBook(ctx context.Context, name string) (*model.OrderB
 
 // withAge judges how current a book is at now. The collector stamps receivedAt
 // with its own clock, not the exchange's, so only that clock has to agree with ours.
-func withAge(book model.OrderBook, now time.Time) model.OrderBook {
+func withAge(book OrderBook, now time.Time) OrderBook {
 	book.AgeMs = max(0, float64(now.UnixMilli())-book.ReceivedAt)
 	book.Stale = book.Status != orderBookLive || book.AgeMs > float64(orderBookFresh.Milliseconds())
 	return book

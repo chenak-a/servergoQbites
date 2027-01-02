@@ -10,6 +10,7 @@ import (
 
 	"github.com/chenak/hackernews/graph/generated"
 	"github.com/chenak/hackernews/graph/model"
+	"github.com/chenak/hackernews/market"
 	"github.com/chenak/hackernews/paper"
 )
 
@@ -68,12 +69,12 @@ func (r *queryResolver) Bot(ctx context.Context, name string) (*model.Bot, error
 }
 
 // OrderBook is the resolver for the orderBook field.
-func (r *queryResolver) OrderBook(ctx context.Context, name string) (*model.OrderBook, error) {
+func (r *queryResolver) OrderBook(ctx context.Context, name string) (*market.OrderBook, error) {
 	return r.Market.OrderBook(ctx, name)
 }
 
 // TradeBook is the resolver for the tradeBook field.
-func (r *queryResolver) TradeBook(ctx context.Context, name string) (*model.TradeBook, error) {
+func (r *queryResolver) TradeBook(ctx context.Context, name string) (*market.TradeBook, error) {
 	return r.Market.TradeBook(ctx, name)
 }
 
