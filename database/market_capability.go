@@ -67,15 +67,7 @@ func (s *MarketStore) Bot(ctx context.Context, name string) (*model.Bot, error) 
 }
 
 func (s *MarketStore) User(ctx context.Context, name string) (*model.User, error) {
-	user, err := s.store.User(ctx, name)
-	if err != nil {
-		return nil, err
-	}
-	balances := make([]*model.Balance, 0, len(user.Balances))
-	for symbol, total := range user.Balances {
-		balances = append(balances, &model.Balance{CryptoName: symbol, Totale: total})
-	}
-	return &model.User{Nameuser: user.Name, Balance: balances}, nil
+	return adaptUser(ctx, s.store, name)
 }
 
 func (s *MarketStore) ListSymbols(ctx context.Context) ([]string, []string, error) {

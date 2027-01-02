@@ -33,6 +33,14 @@ func TestDeskHasWhatBelongsToTheOwner(t *testing.T) {
 				}
 				return err
 			}, []string{"market.usercrypto"}},
+		{"user capability", []bson.D{found()},
+			func(s *Store) error {
+				_, err := s.UserDomain().User(ctx, "unknown")
+				if errors.Is(err, ErrNotFound) {
+					return nil
+				}
+				return err
+			}, []string{"market.usercrypto"}},
 		{"market order book", []bson.D{found()},
 			func(s *Store) error { _, err := s.MarketData().OrderBook(ctx, "BTCUSDT"); return err },
 			[]string{"market.orderbook_live"}},

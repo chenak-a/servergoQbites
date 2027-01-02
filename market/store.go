@@ -8,6 +8,7 @@ import (
 
 	"github.com/chenak/hackernews/marketbook"
 	"github.com/chenak/hackernews/querylimits"
+	"github.com/chenak/hackernews/users"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
@@ -15,7 +16,6 @@ import (
 
 const (
 	datastoreColl = "datastore"
-	userColl      = "usercrypto"
 	openTimeField = "Open time"
 	stanceUnknown = "UNKNOWN"
 )
@@ -34,7 +34,7 @@ func EffectiveCandleLimit(limit int) int {
 }
 
 // ErrNotFound is returned when an asset is not registered in the datastore.
-var ErrNotFound = errors.New("not found")
+var ErrNotFound = users.ErrNotFound
 
 // botDocKey selects the single precomputed bot-state document in a bot collection.
 var botDocKey = bson.M{"_key": "bot"}
@@ -206,17 +206,13 @@ func (s *Store) Bot(ctx context.Context, name string) (*Bot, error) {
 	return bot.toModel(), nil
 }
 
-// User returns a user's crypto balances.
+// User preserves the legacy market entry point for user balances.
 func (s *Store) User(ctx context.Context, name string) (*User, error) {
-	var u userDoc
-	err := s.marketCollection(userColl).FindOne(ctx, bson.M{"UserName": name}).Decode(&u)
-	if errors.Is(err, mongo.ErrNoDocuments) {
+	user, err := users.NewStore(s.market).User(ctx, name)
+	if err != nil && errors.Is(err, users.ErrNotFound) {
 		return nil, fmt.Errorf("user %q: %w", name, ErrNotFound)
 	}
-	if err != nil {
-		return nil, err
-	}
-	return u.toModel(), nil
+	return user, err
 }
 
 // ListSymbols returns the registered assets the owner holds, or all of them

@@ -162,16 +162,6 @@ func (b botDoc) toModel() *Bot {
 	}
 }
 
-// userDoc mirrors a document in the `usercrypto` collection.
-type userDoc struct {
-	UserName string             `bson:"UserName"`
-	Balance  map[string]float64 `bson:"balance"`
-}
-
-func (u userDoc) toModel() *User {
-	return &User{Name: u.UserName, Balances: u.Balance}
-}
-
 func nonNil(in []float64) []float64 {
 	if in == nil {
 		return []float64{}
