@@ -62,7 +62,7 @@ HTTP API mounts that handler and `main` retains the CLI exit-code wrapper.
 Route and health tests use stub probes, so they do not require MongoDB.
 GraphQL resolvers depend on the storage capabilities defined in
 `graph/resolver.go`. The server wires independent candle, user, bot, rate,
-book and symbol readers, `database.Store.FallGuardDomain()` into Fall Guard reads,
+book and symbol readers, `database.Store.GuardRules()` into Fall Guard reads,
 `database.Store.PaperAccounts()` into the `paper` capability,
 and `database.Store.HoldingsDomain()` through the GraphQL holdings adapter.
 Paper owns its models and Mongo reads independently of GraphQL; GraphQL model
@@ -147,9 +147,13 @@ registry; symbol listing may read owner holdings.
 of Fall Guard and GraphQL; `Store.ExchangeRates()` exposes it directly. The
 existing Fall Guard and `database.Store` rate methods and model aliases remain
 available, including the GraphQL resolver's existing Guard contract.
-`graph.WithRates` wires the independent reader into the server while older
-resolver roots continue to use `Guard.DollarRates`. Rate filtering and the
-`rule_inputs` document format are unchanged.
+`graph.WithGuardRules` wires a rule-only reader and `graph.WithRates` wires
+the independent rate reader; neither requires the other. The legacy
+`graph.GuardReader`, `Store.FallGuardDomain()` and `fallguard.Store` still
+include `DollarRates`, and older resolver roots continue to use that method.
+The `fallguard` Go package still imports `exchangerates` for compatibility;
+the new boundary separates the reader contracts, not package dependencies.
+Rate filtering and the `rule_inputs` document format are unchanged.
 `users` owns legacy user-balance models and reads from the market database,
 independently of market data and GraphQL. `Store.UserDomain()` exposes the
 domain store and `Store.UserData()` adapts it for GraphQL, which is wired

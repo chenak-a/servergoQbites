@@ -23,6 +23,7 @@ var _ graph.GuardReader = (*GuardStore)(nil)
 var _ graph.GuardReader = (*Store)(nil)
 
 var _ graph.GuardReader = (*fallguard.Store)(nil)
+var _ graph.GuardRuleReader = (*fallguard.RuleStore)(nil)
 var _ graph.RateReader = (*exchangerates.Store)(nil)
 var _ graph.RateReader = (*Store)(nil)
 
@@ -48,6 +49,38 @@ func TestGuardAdapterGraphQLWire(t *testing.T) {
 		want := `{"data":{"guardAccount":{"own":true,"stale":false,"positions":[{"symbol":"NVDA","gain":null,"dip":{"value":12}}],"orders":[{"symbol":"NVDA","value":15}],"trades":[{"symbol":"NVDA","fee":2,"gain":null},{"symbol":"BTCUSDT","fee":3,"gain":0.25}],"lines":{"bitcoin":{"sellAt":42}},"usdcad":null}}}`
 		if rec.Code != http.StatusOK || strings.TrimSpace(rec.Body.String()) != want {
 			mt.Fatalf("status %d: %s", rec.Code, rec.Body.String())
+		}
+	})
+}
+
+func TestIndependentGuardAndRatesGraphQL(t *testing.T) {
+	account := bson.D{{Key: "orders", Value: bson.A{bson.D{{Key: "symbol", Value: "NVDA"}, {Key: "value", Value: 15.0}}}}}
+	rates := bson.D{{Key: "day", Value: bson.A{dayMs}}, {Key: "close", Value: bson.A{1.25}}}
+	runMocked(t, "independent guard and rates", []bson.D{accounts(1), found(account), found(rates)}, func(mt *mtest.T, s *Store) {
+		s.market, s.desk = mt.Client.Database("market"), mt.Client.Database("desk")
+		root := graph.WithRates(graph.WithGuardRules(&graph.Resolver{}, s.GuardRules()), s.ExchangeRates())
+		handler := httpapi.New(root, nil, nil, false)
+		for _, tt := range []struct {
+			query string
+			want  string
+		}{
+			{`{"query":"{ guardAccount { own orders { symbol value } } }"}`, `{"data":{"guardAccount":{"own":true,"orders":[{"symbol":"NVDA","value":15}]}}}`},
+			{`{"query":"{ dollarRates { t cad } }"}`, `{"data":{"dollarRates":{"t":[8.64e+07],"cad":[1.25]}}}`},
+		} {
+			req := httptest.NewRequest(http.MethodPost, "/query", strings.NewReader(tt.query))
+			req.Header.Set("Content-Type", "application/json")
+			rec := httptest.NewRecorder()
+			handler.ServeHTTP(rec, req)
+			if rec.Code != http.StatusOK || strings.TrimSpace(rec.Body.String()) != tt.want {
+				mt.Fatalf("status %d: %s", rec.Code, rec.Body.String())
+			}
+		}
+		events := mt.GetAllStartedEvents()
+		if len(events) != 3 || events[0].Command.Lookup("$db").StringValue() != "desk" ||
+			events[1].Command.Lookup("$db").StringValue() != "desk" ||
+			events[2].Command.Lookup("$db").StringValue() != "market" ||
+			events[2].Command.Lookup("find").StringValue() != "rule_inputs" {
+			mt.Fatalf("unexpected commands: %v", events)
 		}
 	})
 }

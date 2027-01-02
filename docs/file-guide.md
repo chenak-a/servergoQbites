@@ -36,7 +36,7 @@ nexora-api/
 │   └── store.go, store_test.go       # USD/CAD model and market-database read
 ├── fallguard/
 │   ├── model.go                      # Rule and account models; currency-rate compatibility alias
-│   ├── store.go, store_test.go       # Rule reads, rate delegation and domain boundary tests
+│   ├── store.go, store_test.go       # Rule-only reader, legacy rate delegation and boundary tests
 ├── guardexecution/
 │   └── model.go, model_test.go       # Shared execution document contract and compatibility tests
 ├── holdings/
@@ -79,7 +79,7 @@ nexora-api/
 │   ├── bot_adapter_test.go           # Bot GraphQL boundary and missing-asset compatibility tests
 │   ├── desk_test.go                  # Tests isolation of owner data in the configured desk database
 │   ├── exchangerates.go              # Rate capability construction and Store compatibility method
-│   ├── fallguard.go                  # Fall Guard construction, registry adapter and compatibility methods
+│   ├── fallguard.go                  # Rule-only and legacy Fall Guard construction, registry adapter
 │   ├── fallguard_adapter_test.go     # Guard GraphQL wire contract and error propagation
 │   ├── guard_test.go                 # Tests Fall Guard and rate reads
 │   ├── holding_trades_test.go        # Tests trade imports and invalid input handling
@@ -121,7 +121,7 @@ nexora-api/
     │   └── validation.go             # Compatibility aliases to market validation models
     ├── query_guard.go                # Bounds costly GraphQL document structures
     ├── query_guard_test.go           # Tests accepted and rejected documents
-    ├── resolver.go                   # Resolver capability contracts and compatibility wrappers
+    ├── resolver.go                   # Resolver capability contracts and independent compatibility wrappers
     ├── resolver_test.go              # Tests resolver use of storage capabilities
     ├── schema.graphqls               # GraphQL operations, types and their descriptions
     ├── schema.resolvers.go           # GraphQL resolvers connecting operations to the store

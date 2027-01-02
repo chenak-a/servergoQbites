@@ -33,7 +33,19 @@ type Symbols interface {
 	ListSymbols(context.Context) ([]string, []string, error)
 }
 
-// Store reads market-produced rule data and owner-produced account data.
+// RuleStore reads market-produced rule data and owner-produced account data.
+type RuleStore struct {
+	market  *mongo.Database
+	desk    *mongo.Database
+	symbols Symbols
+}
+
+// NewRuleStore constructs the rule capability without a currency-rate method.
+func NewRuleStore(market, desk *mongo.Database, symbols Symbols) *RuleStore {
+	return &RuleStore{market: market, desk: desk, symbols: symbols}
+}
+
+// Store preserves the combined Fall Guard and currency-rate API.
 type Store struct {
 	market  *mongo.Database
 	desk    *mongo.Database
@@ -44,9 +56,38 @@ func NewStore(market, desk *mongo.Database, symbols Symbols) *Store {
 	return &Store{market: market, desk: desk, symbols: symbols}
 }
 
+func (s *Store) rules() *RuleStore {
+	return NewRuleStore(s.market, s.desk, s.symbols)
+}
+
+// FallGuard delegates to the rule-only capability.
+func (s *Store) FallGuard(ctx context.Context, name string) (*GuardPanel, error) {
+	return s.rules().FallGuard(ctx, name)
+}
+
+// GuardStances delegates to the rule-only capability.
+func (s *Store) GuardStances(ctx context.Context) ([]*GuardStance, error) {
+	return s.rules().GuardStances(ctx)
+}
+
+// GuardAccount delegates to the rule-only capability.
+func (s *Store) GuardAccount(ctx context.Context) (*GuardAccount, error) {
+	return s.rules().GuardAccount(ctx)
+}
+
+// GuardPast delegates to the rule-only capability.
+func (s *Store) GuardPast(ctx context.Context) (*GuardPast, error) {
+	return s.rules().GuardPast(ctx)
+}
+
+// GuardCurve delegates to the rule-only capability.
+func (s *Store) GuardCurve(ctx context.Context, since *float64) ([]*GuardPoint, error) {
+	return s.rules().GuardCurve(ctx, since)
+}
+
 // FallGuard returns the trading rule replayed on one asset, or nil when the
 // pipeline has not computed it yet.
-func (s *Store) FallGuard(ctx context.Context, name string) (*GuardPanel, error) {
+func (s *RuleStore) FallGuard(ctx context.Context, name string) (*GuardPanel, error) {
 	if err := s.symbols.ValidateSymbol(ctx, name); err != nil {
 		return nil, err
 	}
@@ -55,7 +96,7 @@ func (s *Store) FallGuard(ctx context.Context, name string) (*GuardPanel, error)
 
 // GuardStances returns where the rule stands on every asset of ListSymbols it has
 // been computed for, sorted by symbol.
-func (s *Store) GuardStances(ctx context.Context) ([]*GuardStance, error) {
+func (s *RuleStore) GuardStances(ctx context.Context) ([]*GuardStance, error) {
 	crypto, stocks, err := s.symbols.ListSymbols(ctx)
 	if err != nil {
 		return nil, err
@@ -73,7 +114,7 @@ func (s *Store) GuardStances(ctx context.Context) ([]*GuardStance, error) {
 
 // liveAccount names the account to show: the owner's holdings, or the practice
 // money while the bot has taken none over.
-func (s *Store) liveAccount(ctx context.Context) (string, error) {
+func (s *RuleStore) liveAccount(ctx context.Context) (string, error) {
 	n, err := s.desk.Collection(paperAccountColl).CountDocuments(ctx, bson.M{"_id": portfolioID})
 	if err != nil {
 		return "", err
@@ -85,7 +126,7 @@ func (s *Store) liveAccount(ctx context.Context) (string, error) {
 }
 
 // GuardAccount returns the rule's live practice account, or nil when the bot has never run.
-func (s *Store) GuardAccount(ctx context.Context) (*GuardAccount, error) {
+func (s *RuleStore) GuardAccount(ctx context.Context) (*GuardAccount, error) {
 	id, err := s.liveAccount(ctx)
 	if err != nil {
 		return nil, err
@@ -99,12 +140,12 @@ func (s *Store) GuardAccount(ctx context.Context) (*GuardAccount, error) {
 }
 
 // GuardPast returns the practice money replayed over history, or nil when the bot has never run.
-func (s *Store) GuardPast(ctx context.Context) (*GuardPast, error) {
+func (s *RuleStore) GuardPast(ctx context.Context) (*GuardPast, error) {
 	return findByID[GuardPast](ctx, s.desk.Collection(guardPastColl), guardID)
 }
 
 // GuardCurve returns the points of the live account from since on, oldest first.
-func (s *Store) GuardCurve(ctx context.Context, since *float64) ([]*GuardPoint, error) {
+func (s *RuleStore) GuardCurve(ctx context.Context, since *float64) ([]*GuardPoint, error) {
 	id, err := s.liveAccount(ctx)
 	if err != nil {
 		return nil, err

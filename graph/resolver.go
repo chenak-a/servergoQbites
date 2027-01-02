@@ -241,12 +241,60 @@ type PaperReader interface {
 
 // GuardReader provides the Fall Guard and currency-rate queries.
 type GuardReader interface {
+	GuardRuleReader
+	DollarRates(context.Context, *float64) (*fallguard.DollarRates, error)
+}
+
+// GuardRuleReader provides Fall Guard queries without currency-rate reads.
+type GuardRuleReader interface {
 	FallGuard(context.Context, string) (*fallguard.GuardPanel, error)
 	GuardStances(context.Context) ([]*fallguard.GuardStance, error)
 	GuardAccount(context.Context) (*fallguard.GuardAccount, error)
 	GuardCurve(context.Context, *float64) ([]*fallguard.GuardPoint, error)
 	GuardPast(context.Context) (*fallguard.GuardPast, error)
-	DollarRates(context.Context, *float64) (*fallguard.DollarRates, error)
+}
+
+// WithGuardRules overrides Fall Guard queries independently of currency rates.
+// A nil reader leaves the original root unchanged.
+func WithGuardRules(root generated.ResolverRoot, rules GuardRuleReader) generated.ResolverRoot {
+	if rules == nil {
+		return root
+	}
+	return guardRuleRoot{ResolverRoot: root, rules: rules}
+}
+
+type guardRuleRoot struct {
+	generated.ResolverRoot
+	rules GuardRuleReader
+}
+
+func (r guardRuleRoot) Query() generated.QueryResolver {
+	return guardRuleQuery{QueryResolver: r.ResolverRoot.Query(), rules: r.rules}
+}
+
+type guardRuleQuery struct {
+	generated.QueryResolver
+	rules GuardRuleReader
+}
+
+func (r guardRuleQuery) FallGuard(ctx context.Context, name string) (*fallguard.GuardPanel, error) {
+	return r.rules.FallGuard(ctx, name)
+}
+
+func (r guardRuleQuery) GuardStances(ctx context.Context) ([]*fallguard.GuardStance, error) {
+	return r.rules.GuardStances(ctx)
+}
+
+func (r guardRuleQuery) GuardAccount(ctx context.Context) (*fallguard.GuardAccount, error) {
+	return r.rules.GuardAccount(ctx)
+}
+
+func (r guardRuleQuery) GuardCurve(ctx context.Context, since *float64) ([]*fallguard.GuardPoint, error) {
+	return r.rules.GuardCurve(ctx, since)
+}
+
+func (r guardRuleQuery) GuardPast(ctx context.Context) (*fallguard.GuardPast, error) {
+	return r.rules.GuardPast(ctx)
 }
 
 // HoldingStore provides the owner's holding queries and mutations.

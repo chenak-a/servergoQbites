@@ -41,6 +41,47 @@ func TestDomainSymbolFailureStopsReads(t *testing.T) {
 	})
 }
 
+func TestRuleStoreHasNoRateMethod(t *testing.T) {
+	type rateReader interface {
+		DollarRates(context.Context, *float64) (*DollarRates, error)
+	}
+	if _, ok := any(NewRuleStore(nil, nil, nil)).(rateReader); ok {
+		t.Fatal("rule store unexpectedly provides currency rates")
+	}
+	if _, ok := any(NewStore(nil, nil, nil)).(rateReader); !ok {
+		t.Fatal("legacy store no longer provides currency rates")
+	}
+}
+
+func TestRuleStoreUsesSuppliedSymbolsAndOwnerDatabase(t *testing.T) {
+	mt := mtest.New(t, mtest.NewOptions().ClientType(mtest.Mock))
+	mt.Run("stances and curve", func(mt *mtest.T) {
+		mt.AddMockResponses(
+			mtest.CreateCursorResponse(0, "market.guard_panels", mtest.FirstBatch, bson.D{{Key: "_id", Value: "NVDA"}, {Key: "part", Value: 0.5}}),
+			mtest.CreateCursorResponse(0, "desk.paperbot_account", mtest.FirstBatch, bson.D{{Key: "n", Value: 0}}),
+			mtest.CreateCursorResponse(0, "desk.paperbot_curve_guard", mtest.FirstBatch, bson.D{{Key: "_id", Value: 10.0}, {Key: "equity", Value: 20.0}}),
+		)
+		store := NewRuleStore(mt.Client.Database("market"), mt.Client.Database("desk"), &symbolsStub{stocks: []string{"NVDA"}})
+		stances, err := store.GuardStances(context.Background())
+		if err != nil || len(stances) != 1 || stances[0].Symbol != "NVDA" || stances[0].Part != 0.5 {
+			mt.Fatalf("stances = %+v, error = %v", stances, err)
+		}
+		since := 5.0
+		points, err := store.GuardCurve(context.Background(), &since)
+		if err != nil || len(points) != 1 || points[0].T != 10 || points[0].Equity != 20 {
+			mt.Fatalf("points = %+v, error = %v", points, err)
+		}
+		events := mt.GetAllStartedEvents()
+		if len(events) != 3 || events[0].Command.Lookup("$db").StringValue() != "market" ||
+			events[1].Command.Lookup("$db").StringValue() != "desk" ||
+			events[2].Command.Lookup("$db").StringValue() != "desk" ||
+			events[2].Command.Lookup("find").StringValue() != "paperbot_curve_guard" ||
+			events[2].Command.Lookup("filter", "_id", "$gte").Double() != since {
+			mt.Fatalf("unexpected commands: %v", events)
+		}
+	})
+}
+
 func TestDomainReadsUseCorrectDatabases(t *testing.T) {
 	ctx := context.Background()
 	cursor := func(docs ...bson.D) bson.D {

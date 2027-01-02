@@ -40,6 +40,11 @@ func (s *Store) FallGuardDomain() *fallguard.Store {
 	return fallguard.NewStore(s.market, s.desk, guardSymbols{assets: s.Assets(), symbols: s.Symbols()})
 }
 
+// GuardRules returns Fall Guard reads without the legacy currency-rate method.
+func (s *Store) GuardRules() *fallguard.RuleStore {
+	return fallguard.NewRuleStore(s.market, s.desk, guardSymbols{assets: s.Assets(), symbols: s.Symbols()})
+}
+
 // GuardData returns the GraphQL-compatible Fall Guard capability.
 func (s *Store) GuardData() *GuardStore { return s.FallGuardDomain() }
 

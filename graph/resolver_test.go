@@ -7,6 +7,8 @@ import (
 	"testing"
 
 	"github.com/chenak/hackernews/exchangerates"
+	"github.com/chenak/hackernews/fallguard"
+	"github.com/chenak/hackernews/graph/generated"
 	"github.com/chenak/hackernews/graph/model"
 	"github.com/chenak/hackernews/marketbook"
 )
@@ -208,6 +210,96 @@ type rateReader struct {
 	rates *exchangerates.DollarRates
 	err   error
 	since *float64
+}
+
+type guardRulesStub struct {
+	ctx   context.Context
+	name  string
+	since *float64
+	calls int
+	err   error
+}
+
+func (s *guardRulesStub) FallGuard(ctx context.Context, name string) (*fallguard.GuardPanel, error) {
+	s.ctx, s.name, s.calls = ctx, name, s.calls+1
+	return &fallguard.GuardPanel{Reason: "panel"}, s.err
+}
+func (s *guardRulesStub) GuardStances(ctx context.Context) ([]*fallguard.GuardStance, error) {
+	s.ctx, s.calls = ctx, s.calls+1
+	return []*fallguard.GuardStance{{Symbol: "NVDA"}}, s.err
+}
+func (s *guardRulesStub) GuardAccount(ctx context.Context) (*fallguard.GuardAccount, error) {
+	s.ctx, s.calls = ctx, s.calls+1
+	return &fallguard.GuardAccount{Own: true}, s.err
+}
+func (s *guardRulesStub) GuardCurve(ctx context.Context, since *float64) ([]*fallguard.GuardPoint, error) {
+	s.ctx, s.since, s.calls = ctx, since, s.calls+1
+	return []*fallguard.GuardPoint{{T: 7}}, s.err
+}
+func (s *guardRulesStub) GuardPast(ctx context.Context) (*fallguard.GuardPast, error) {
+	s.ctx, s.calls = ctx, s.calls+1
+	return &fallguard.GuardPast{Drop: 3}, s.err
+}
+
+type legacyGuardRules struct {
+	*guardRulesStub
+	rates *rateReader
+}
+
+func (s *legacyGuardRules) DollarRates(ctx context.Context, since *float64) (*exchangerates.DollarRates, error) {
+	return s.rates.DollarRates(ctx, since)
+}
+
+func TestGuardRulesResolverCapabilityAndLegacyFallback(t *testing.T) {
+	modern, legacy := &guardRulesStub{}, &guardRulesStub{}
+	rates := &rateReader{rates: &exchangerates.DollarRates{Cad: []float64{1.25}}}
+	root := &Resolver{Guard: &legacyGuardRules{guardRulesStub: legacy, rates: rates}}
+	ctx := context.WithValue(context.Background(), struct{}{}, "request")
+	since := 42.0
+	for _, tt := range []struct {
+		name string
+		call func(generated.QueryResolver) (any, error)
+		want any
+	}{
+		{"panel", func(q generated.QueryResolver) (any, error) { return q.FallGuard(ctx, "NVDA") }, &fallguard.GuardPanel{Reason: "panel"}},
+		{"stances", func(q generated.QueryResolver) (any, error) { return q.GuardStances(ctx) }, []*fallguard.GuardStance{{Symbol: "NVDA"}}},
+		{"account", func(q generated.QueryResolver) (any, error) { return q.GuardAccount(ctx) }, &fallguard.GuardAccount{Own: true}},
+		{"curve", func(q generated.QueryResolver) (any, error) { return q.GuardCurve(ctx, &since) }, []*fallguard.GuardPoint{{T: 7}}},
+		{"past", func(q generated.QueryResolver) (any, error) { return q.GuardPast(ctx) }, &fallguard.GuardPast{Drop: 3}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			modern.calls, legacy.calls = 0, 0
+			got, err := tt.call(WithGuardRules(root, modern).Query())
+			if err != nil || !reflect.DeepEqual(got, tt.want) || modern.calls != 1 || legacy.calls != 0 || modern.ctx != ctx {
+				t.Fatalf("modern = %+v, error = %v, calls = %d/%d", got, err, modern.calls, legacy.calls)
+			}
+			got, err = tt.call(WithGuardRules(root, nil).Query())
+			if err != nil || !reflect.DeepEqual(got, tt.want) || legacy.calls != 1 {
+				t.Fatalf("legacy = %+v, error = %v, calls = %d", got, err, legacy.calls)
+			}
+			failure := errors.New("rule unavailable")
+			modern.err = failure
+			_, err = tt.call(WithGuardRules(root, modern).Query())
+			modern.err = nil
+			if !errors.Is(err, failure) {
+				t.Fatalf("error = %v", err)
+			}
+		})
+	}
+	if modern.name != "NVDA" || modern.since != &since {
+		t.Fatalf("name = %q, since = %v", modern.name, modern.since)
+	}
+	for _, wrapped := range []generated.ResolverRoot{
+		WithRates(WithGuardRules(root, modern), rates),
+		WithGuardRules(WithRates(root, rates), modern),
+	} {
+		if got, err := wrapped.Query().DollarRates(ctx, &since); err != nil || got != rates.rates || rates.since != &since {
+			t.Fatalf("rates = %+v, error = %v", got, err)
+		}
+		if got, err := wrapped.Query().GuardAccount(ctx); err != nil || !got.Own {
+			t.Fatalf("account = %+v, error = %v", got, err)
+		}
+	}
 }
 
 func (r *rateReader) DollarRates(_ context.Context, since *float64) (*exchangerates.DollarRates, error) {
