@@ -17,6 +17,9 @@ nexora-api/
 │   ├── http.go                       # HTTP routes, query handler, body limit and CORS
 │   ├── http_test.go                  # HTTP, query guard and CORS tests
 │   └── paper_test.go                 # Paper-account GraphQL response contract
+├── fallguard/
+│   ├── model.go                      # Rule, account and currency-rate domain models
+│   ├── store.go, store_test.go       # Market/owner reads and domain boundary tests
 ├── holdings/
 │   ├── model.go                      # Owner holding, trade and live-view domain models
 │   ├── store.go                      # Owner-database holding reads and writes
@@ -47,7 +50,9 @@ nexora-api/
 ├── database/
 │   ├── database.go                   # Mongo connection and market/owner database selection
 │   ├── desk_test.go                  # Tests isolation of owner data in the configured desk database
-│   ├── guard.go                      # Reads Fall Guard results, accounts, curves and dollar rates
+│   ├── fallguard.go                  # Fall Guard construction and compatibility methods
+│   ├── fallguard_adapter.go          # Fall Guard domain to GraphQL conversion
+│   ├── fallguard_adapter_test.go     # Adapter and GraphQL wire contract
 │   ├── guard_test.go                 # Tests Fall Guard and rate reads
 │   ├── holding_trades_test.go        # Tests trade imports and invalid input handling
 │   ├── holdings_adapter.go           # Holding domain to GraphQL model conversion
