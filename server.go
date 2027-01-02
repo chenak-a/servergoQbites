@@ -66,7 +66,7 @@ func main() {
 
 	origins := httpapi.ParseOrigins(os.Getenv("CORS_ALLOWED_ORIGINS"))
 	resolver := &graph.Resolver{
-		Market: store,
+		Market: store.MarketData(),
 		Paper:  store.PaperAccounts(),
 		Guard:  store,
 		Owner:  store.OwnerHoldings(),

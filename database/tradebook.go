@@ -16,7 +16,7 @@ const tradeBookColl = "tradebook_live"
 // TradeBook returns the shares of a stock traded at each price, or nil when
 // there is none: crypto pairs have an order book instead, and a stock has none
 // until the collector has run for it.
-func (s *Store) TradeBook(ctx context.Context, name string) (*model.TradeBook, error) {
+func (s *MarketStore) TradeBook(ctx context.Context, name string) (*model.TradeBook, error) {
 	if isCrypto(name) {
 		return nil, nil
 	}

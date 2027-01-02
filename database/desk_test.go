@@ -2,6 +2,7 @@ package database
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"testing"
 
@@ -19,13 +20,27 @@ func TestDeskHasWhatBelongsToTheOwner(t *testing.T) {
 		want    []string
 	}{
 		{"candles", []bson.D{btc, found(bar(1)), found(bar(1))},
-			func(s *Store) error { _, err := s.Candles(ctx, "BTCUSDT", nil, 3); return err },
+			func(s *Store) error { _, err := s.MarketData().Candles(ctx, "BTCUSDT", nil, 3); return err },
 			[]string{"market.btc_candles", "market.datastore"}},
+		{"market user", []bson.D{found()},
+			func(s *Store) error {
+				_, err := s.MarketData().User(ctx, "unknown")
+				if errors.Is(err, ErrNotFound) {
+					return nil
+				}
+				return err
+			}, []string{"market.usercrypto"}},
+		{"market order book", []bson.D{found()},
+			func(s *Store) error { _, err := s.MarketData().OrderBook(ctx, "BTCUSDT"); return err },
+			[]string{"market.orderbook_live"}},
+		{"market trade book", []bson.D{found()},
+			func(s *Store) error { _, err := s.MarketData().TradeBook(ctx, "AAPL"); return err },
+			[]string{"market.tradebook_live"}},
 		{"Fall Guard panel", []bson.D{btc, found()},
 			func(s *Store) error { _, err := s.FallGuard(ctx, "BTCUSDT"); return err },
 			[]string{"market.datastore", "market.guard_panels"}},
 		{"symbols", []bson.D{distinct("BTCUSDT"), distinct("BTCUSDT")},
-			func(s *Store) error { _, _, err := s.ListSymbols(ctx); return err },
+			func(s *Store) error { _, _, err := s.MarketData().ListSymbols(ctx); return err },
 			[]string{"desk.holdings", "market.datastore"}},
 		{"guard stances", []bson.D{distinct(), distinct(), found()},
 			func(s *Store) error { _, err := s.GuardStances(ctx); return err },

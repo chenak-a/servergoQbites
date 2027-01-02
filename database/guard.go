@@ -33,7 +33,7 @@ const (
 // FallGuard returns the trading rule replayed on one asset, or nil when the
 // pipeline has not computed it yet.
 func (s *Store) FallGuard(ctx context.Context, name string) (*model.GuardPanel, error) {
-	if _, err := s.loadDatastore(ctx, name); err != nil {
+	if _, err := s.MarketData().loadDatastore(ctx, name); err != nil {
 		return nil, err
 	}
 	return findByID[model.GuardPanel](ctx, s.marketCollection(guardPanelColl), name)
@@ -42,7 +42,7 @@ func (s *Store) FallGuard(ctx context.Context, name string) (*model.GuardPanel, 
 // GuardStances returns where the rule stands on every asset of ListSymbols it has
 // been computed for, sorted by symbol.
 func (s *Store) GuardStances(ctx context.Context) ([]*model.GuardStance, error) {
-	crypto, stocks, err := s.ListSymbols(ctx)
+	crypto, stocks, err := s.MarketData().ListSymbols(ctx)
 	if err != nil {
 		return nil, err
 	}

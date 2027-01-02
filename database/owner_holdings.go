@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/chenak/hackernews/graph/model"
+	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo"
 )
 
@@ -11,6 +12,10 @@ import (
 // It has access only to the configured owner database, not market data.
 type HoldingsStore struct {
 	desk *mongo.Database
+}
+
+func (s *HoldingsStore) heldSymbols(ctx context.Context) ([]any, error) {
+	return s.desk.Collection(holdingsColl).Distinct(ctx, "_id", bson.M{})
 }
 
 // OwnerHoldings returns the owner-data capability backed by this store's

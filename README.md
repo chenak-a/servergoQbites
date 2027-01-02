@@ -59,13 +59,20 @@ HTTP route assembly is in `internal/httpapi`, separate from
 connection and server lifecycle setup in `main`. Its route tests use a stub
 health check and resolvers, so they do not require MongoDB.
 GraphQL resolvers depend on the storage capabilities defined in
-`graph/resolver.go`. The server wires `database.Store` into market and Fall
-Guard reads, `database.Store.PaperAccounts()` into the `paper` capability,
+`graph/resolver.go`. The server wires `database.Store.MarketData()` into
+market reads, `database.Store` into Fall Guard reads,
+`database.Store.PaperAccounts()` into the `paper` capability,
 and `database.Store.OwnerHoldings()` into the owner's portfolio capability.
 Paper owns its models and Mongo reads independently of GraphQL; GraphQL model
-aliases and the original `database.Store` paper and portfolio methods preserve
-existing Go callers. Resolver tests and other callers can provide only the
-capabilities they exercise.
+aliases and the original `database.Store` market, paper and portfolio methods
+preserve existing Go callers. The market capability holds only the market
+database and a narrow held-symbol reader: `ListSymbols` reads holding IDs from
+the configured owner database, then filters the market registry (or lists all
+registered symbols if no holdings exist). Guard stances use the same listing.
+This organizational boundary does not change public access rules or provide
+authorization. Resolver tests and other callers can provide only the capabilities
+they exercise. Market persistence still uses GraphQL models and shares the
+`database` package with guard and owner persistence.
 Database queries explicitly select the market-data or owner-data database;
 storage placement does not depend on collection names or prefixes.
 The `querylimits` package supplies the same load bounds to storage and
