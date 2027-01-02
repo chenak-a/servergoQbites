@@ -764,10 +764,10 @@ type ComplexityRoot struct {
 // region    ************************** generated!.gotpl **************************
 
 type MutationResolver interface {
-	SetHolding(ctx context.Context, holding model.HoldingInput) ([]*model.Holding, error)
-	ImportHoldings(ctx context.Context, holdings []*model.HoldingInput, asOf *float64) ([]*model.Holding, error)
-	ImportTrades(ctx context.Context, from float64, until float64, assets []*model.AssetTradesInput) ([]*model.Holding, error)
-	RemoveHolding(ctx context.Context, symbol string) ([]*model.Holding, error)
+	SetHolding(ctx context.Context, holding model.HoldingInput) ([]*holdings.Holding, error)
+	ImportHoldings(ctx context.Context, holdings []*model.HoldingInput, asOf *float64) ([]*holdings.Holding, error)
+	ImportTrades(ctx context.Context, from float64, until float64, assets []*model.AssetTradesInput) ([]*holdings.Holding, error)
+	RemoveHolding(ctx context.Context, symbol string) ([]*holdings.Holding, error)
 }
 type QueryResolver interface {
 	Crypto(ctx context.Context, name string) (*model.Crypto, error)
@@ -786,7 +786,7 @@ type QueryResolver interface {
 	GuardCurve(ctx context.Context, since *float64) ([]*fallguard.GuardPoint, error)
 	GuardPast(ctx context.Context) (*fallguard.GuardPast, error)
 	DollarRates(ctx context.Context, since *float64) (*fallguard.DollarRates, error)
-	Holdings(ctx context.Context) ([]*model.Holding, error)
+	Holdings(ctx context.Context) ([]*holdings.Holding, error)
 }
 
 // endregion ************************** generated!.gotpl **************************
@@ -12079,7 +12079,7 @@ func (ec *executionContext) fieldContext_HCL_Volume(_ context.Context, field gra
 	return graphql.NewScalarFieldContext("HCL", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _Holding_symbol(ctx context.Context, field graphql.CollectedField, obj *model.Holding) (ret graphql.Marshaler) {
+func (ec *executionContext) _Holding_symbol(ctx context.Context, field graphql.CollectedField, obj *holdings.Holding) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -12102,7 +12102,7 @@ func (ec *executionContext) fieldContext_Holding_symbol(_ context.Context, field
 	return graphql.NewScalarFieldContext("Holding", field, false, false, errors.New("field of type String does not have child fields"))
 }
 
-func (ec *executionContext) _Holding_units(ctx context.Context, field graphql.CollectedField, obj *model.Holding) (ret graphql.Marshaler) {
+func (ec *executionContext) _Holding_units(ctx context.Context, field graphql.CollectedField, obj *holdings.Holding) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -12125,7 +12125,7 @@ func (ec *executionContext) fieldContext_Holding_units(_ context.Context, field 
 	return graphql.NewScalarFieldContext("Holding", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _Holding_price(ctx context.Context, field graphql.CollectedField, obj *model.Holding) (ret graphql.Marshaler) {
+func (ec *executionContext) _Holding_price(ctx context.Context, field graphql.CollectedField, obj *holdings.Holding) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -12148,7 +12148,7 @@ func (ec *executionContext) fieldContext_Holding_price(_ context.Context, field 
 	return graphql.NewScalarFieldContext("Holding", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _Holding_currency(ctx context.Context, field graphql.CollectedField, obj *model.Holding) (ret graphql.Marshaler) {
+func (ec *executionContext) _Holding_currency(ctx context.Context, field graphql.CollectedField, obj *holdings.Holding) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -12171,7 +12171,7 @@ func (ec *executionContext) fieldContext_Holding_currency(_ context.Context, fie
 	return graphql.NewScalarFieldContext("Holding", field, false, false, errors.New("field of type String does not have child fields"))
 }
 
-func (ec *executionContext) _Holding_boughtOn(ctx context.Context, field graphql.CollectedField, obj *model.Holding) (ret graphql.Marshaler) {
+func (ec *executionContext) _Holding_boughtOn(ctx context.Context, field graphql.CollectedField, obj *holdings.Holding) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -12194,7 +12194,7 @@ func (ec *executionContext) fieldContext_Holding_boughtOn(_ context.Context, fie
 	return graphql.NewScalarFieldContext("Holding", field, true, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _Holding_trades(ctx context.Context, field graphql.CollectedField, obj *model.Holding) (ret graphql.Marshaler) {
+func (ec *executionContext) _Holding_trades(ctx context.Context, field graphql.CollectedField, obj *holdings.Holding) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -12206,8 +12206,8 @@ func (ec *executionContext) _Holding_trades(ctx context.Context, field graphql.C
 			return obj.Trades, nil
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v []*model.HoldingTradeInput) graphql.Marshaler {
-			return ec.marshalNHoldingTrade2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐHoldingTradeInputᚄ(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v []*holdings.HoldingTradeInput) graphql.Marshaler {
+			return ec.marshalNHoldingTrade2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋholdingsᚐHoldingTradeInputᚄ(ctx, selections, v)
 		},
 		true,
 		true,
@@ -12226,7 +12226,7 @@ func (ec *executionContext) fieldContext_Holding_trades(_ context.Context, field
 	return fc, nil
 }
 
-func (ec *executionContext) _Holding_source(ctx context.Context, field graphql.CollectedField, obj *model.Holding) (ret graphql.Marshaler) {
+func (ec *executionContext) _Holding_source(ctx context.Context, field graphql.CollectedField, obj *holdings.Holding) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -12249,7 +12249,7 @@ func (ec *executionContext) fieldContext_Holding_source(_ context.Context, field
 	return graphql.NewScalarFieldContext("Holding", field, false, false, errors.New("field of type String does not have child fields"))
 }
 
-func (ec *executionContext) _Holding_addedAt(ctx context.Context, field graphql.CollectedField, obj *model.Holding) (ret graphql.Marshaler) {
+func (ec *executionContext) _Holding_addedAt(ctx context.Context, field graphql.CollectedField, obj *holdings.Holding) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -12272,7 +12272,7 @@ func (ec *executionContext) fieldContext_Holding_addedAt(_ context.Context, fiel
 	return graphql.NewScalarFieldContext("Holding", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _Holding_live(ctx context.Context, field graphql.CollectedField, obj *model.Holding) (ret graphql.Marshaler) {
+func (ec *executionContext) _Holding_live(ctx context.Context, field graphql.CollectedField, obj *holdings.Holding) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -12780,7 +12780,7 @@ func (ec *executionContext) _HoldingLive_orders(ctx context.Context, field graph
 			return obj.Orders, nil
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v []*holdings.GuardOrder) graphql.Marshaler {
+		func(ctx context.Context, selections ast.SelectionSet, v []*fallguard.GuardOrder) graphql.Marshaler {
 			return ec.marshalNGuardOrder2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋfallguardᚐGuardOrderᚄ(ctx, selections, v)
 		},
 		true,
@@ -12812,7 +12812,7 @@ func (ec *executionContext) _HoldingLive_trades(ctx context.Context, field graph
 			return obj.Trades, nil
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v []*holdings.GuardTrade) graphql.Marshaler {
+		func(ctx context.Context, selections ast.SelectionSet, v []*fallguard.GuardTrade) graphql.Marshaler {
 			return ec.marshalNGuardTrade2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋfallguardᚐGuardTradeᚄ(ctx, selections, v)
 		},
 		true,
@@ -12997,7 +12997,7 @@ func (ec *executionContext) fieldContext_HoldingPoint_hold(_ context.Context, fi
 	return graphql.NewScalarFieldContext("HoldingPoint", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _HoldingTrade_day(ctx context.Context, field graphql.CollectedField, obj *model.HoldingTradeInput) (ret graphql.Marshaler) {
+func (ec *executionContext) _HoldingTrade_day(ctx context.Context, field graphql.CollectedField, obj *holdings.HoldingTradeInput) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -13020,7 +13020,7 @@ func (ec *executionContext) fieldContext_HoldingTrade_day(_ context.Context, fie
 	return graphql.NewScalarFieldContext("HoldingTrade", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _HoldingTrade_units(ctx context.Context, field graphql.CollectedField, obj *model.HoldingTradeInput) (ret graphql.Marshaler) {
+func (ec *executionContext) _HoldingTrade_units(ctx context.Context, field graphql.CollectedField, obj *holdings.HoldingTradeInput) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -13043,7 +13043,7 @@ func (ec *executionContext) fieldContext_HoldingTrade_units(_ context.Context, f
 	return graphql.NewScalarFieldContext("HoldingTrade", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _HoldingTrade_money(ctx context.Context, field graphql.CollectedField, obj *model.HoldingTradeInput) (ret graphql.Marshaler) {
+func (ec *executionContext) _HoldingTrade_money(ctx context.Context, field graphql.CollectedField, obj *holdings.HoldingTradeInput) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -13066,7 +13066,7 @@ func (ec *executionContext) fieldContext_HoldingTrade_money(_ context.Context, f
 	return graphql.NewScalarFieldContext("HoldingTrade", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
-func (ec *executionContext) _HoldingTrade_currency(ctx context.Context, field graphql.CollectedField, obj *model.HoldingTradeInput) (ret graphql.Marshaler) {
+func (ec *executionContext) _HoldingTrade_currency(ctx context.Context, field graphql.CollectedField, obj *holdings.HoldingTradeInput) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -13089,7 +13089,7 @@ func (ec *executionContext) fieldContext_HoldingTrade_currency(_ context.Context
 	return graphql.NewScalarFieldContext("HoldingTrade", field, false, false, errors.New("field of type String does not have child fields"))
 }
 
-func (ec *executionContext) _HoldingTrade_given(ctx context.Context, field graphql.CollectedField, obj *model.HoldingTradeInput) (ret graphql.Marshaler) {
+func (ec *executionContext) _HoldingTrade_given(ctx context.Context, field graphql.CollectedField, obj *holdings.HoldingTradeInput) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -13217,8 +13217,8 @@ func (ec *executionContext) _Mutation_setHolding(ctx context.Context, field grap
 			return ec.Resolvers.Mutation().SetHolding(ctx, fc.Args["holding"].(model.HoldingInput))
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v []*model.Holding) graphql.Marshaler {
-			return ec.marshalNHolding2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐHoldingᚄ(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v []*holdings.Holding) graphql.Marshaler {
+			return ec.marshalNHolding2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋholdingsᚐHoldingᚄ(ctx, selections, v)
 		},
 		true,
 		true,
@@ -13261,8 +13261,8 @@ func (ec *executionContext) _Mutation_importHoldings(ctx context.Context, field 
 			return ec.Resolvers.Mutation().ImportHoldings(ctx, fc.Args["holdings"].([]*model.HoldingInput), fc.Args["asOf"].(*float64))
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v []*model.Holding) graphql.Marshaler {
-			return ec.marshalNHolding2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐHoldingᚄ(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v []*holdings.Holding) graphql.Marshaler {
+			return ec.marshalNHolding2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋholdingsᚐHoldingᚄ(ctx, selections, v)
 		},
 		true,
 		true,
@@ -13305,8 +13305,8 @@ func (ec *executionContext) _Mutation_importTrades(ctx context.Context, field gr
 			return ec.Resolvers.Mutation().ImportTrades(ctx, fc.Args["from"].(float64), fc.Args["until"].(float64), fc.Args["assets"].([]*model.AssetTradesInput))
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v []*model.Holding) graphql.Marshaler {
-			return ec.marshalNHolding2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐHoldingᚄ(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v []*holdings.Holding) graphql.Marshaler {
+			return ec.marshalNHolding2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋholdingsᚐHoldingᚄ(ctx, selections, v)
 		},
 		true,
 		true,
@@ -13349,8 +13349,8 @@ func (ec *executionContext) _Mutation_removeHolding(ctx context.Context, field g
 			return ec.Resolvers.Mutation().RemoveHolding(ctx, fc.Args["symbol"].(string))
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v []*model.Holding) graphql.Marshaler {
-			return ec.marshalNHolding2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐHoldingᚄ(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v []*holdings.Holding) graphql.Marshaler {
+			return ec.marshalNHolding2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋholdingsᚐHoldingᚄ(ctx, selections, v)
 		},
 		true,
 		true,
@@ -16376,8 +16376,8 @@ func (ec *executionContext) _Query_holdings(ctx context.Context, field graphql.C
 			return ec.Resolvers.Query().Holdings(ctx)
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v []*model.Holding) graphql.Marshaler {
-			return ec.marshalNHolding2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐHoldingᚄ(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v []*holdings.Holding) graphql.Marshaler {
+			return ec.marshalNHolding2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋholdingsᚐHoldingᚄ(ctx, selections, v)
 		},
 		true,
 		true,
@@ -20729,7 +20729,7 @@ func (ec *executionContext) unmarshalInputAssetTradesInput(ctx context.Context, 
 			it.Symbol = data
 		case "trades":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("trades"))
-			data, err := ec.unmarshalNHoldingTradeInput2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐHoldingTradeInputᚄ(ctx, v)
+			data, err := ec.unmarshalNHoldingTradeInput2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋholdingsᚐHoldingTradeInputᚄ(ctx, v)
 			if err != nil {
 				return it, err
 			}
@@ -20804,8 +20804,8 @@ func (ec *executionContext) unmarshalInputHoldingInput(ctx context.Context, obj 
 	return it, nil
 }
 
-func (ec *executionContext) unmarshalInputHoldingTradeInput(ctx context.Context, obj any) (model.HoldingTradeInput, error) {
-	var it model.HoldingTradeInput
+func (ec *executionContext) unmarshalInputHoldingTradeInput(ctx context.Context, obj any) (holdings.HoldingTradeInput, error) {
+	var it holdings.HoldingTradeInput
 	if obj == nil {
 		return it, nil
 	}
@@ -22849,7 +22849,7 @@ func (ec *executionContext) _HCL(ctx context.Context, sel ast.SelectionSet, obj 
 
 var holdingImplementors = []string{"Holding"}
 
-func (ec *executionContext) _Holding(ctx context.Context, sel ast.SelectionSet, obj *model.Holding) graphql.Marshaler {
+func (ec *executionContext) _Holding(ctx context.Context, sel ast.SelectionSet, obj *holdings.Holding) graphql.Marshaler {
 	fields := graphql.CollectFields(ec.OperationContext, sel, holdingImplementors)
 
 	out := graphql.NewFieldSet(fields)
@@ -23161,7 +23161,7 @@ func (ec *executionContext) _HoldingPoint(ctx context.Context, sel ast.Selection
 
 var holdingTradeImplementors = []string{"HoldingTrade"}
 
-func (ec *executionContext) _HoldingTrade(ctx context.Context, sel ast.SelectionSet, obj *model.HoldingTradeInput) graphql.Marshaler {
+func (ec *executionContext) _HoldingTrade(ctx context.Context, sel ast.SelectionSet, obj *holdings.HoldingTradeInput) graphql.Marshaler {
 	fields := graphql.CollectFields(ec.OperationContext, sel, holdingTradeImplementors)
 
 	out := graphql.NewFieldSet(fields)
@@ -27091,11 +27091,11 @@ func (ec *executionContext) marshalNHCL2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋ
 	return ec._HCL(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNHolding2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐHoldingᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.Holding) graphql.Marshaler {
+func (ec *executionContext) marshalNHolding2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋholdingsᚐHoldingᚄ(ctx context.Context, sel ast.SelectionSet, v []*holdings.Holding) graphql.Marshaler {
 	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
 		fc := graphql.GetFieldContext(ctx)
 		fc.Result = &v[i]
-		return ec.marshalNHolding2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐHolding(ctx, sel, v[i])
+		return ec.marshalNHolding2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋholdingsᚐHolding(ctx, sel, v[i])
 	})
 
 	for _, e := range ret {
@@ -27107,7 +27107,7 @@ func (ec *executionContext) marshalNHolding2ᚕᚖgithubᚗcomᚋchenakᚋhacker
 	return ret
 }
 
-func (ec *executionContext) marshalNHolding2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐHolding(ctx context.Context, sel ast.SelectionSet, v *model.Holding) graphql.Marshaler {
+func (ec *executionContext) marshalNHolding2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋholdingsᚐHolding(ctx context.Context, sel ast.SelectionSet, v *holdings.Holding) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
@@ -27168,11 +27168,11 @@ func (ec *executionContext) marshalNHoldingPoint2ᚖgithubᚗcomᚋchenakᚋhack
 	return ec._HoldingPoint(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNHoldingTrade2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐHoldingTradeInputᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.HoldingTradeInput) graphql.Marshaler {
+func (ec *executionContext) marshalNHoldingTrade2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋholdingsᚐHoldingTradeInputᚄ(ctx context.Context, sel ast.SelectionSet, v []*holdings.HoldingTradeInput) graphql.Marshaler {
 	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
 		fc := graphql.GetFieldContext(ctx)
 		fc.Result = &v[i]
-		return ec.marshalNHoldingTrade2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐHoldingTradeInput(ctx, sel, v[i])
+		return ec.marshalNHoldingTrade2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋholdingsᚐHoldingTradeInput(ctx, sel, v[i])
 	})
 
 	for _, e := range ret {
@@ -27184,7 +27184,7 @@ func (ec *executionContext) marshalNHoldingTrade2ᚕᚖgithubᚗcomᚋchenakᚋh
 	return ret
 }
 
-func (ec *executionContext) marshalNHoldingTrade2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐHoldingTradeInput(ctx context.Context, sel ast.SelectionSet, v *model.HoldingTradeInput) graphql.Marshaler {
+func (ec *executionContext) marshalNHoldingTrade2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋholdingsᚐHoldingTradeInput(ctx context.Context, sel ast.SelectionSet, v *holdings.HoldingTradeInput) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
@@ -27194,14 +27194,14 @@ func (ec *executionContext) marshalNHoldingTrade2ᚖgithubᚗcomᚋchenakᚋhack
 	return ec._HoldingTrade(ctx, sel, v)
 }
 
-func (ec *executionContext) unmarshalNHoldingTradeInput2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐHoldingTradeInputᚄ(ctx context.Context, v any) ([]*model.HoldingTradeInput, error) {
+func (ec *executionContext) unmarshalNHoldingTradeInput2ᚕᚖgithubᚗcomᚋchenakᚋhackernewsᚋholdingsᚐHoldingTradeInputᚄ(ctx context.Context, v any) ([]*holdings.HoldingTradeInput, error) {
 	var vSlice []any
 	vSlice = graphql.CoerceList(v)
 	var err error
-	res := make([]*model.HoldingTradeInput, len(vSlice))
+	res := make([]*holdings.HoldingTradeInput, len(vSlice))
 	for i := range vSlice {
 		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
-		res[i], err = ec.unmarshalNHoldingTradeInput2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐHoldingTradeInput(ctx, vSlice[i])
+		res[i], err = ec.unmarshalNHoldingTradeInput2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋholdingsᚐHoldingTradeInput(ctx, vSlice[i])
 		if err != nil {
 			return nil, err
 		}
@@ -27209,7 +27209,7 @@ func (ec *executionContext) unmarshalNHoldingTradeInput2ᚕᚖgithubᚗcomᚋche
 	return res, nil
 }
 
-func (ec *executionContext) unmarshalNHoldingTradeInput2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋgraphᚋmodelᚐHoldingTradeInput(ctx context.Context, v any) (*model.HoldingTradeInput, error) {
+func (ec *executionContext) unmarshalNHoldingTradeInput2ᚖgithubᚗcomᚋchenakᚋhackernewsᚋholdingsᚐHoldingTradeInput(ctx context.Context, v any) (*holdings.HoldingTradeInput, error) {
 	res, err := ec.unmarshalInputHoldingTradeInput(ctx, v)
 	return &res, graphql.ErrorOnPath(ctx, err)
 }

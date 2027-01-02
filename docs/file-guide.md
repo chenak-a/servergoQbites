@@ -54,8 +54,7 @@ nexora-api/
 │   ├── fallguard_adapter_test.go     # Guard GraphQL wire contract and error propagation
 │   ├── guard_test.go                 # Tests Fall Guard and rate reads
 │   ├── holding_trades_test.go        # Tests trade imports and invalid input handling
-│   ├── holdings_adapter.go          # Holding domain to GraphQL model conversion
-│   ├── holdings_adapter_test.go      # Adapter, wire contract and domain database isolation
+│   ├── holdings_adapter_test.go      # Compatibility, wire contract and domain database isolation
 │   ├── holdings_test.go              # Tests holding changes and imports
 │   ├── market_adapter.go             # Market domain to GraphQL candle, bot and metadata conversion
 │   ├── market_adapter_test.go        # Domain conversion and GraphQL market wire-contract tests
@@ -79,7 +78,7 @@ nexora-api/
     ├── complexity_test.go            # Tests query budgets and cost overflow handling
     ├── generated/generated.go        # Generated gqlgen executable schema
     ├── model/
-    │   ├── guard.go                  # Capability aliases and remaining holding GraphQL models
+    │   ├── guard.go                  # Fall Guard and holdings compatibility aliases
     │   ├── models_gen.go             # Generated GraphQL model types
     │   ├── orderbook.go              # Compatibility aliases to market order-book models
     │   ├── paperbot.go               # Compatibility aliases to paper-account models
