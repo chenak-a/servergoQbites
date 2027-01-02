@@ -20,6 +20,21 @@ var _ graph.MarketReader = (*MarketStore)(nil)
 var _ graph.MarketReader = (*Store)(nil)
 var _ graph.SymbolReader = (*symbolregistry.Store)(nil)
 
+func TestAssetRegistryLookupUsesMarketDatabaseOnly(t *testing.T) {
+	runMocked(t, "asset lookup", []bson.D{btc}, func(mt *mtest.T, s *Store) {
+		s.market, s.desk = mt.Client.Database("market"), mt.Client.Database("desk")
+		asset, err := s.Symbols().Asset(context.Background(), "BTCUSDT")
+		if err != nil || asset.TimeFrame.CandleColl != "btc_candles" || asset.TimeFrame.BotColl != "btc_bot" {
+			mt.Fatalf("asset = %+v, error = %v", asset, err)
+		}
+		events := mt.GetAllStartedEvents()
+		if len(events) != 1 || events[0].Command.Lookup("$db").StringValue() != "market" ||
+			events[0].Command.Lookup("find").StringValue() != "datastore" {
+			mt.Fatalf("unexpected commands: %v", events)
+		}
+	})
+}
+
 func TestMarketSymbolsAcrossDatabases(t *testing.T) {
 	runMocked(t, "held IDs filter the registry", []bson.D{
 		distinct("BTCUSDT", "AAPL", 42),

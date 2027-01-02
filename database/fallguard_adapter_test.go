@@ -14,6 +14,7 @@ import (
 	"github.com/chenak/hackernews/fallguard"
 	"github.com/chenak/hackernews/graph"
 	"github.com/chenak/hackernews/internal/httpapi"
+	"github.com/chenak/hackernews/market"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo/integration/mtest"
 )
@@ -58,6 +59,50 @@ func TestGuardAdapterPropagatesRegistryError(t *testing.T) {
 			mt.Fatalf("panel = %v, error = %v", got, err)
 		}
 	})
+}
+
+func TestGuardRegistryPreservesMarketNotFoundSentinel(t *testing.T) {
+	original := market.ErrNotFound
+	market.ErrNotFound = errors.New("replacement")
+	defer func() { market.ErrNotFound = original }()
+
+	runMocked(t, "unknown symbol", []bson.D{found()}, func(mt *mtest.T, s *Store) {
+		_, err := s.FallGuardDomain().FallGuard(context.Background(), "UNKNOWN")
+		if !errors.Is(err, market.ErrNotFound) || err.Error() != `asset "UNKNOWN": replacement` {
+			mt.Fatalf("error = %v", err)
+		}
+	})
+}
+
+func TestGuardRegistryValidationUsesOnlyMarketDatabase(t *testing.T) {
+	failure := mtest.CreateCommandErrorResponse(mtest.CommandError{Code: 13, Name: "Unauthorized", Message: "denied"})
+	for _, tt := range []struct {
+		name    string
+		replies []bson.D
+		calls   int
+		wantErr bool
+	}{
+		{"valid symbol", []bson.D{btc, found()}, 2, false},
+		{"registry failure", []bson.D{failure}, 1, true},
+		{"invalid registry document", []bson.D{found(bson.D{{Key: "projection", Value: "invalid"}})}, 1, true},
+	} {
+		runMocked(t, tt.name, tt.replies, func(mt *mtest.T, s *Store) {
+			s.market, s.desk = mt.Client.Database("market"), mt.Client.Database("desk")
+			_, err := s.FallGuardDomain().FallGuard(context.Background(), "BTCUSDT")
+			if (err != nil) != tt.wantErr || errors.Is(err, ErrNotFound) {
+				mt.Fatalf("error = %v, want error = %t", err, tt.wantErr)
+			}
+			events := mt.GetAllStartedEvents()
+			if len(events) != tt.calls || events[0].Command.Lookup("$db").StringValue() != "market" ||
+				events[0].Command.Lookup("find").StringValue() != "datastore" {
+				mt.Fatalf("unexpected commands: %v", events)
+			}
+			if tt.calls == 2 && (events[1].Command.Lookup("$db").StringValue() != "market" ||
+				events[1].Command.Lookup("find").StringValue() != "guard_panels") {
+				mt.Fatalf("unexpected panel command: %v", events[1])
+			}
+		})
+	}
 }
 
 func TestDollarRatesGraphQLWire(t *testing.T) {

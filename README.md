@@ -78,8 +78,14 @@ selection, missing-book behavior, empty-list normalization, and freshness rules.
 wires it independently into the server. Legacy resolver roots continue to use
 `Market.OrderBook` and `Market.TradeBook`; the existing interfaces and methods
 remain available to Go callers.
-`symbolregistry` owns the symbol-listing capability independently of market
-data: `Store.Symbols()` and `graph.WithSymbols` wire it into GraphQL, and Fall
+`symbolregistry` owns asset-registry lookup and symbol listing independently of
+market candles and bots. `Store.Symbols().Asset` reads registry metadata and
+collection routing from the market database without consulting holdings;
+missing assets return `mongo.ErrNoDocuments`. Market reads use the same lookup
+and preserve their existing `ErrNotFound` behavior. Fall Guard validates
+directly through the registry rather than depending on market metadata reads,
+with the same missing-asset error. `Store.Symbols()` and
+`graph.WithSymbols` wire listing into GraphQL, and Fall
 Guard uses the same capability for stances. Legacy market and database
 `ListSymbols` methods remain available. It reads typed names from the configured
 owner database, then filters the market registry (or lists all registered
@@ -105,7 +111,7 @@ same Fall Guard order and trade types. `Store.GuardData()` and the original
 `Store` methods remain available for Go callers. Fall Guard reads panels from
 the market database, and accounts, curves and past results from
 the owner database. It delegates asset validation and symbol listing to the
-market capability; symbol listing may read owner holdings.
+registry; symbol listing may read owner holdings.
 `exchangerates` owns the USD/CAD rate model and market-database read independently
 of Fall Guard and GraphQL; `Store.ExchangeRates()` exposes it directly. The
 existing Fall Guard and `database.Store` rate methods and model aliases remain
