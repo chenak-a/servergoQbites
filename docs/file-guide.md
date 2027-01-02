@@ -96,7 +96,7 @@ nexora-api/
     │   └── validation.go             # Compatibility aliases to market validation models
     ├── query_guard.go                # Bounds costly GraphQL document structures
     ├── query_guard_test.go           # Tests accepted and rejected documents
-    ├── resolver.go                   # Independent resolver storage capability contracts
+    ├── resolver.go                   # Resolver capability contracts and user/rate compatibility wrappers
     ├── resolver_test.go              # Tests resolver use of storage capabilities
     ├── schema.graphqls               # GraphQL operations, types and their descriptions
     ├── schema.resolvers.go           # GraphQL resolvers connecting operations to the store

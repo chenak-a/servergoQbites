@@ -3,6 +3,7 @@ package graph
 import (
 	"context"
 
+	"github.com/chenak/hackernews/exchangerates"
 	"github.com/chenak/hackernews/fallguard"
 	"github.com/chenak/hackernews/graph/generated"
 	"github.com/chenak/hackernews/graph/model"
@@ -50,6 +51,38 @@ type userQuery struct {
 
 func (r userQuery) User(ctx context.Context, name string) (*model.User, error) {
 	return r.users.User(ctx, name)
+}
+
+// RateReader provides currency rates independently of Fall Guard.
+type RateReader interface {
+	DollarRates(context.Context, *float64) (*exchangerates.DollarRates, error)
+}
+
+// WithRates overrides rate queries without changing the legacy Resolver API.
+// A nil reader leaves the original root unchanged.
+func WithRates(root generated.ResolverRoot, rates RateReader) generated.ResolverRoot {
+	if rates == nil {
+		return root
+	}
+	return rateRoot{ResolverRoot: root, rates: rates}
+}
+
+type rateRoot struct {
+	generated.ResolverRoot
+	rates RateReader
+}
+
+func (r rateRoot) Query() generated.QueryResolver {
+	return rateQuery{QueryResolver: r.ResolverRoot.Query(), rates: r.rates}
+}
+
+type rateQuery struct {
+	generated.QueryResolver
+	rates RateReader
+}
+
+func (r rateQuery) DollarRates(ctx context.Context, since *float64) (*exchangerates.DollarRates, error) {
+	return r.rates.DollarRates(ctx, since)
 }
 
 // PaperReader provides the simulated-account queries.
