@@ -38,30 +38,44 @@ var ErrNotFound = errors.New("not found")
 // botDocKey selects the single precomputed bot-state document in a bot collection.
 var botDocKey = bson.M{"_key": "bot"}
 
-// Store reads market data and requests only holding IDs for symbol filtering.
+// Store reads market data and requests holding IDs for symbol filtering.
 type Store struct {
 	market      *mongo.Database
-	heldSymbols func(context.Context) ([]any, error)
+	heldSymbols func(context.Context) ([]any, bool, error)
 }
 
 // NewStore preserves the original raw-ID callback contract.
 func NewStore(marketDB *mongo.Database, heldSymbols func(context.Context) ([]any, error)) *Store {
-	return &Store{market: marketDB, heldSymbols: heldSymbols}
+	return &Store{market: marketDB, heldSymbols: func(ctx context.Context) ([]any, bool, error) {
+		ids, err := heldSymbols(ctx)
+		return ids, len(ids) > 0, err
+	}}
 }
 
 // NewStoreWithHeldSymbols uses a typed owner-capability callback to filter
-// market symbols without exposing MongoDB's untyped Distinct values.
+// market symbols without exposing MongoDB's untyped Distinct values. An empty
+// result means no holdings; use NewStoreWithHeldSymbolState when the source
+// distinguishes empty holdings from non-string IDs.
 func NewStoreWithHeldSymbols(marketDB *mongo.Database, heldSymbols func(context.Context) ([]string, error)) *Store {
-	return &Store{market: marketDB, heldSymbols: func(ctx context.Context) ([]any, error) {
+	return NewStoreWithHeldSymbolState(marketDB, func(ctx context.Context) ([]string, bool, error) {
 		names, err := heldSymbols(ctx)
+		return names, len(names) > 0, err
+	})
+}
+
+// NewStoreWithHeldSymbolState accepts typed names and a separate presence
+// flag, so nonempty source IDs that are not strings still enable filtering.
+func NewStoreWithHeldSymbolState(marketDB *mongo.Database, heldSymbols func(context.Context) ([]string, bool, error)) *Store {
+	return &Store{market: marketDB, heldSymbols: func(ctx context.Context) ([]any, bool, error) {
+		names, present, err := heldSymbols(ctx)
 		if err != nil {
-			return nil, err
+			return nil, false, err
 		}
 		values := make([]any, len(names))
 		for i, name := range names {
 			values[i] = name
 		}
-		return values, nil
+		return values, present, nil
 	}}
 }
 
@@ -208,12 +222,12 @@ func (s *Store) User(ctx context.Context, name string) (*User, error) {
 // pairs are quoted in USDT, everything else is an equity/ETF. Both slices are
 // non-nil even when no symbols match.
 func (s *Store) ListSymbols(ctx context.Context) (crypto []string, stocks []string, err error) {
-	held, err := s.heldSymbols(ctx)
+	held, hasHoldings, err := s.heldSymbols(ctx)
 	if err != nil {
 		return nil, nil, err
 	}
 	shown := bson.M{}
-	if len(held) > 0 {
+	if hasHoldings {
 		shown["name"] = bson.M{"$in": held}
 	}
 	names, err := s.marketCollection(datastoreColl).Distinct(ctx, "name", shown)

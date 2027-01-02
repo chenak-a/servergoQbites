@@ -50,11 +50,19 @@ func (s *Store) HeldSymbols(ctx context.Context) ([]any, error) {
 	return s.desk.Collection(holdingsColl).Distinct(ctx, "_id", bson.M{})
 }
 
-// HeldSymbolNames returns string holding IDs for capability consumers.
+// HeldSymbolNames returns only string holding IDs. Use HeldSymbolState when a
+// consumer must distinguish no IDs from raw IDs that are not strings.
 func (s *Store) HeldSymbolNames(ctx context.Context) ([]string, error) {
+	names, _, err := s.HeldSymbolState(ctx)
+	return names, err
+}
+
+// HeldSymbolState reports typed names and whether any raw IDs exist. The
+// presence flag keeps malformed non-string IDs distinct from no holdings.
+func (s *Store) HeldSymbolState(ctx context.Context) ([]string, bool, error) {
 	held, err := s.HeldSymbols(ctx)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	names := make([]string, 0, len(held))
 	for _, value := range held {
@@ -62,7 +70,7 @@ func (s *Store) HeldSymbolNames(ctx context.Context) ([]string, error) {
 			names = append(names, name)
 		}
 	}
-	return names, nil
+	return names, len(held) > 0, nil
 }
 
 func all(ctx context.Context, collection *mongo.Collection, filter bson.M, out any, opts ...*options.FindOptions) error {

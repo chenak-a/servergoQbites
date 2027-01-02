@@ -29,7 +29,7 @@ func (s *Store) MarketData() *MarketStore {
 
 // MarketDomain returns the GraphQL-independent market capability.
 func (s *Store) MarketDomain() *market.Store {
-	return market.NewStoreWithHeldSymbols(s.market, s.HoldingsDomain().HeldSymbolNames)
+	return market.NewStoreWithHeldSymbolState(s.market, s.HoldingsDomain().HeldSymbolState)
 }
 
 func (s *MarketStore) Data(ctx context.Context, name string) (*model.Crypto, error) {

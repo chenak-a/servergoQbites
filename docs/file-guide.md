@@ -22,13 +22,13 @@ nexora-api/
 │   ├── store.go, store_test.go       # Market/owner reads and domain boundary tests
 ├── holdings/
 │   ├── model.go                      # Owner holding and live-view models; shared Fall Guard orders and trades
-│   ├── store.go                      # Owner-database holding reads/writes and typed symbol lookup
+│   ├── store.go                      # Owner-database holding reads/writes and presence-aware typed symbol lookup
 │   └── trades.go                     # Broker trade imports
 ├── market/
 │   ├── dto.go, dto_test.go           # Mongo document decoding into market models
 │   ├── model.go                      # Market metadata, candle, bot and user domain types
 │   ├── orderbook.go, orderbook_model.go, orderbook_test.go  # Live book reads, models and freshness tests
-│   ├── store.go, store_test.go       # Registry, candle, bot, user and symbol reads; typed owner-symbol dependency
+│   ├── store.go, store_test.go       # Registry, candle, bot, user and symbol reads; presence-aware typed owner-symbol dependency
 │   ├── tradebook.go, tradebook_model.go # Trade-book reads and models
 │   └── validation.go, validation_test.go # Signal validation models and decoding tests
 ├── paper/

@@ -41,3 +41,24 @@ func TestStoreDoesNotQueryRegistryWhenOwnerReadFails(t *testing.T) {
 		}
 	})
 }
+
+func TestNewStorePreservesRawHeldIDFilter(t *testing.T) {
+	mt := mtest.New(t, mtest.NewOptions().ClientType(mtest.Mock))
+	mt.Run("non-string owner ID", func(mt *mtest.T) {
+		mt.AddMockResponses(mtest.CreateSuccessResponse(bson.E{Key: "values", Value: bson.A{}}))
+		store := NewStore(mt.DB, func(context.Context) ([]any, error) {
+			return []any{42}, nil
+		})
+		if _, _, err := store.ListSymbols(context.Background()); err != nil {
+			mt.Fatal(err)
+		}
+		events := mt.GetAllStartedEvents()
+		if len(events) != 1 {
+			mt.Fatalf("commands = %d, want 1", len(events))
+		}
+		values, err := events[0].Command.Lookup("query", "name", "$in").Array().Values()
+		if err != nil || len(values) != 1 || values[0].AsInt64() != 42 {
+			mt.Fatalf("raw held-ID filter = %v, error = %v", values, err)
+		}
+	})
+}

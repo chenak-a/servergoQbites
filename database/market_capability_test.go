@@ -43,6 +43,24 @@ func TestMarketSymbolsAcrossDatabases(t *testing.T) {
 	})
 }
 
+func TestMarketSymbolsKeepsNonemptyInvalidHoldingsFiltered(t *testing.T) {
+	runMocked(t, "non-string held IDs", []bson.D{distinct(42), distinct()}, func(mt *mtest.T, s *Store) {
+		s.market, s.desk = mt.Client.Database("market"), mt.Client.Database("desk")
+		crypto, stocks, err := s.MarketData().ListSymbols(context.Background())
+		if err != nil || len(crypto) != 0 || len(stocks) != 0 {
+			mt.Fatalf("crypto = %v, stocks = %v, error = %v", crypto, stocks, err)
+		}
+		events := mt.GetAllStartedEvents()
+		if len(events) != 2 {
+			mt.Fatalf("commands = %d, want 2", len(events))
+		}
+		filter, err := events[1].Command.Lookup("query", "name", "$in").Array().Values()
+		if err != nil || len(filter) != 0 {
+			mt.Fatalf("invalid-ID filter = %v, error = %v; want an empty $in filter", filter, err)
+		}
+	})
+}
+
 func TestMarketSymbolsPropagatesOwnerAndMarketFailures(t *testing.T) {
 	failure := mtest.CreateCommandErrorResponse(mtest.CommandError{Code: 13, Name: "Unauthorized", Message: "denied"})
 	for _, tt := range []struct {
@@ -63,15 +81,19 @@ func TestMarketSymbolsPropagatesOwnerAndMarketFailures(t *testing.T) {
 }
 
 func TestMarketCapabilityGraphQLSymbols(t *testing.T) {
-	runMocked(t, "public query with no holdings", []bson.D{distinct(), distinct()}, func(mt *mtest.T, s *Store) {
+	runMocked(t, "public query with no holdings", []bson.D{distinct(), distinct("BTCUSDT")}, func(mt *mtest.T, s *Store) {
 		s.market, s.desk = mt.Client.Database("market"), mt.Client.Database("desk")
 		h := httpapi.New(&graph.Resolver{Market: s.MarketData()}, nil, nil, false)
 		req := httptest.NewRequest(http.MethodPost, "/query", strings.NewReader(`{"query":"{ symbols { crypto stocks } }"}`))
 		req.Header.Set("Content-Type", "application/json")
 		response := httptest.NewRecorder()
 		h.ServeHTTP(response, req)
-		if response.Code != http.StatusOK || strings.TrimSpace(response.Body.String()) != `{"data":{"symbols":{"crypto":[],"stocks":[]}}}` {
+		if response.Code != http.StatusOK || strings.TrimSpace(response.Body.String()) != `{"data":{"symbols":{"crypto":["BTCUSDT"],"stocks":[]}}}` {
 			mt.Fatalf("status = %d, body = %s", response.Code, response.Body.String())
+		}
+		if events := mt.GetAllStartedEvents(); len(events) != 2 ||
+			!events[1].Command.Lookup("query", "name").IsZero() {
+			mt.Fatalf("empty holdings should not filter the registry: %v", events)
 		}
 	})
 }

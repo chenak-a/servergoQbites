@@ -74,10 +74,13 @@ reader: `ListSymbols` reads typed symbol names from the configured owner
 database, then filters the market registry (or lists all registered symbols if
 no holdings exist). The market capability keeps a raw-ID constructor for
 compatibility, but its composition uses the typed reader so MongoDB's untyped
-`Distinct` values do not cross the owner/market boundary. Guard stances use the
-same listing. This organizational boundary does not change public access rules
-or provide authorization. Resolver tests and other callers can provide only
-the capabilities they exercise.
+`Distinct` values do not cross the owner/market boundary. That reader carries a
+separate presence flag: no held IDs leave the registry unfiltered, while
+nonempty holdings with no string IDs still apply an empty `$in` filter instead
+of exposing every symbol. Guard stances use the same listing. This
+organizational boundary does not change public access rules or provide
+authorization. Resolver tests and other callers can provide only the
+capabilities they exercise.
 `holdings` owns the portfolio models and Mongo reads and writes without a
 GraphQL dependency. `Store.HoldingsDomain()` exposes this owner-only capability;
 GraphQL model aliases share its holding and trade result types. `Store.OwnerHoldings()`
