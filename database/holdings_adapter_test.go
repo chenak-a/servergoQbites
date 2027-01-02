@@ -70,9 +70,11 @@ func TestHoldingsAdapterGraphQLWire(t *testing.T) {
 	record := own("NVDA", 2, "hand", bson.E{Key: "trades", Value: bson.A{trade(day(3), 2, 100)}})
 	live := bson.D{{Key: "_id", Value: "NVDA"}, {Key: "addedAt", Value: before},
 		{Key: "held", Value: 1.0}, {Key: "reason", Value: "line"},
+		{Key: "orders", Value: bson.A{bson.D{{Key: "symbol", Value: "NVDA"}, {Key: "side", Value: "buy"}, {Key: "value", Value: 15.0}, {Key: "reason", Value: "line"}, {Key: "at", Value: 16.0}}}},
+		{Key: "trades", Value: bson.A{bson.D{{Key: "symbol", Value: "NVDA"}, {Key: "side", Value: "sell"}, {Key: "t", Value: 17.0}, {Key: "price", Value: 18.0}, {Key: "value", Value: 19.0}, {Key: "fee", Value: 2.0}, {Key: "reason", Value: "dip"}, {Key: "gain", Value: nil}}}},
 		{Key: "curve", Value: bson.A{bson.D{{Key: "t", Value: 10.0}, {Key: "value", Value: 11.0}, {Key: "hold", Value: 12.0}}}},
 		{Key: "gains", Value: bson.D{{Key: "all", Value: bson.D{{Key: "usd", Value: 13.0}, {Key: "cad", Value: 14.0}}}}}}
-	query := `{ holdings { symbol units price currency boughtOn trades { day units money currency given } live { held reason curve { t value hold } gains { day { usd cad } all { usd cad } } } } }`
+	query := `{ holdings { symbol units price currency boughtOn trades { day units money currency given } live { held reason orders { symbol side value reason at } trades { symbol side t price value fee reason gain } curve { t value hold } gains { day { usd cad } all { usd cad } } } } }`
 	runMocked(t, "query", []bson.D{found(record), found(live)}, func(mt *mtest.T, s *Store) {
 		h := httpapi.New(&graph.Resolver{Owner: s.OwnerHoldings()}, nil, nil, false)
 		body, err := json.Marshal(map[string]string{"query": query})
@@ -92,7 +94,18 @@ func TestHoldingsAdapterGraphQLWire(t *testing.T) {
 						Money float64 `json:"money"`
 					} `json:"trades"`
 					Live struct {
-						Held  float64 `json:"held"`
+						Held   float64 `json:"held"`
+						Orders []struct {
+							Symbol string  `json:"symbol"`
+							Value  float64 `json:"value"`
+							At     float64 `json:"at"`
+						} `json:"orders"`
+						Trades []struct {
+							Symbol string   `json:"symbol"`
+							Fee    float64  `json:"fee"`
+							Reason string   `json:"reason"`
+							Gain   *float64 `json:"gain"`
+						} `json:"trades"`
 						Curve []struct {
 							Value float64 `json:"value"`
 						} `json:"curve"`
@@ -116,6 +129,8 @@ func TestHoldingsAdapterGraphQLWire(t *testing.T) {
 		v := got.Data.Holdings[0]
 		if v.Symbol != "NVDA" || v.BoughtOn != day(3) || len(v.Trades) != 1 || v.Trades[0].Money != 100 ||
 			v.Live.Held != 1 || len(v.Live.Curve) != 1 || v.Live.Curve[0].Value != 11 ||
+			len(v.Live.Orders) != 1 || v.Live.Orders[0].Symbol != "NVDA" || v.Live.Orders[0].Value != 15 || v.Live.Orders[0].At != 16 ||
+			len(v.Live.Trades) != 1 || v.Live.Trades[0].Symbol != "NVDA" || v.Live.Trades[0].Fee != 2 || v.Live.Trades[0].Reason != "dip" || v.Live.Trades[0].Gain != nil ||
 			v.Live.Gains.Day != nil || v.Live.Gains.All.CAD != 14 {
 			mt.Fatalf("unexpected wire data: %s", rec.Body.String())
 		}

@@ -3,6 +3,7 @@ package graph
 import (
 	"context"
 
+	"github.com/chenak/hackernews/fallguard"
 	"github.com/chenak/hackernews/graph/model"
 )
 
@@ -26,12 +27,12 @@ type PaperReader interface {
 
 // GuardReader provides the Fall Guard and currency-rate queries.
 type GuardReader interface {
-	FallGuard(context.Context, string) (*model.GuardPanel, error)
-	GuardStances(context.Context) ([]*model.GuardStance, error)
-	GuardAccount(context.Context) (*model.GuardAccount, error)
-	GuardCurve(context.Context, *float64) ([]*model.GuardPoint, error)
-	GuardPast(context.Context) (*model.GuardPast, error)
-	DollarRates(context.Context, *float64) (*model.DollarRates, error)
+	FallGuard(context.Context, string) (*fallguard.GuardPanel, error)
+	GuardStances(context.Context) ([]*fallguard.GuardStance, error)
+	GuardAccount(context.Context) (*fallguard.GuardAccount, error)
+	GuardCurve(context.Context, *float64) ([]*fallguard.GuardPoint, error)
+	GuardPast(context.Context) (*fallguard.GuardPast, error)
+	DollarRates(context.Context, *float64) (*fallguard.DollarRates, error)
 }
 
 // HoldingStore provides the owner's holding queries and mutations.

@@ -21,7 +21,7 @@ nexora-api/
 │   ├── model.go                      # Rule, account and currency-rate domain models
 │   ├── store.go, store_test.go       # Market/owner reads and domain boundary tests
 ├── holdings/
-│   ├── model.go                      # Owner holding, trade and live-view domain models
+│   ├── model.go                      # Owner holding and live-view models; shared Fall Guard orders and trades
 │   ├── store.go                      # Owner-database holding reads and writes
 │   └── trades.go                     # Broker trade imports
 ├── market/
@@ -51,11 +51,10 @@ nexora-api/
 │   ├── database.go                   # Mongo connection and market/owner database selection
 │   ├── desk_test.go                  # Tests isolation of owner data in the configured desk database
 │   ├── fallguard.go                  # Fall Guard construction and compatibility methods
-│   ├── fallguard_adapter.go          # Fall Guard domain to GraphQL conversion
-│   ├── fallguard_adapter_test.go     # Adapter and GraphQL wire contract
+│   ├── fallguard_adapter_test.go     # Guard GraphQL wire contract and error propagation
 │   ├── guard_test.go                 # Tests Fall Guard and rate reads
 │   ├── holding_trades_test.go        # Tests trade imports and invalid input handling
-│   ├── holdings_adapter.go           # Holding domain to GraphQL model conversion
+│   ├── holdings_adapter.go          # Holding domain to GraphQL model conversion
 │   ├── holdings_adapter_test.go      # Adapter, wire contract and domain database isolation
 │   ├── holdings_test.go              # Tests holding changes and imports
 │   ├── market_adapter.go             # Market domain to GraphQL candle, bot and metadata conversion
@@ -80,7 +79,7 @@ nexora-api/
     ├── complexity_test.go            # Tests query budgets and cost overflow handling
     ├── generated/generated.go        # Generated gqlgen executable schema
     ├── model/
-    │   ├── guard.go                  # Fall Guard and holding model types
+    │   ├── guard.go                  # Capability aliases and remaining holding GraphQL models
     │   ├── models_gen.go             # Generated GraphQL model types
     │   ├── orderbook.go              # Compatibility aliases to market order-book models
     │   ├── paperbot.go               # Compatibility aliases to paper-account models

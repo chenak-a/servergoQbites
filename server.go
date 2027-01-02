@@ -68,7 +68,7 @@ func main() {
 	resolver := &graph.Resolver{
 		Market: store.MarketData(),
 		Paper:  store.PaperAccounts(),
-		Guard:  store.GuardData(),
+		Guard:  store.FallGuardDomain(),
 		Owner:  store.OwnerHoldings(),
 	}
 	mux := httpapi.New(resolver, store.Ping, origins, os.Getenv("ENABLE_PLAYGROUND") == "true")

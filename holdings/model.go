@@ -1,23 +1,10 @@
 package holdings
 
-type GuardOrder struct {
-	Symbol string  `json:"symbol" bson:"symbol"`
-	Side   string  `json:"side" bson:"side"`
-	Value  float64 `json:"value" bson:"value"`
-	Reason string  `json:"reason" bson:"reason"`
-	At     float64 `json:"at" bson:"at"`
-}
+import "github.com/chenak/hackernews/fallguard"
 
-type GuardTrade struct {
-	Symbol string   `json:"symbol" bson:"symbol"`
-	Side   string   `json:"side" bson:"side"`
-	T      float64  `json:"t" bson:"t"`
-	Price  float64  `json:"price" bson:"price"`
-	Value  float64  `json:"value" bson:"value"`
-	Fee    float64  `json:"fee" bson:"fee"`
-	Reason string   `json:"reason" bson:"reason"`
-	Gain   *float64 `json:"gain" bson:"gain"`
-}
+// Live holdings include orders and trades produced by Fall Guard.
+type GuardOrder = fallguard.GuardOrder
+type GuardTrade = fallguard.GuardTrade
 
 // Holding is written by the API. Live is written by the paper bot, in a
 // collection of its own.
