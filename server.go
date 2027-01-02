@@ -65,7 +65,13 @@ func main() {
 	}
 
 	origins := httpapi.ParseOrigins(os.Getenv("CORS_ALLOWED_ORIGINS"))
-	mux := httpapi.New(&graph.Resolver{Store: store}, store.Ping, origins, os.Getenv("ENABLE_PLAYGROUND") == "true")
+	resolver := &graph.Resolver{
+		Market: store,
+		Paper:  store,
+		Guard:  store,
+		Owner:  store,
+	}
+	mux := httpapi.New(resolver, store.Ping, origins, os.Getenv("ENABLE_PLAYGROUND") == "true")
 
 	port := getenv("PORT", defaultPort)
 	server := &http.Server{

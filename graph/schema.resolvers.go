@@ -14,47 +14,47 @@ import (
 
 // SetHolding is the resolver for the setHolding field.
 func (r *mutationResolver) SetHolding(ctx context.Context, holding model.HoldingInput) ([]*model.Holding, error) {
-	return r.Store.SetHolding(ctx, holding)
+	return r.Owner.SetHolding(ctx, holding)
 }
 
 // ImportHoldings is the resolver for the importHoldings field.
 func (r *mutationResolver) ImportHoldings(ctx context.Context, holdings []*model.HoldingInput, asOf *float64) ([]*model.Holding, error) {
-	return r.Store.ImportHoldings(ctx, holdings, asOf)
+	return r.Owner.ImportHoldings(ctx, holdings, asOf)
 }
 
 // ImportTrades is the resolver for the importTrades field.
 func (r *mutationResolver) ImportTrades(ctx context.Context, from float64, until float64, assets []*model.AssetTradesInput) ([]*model.Holding, error) {
-	return r.Store.ImportTrades(ctx, from, until, assets)
+	return r.Owner.ImportTrades(ctx, from, until, assets)
 }
 
 // RemoveHolding is the resolver for the removeHolding field.
 func (r *mutationResolver) RemoveHolding(ctx context.Context, symbol string) ([]*model.Holding, error) {
-	return r.Store.RemoveHolding(ctx, symbol)
+	return r.Owner.RemoveHolding(ctx, symbol)
 }
 
 // Crypto is the resolver for the crypto field.
 func (r *queryResolver) Crypto(ctx context.Context, name string) (*model.Crypto, error) {
-	return r.Store.Data(ctx, name)
+	return r.Market.Data(ctx, name)
 }
 
 // Candles is the resolver for the candles field.
 func (r *queryResolver) Candles(ctx context.Context, name string, before *float64, limit int) (*model.CandlePage, error) {
-	return r.Store.Candles(ctx, name, before, limit)
+	return r.Market.Candles(ctx, name, before, limit)
 }
 
 // CryptoMeta is the resolver for the cryptoMeta field.
 func (r *queryResolver) CryptoMeta(ctx context.Context, name string) (*model.CryptoMeta, error) {
-	return r.Store.CryptoMeta(ctx, name)
+	return r.Market.CryptoMeta(ctx, name)
 }
 
 // User is the resolver for the User field.
 func (r *queryResolver) User(ctx context.Context, nameuser string) (*model.User, error) {
-	return r.Store.User(ctx, nameuser)
+	return r.Market.User(ctx, nameuser)
 }
 
 // Symbols is the resolver for the symbols field.
 func (r *queryResolver) Symbols(ctx context.Context) (*model.Symbols, error) {
-	crypto, stocks, err := r.Store.ListSymbols(ctx)
+	crypto, stocks, err := r.Market.ListSymbols(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -63,62 +63,62 @@ func (r *queryResolver) Symbols(ctx context.Context) (*model.Symbols, error) {
 
 // Bot is the resolver for the bot field.
 func (r *queryResolver) Bot(ctx context.Context, name string) (*model.Bot, error) {
-	return r.Store.Bot(ctx, name)
+	return r.Market.Bot(ctx, name)
 }
 
 // OrderBook is the resolver for the orderBook field.
 func (r *queryResolver) OrderBook(ctx context.Context, name string) (*model.OrderBook, error) {
-	return r.Store.OrderBook(ctx, name)
+	return r.Market.OrderBook(ctx, name)
 }
 
 // TradeBook is the resolver for the tradeBook field.
 func (r *queryResolver) TradeBook(ctx context.Context, name string) (*model.TradeBook, error) {
-	return r.Store.TradeBook(ctx, name)
+	return r.Market.TradeBook(ctx, name)
 }
 
 // PaperBot is the resolver for the paperBot field.
 func (r *queryResolver) PaperBot(ctx context.Context) (*model.PaperBot, error) {
-	return r.Store.PaperBot(ctx)
+	return r.Paper.PaperBot(ctx)
 }
 
 // PaperChallenger is the resolver for the paperChallenger field.
 func (r *queryResolver) PaperChallenger(ctx context.Context) (*model.PaperBot, error) {
-	return r.Store.PaperChallenger(ctx)
+	return r.Paper.PaperChallenger(ctx)
 }
 
 // FallGuard is the resolver for the fallGuard field.
 func (r *queryResolver) FallGuard(ctx context.Context, name string) (*model.GuardPanel, error) {
-	return r.Store.FallGuard(ctx, name)
+	return r.Guard.FallGuard(ctx, name)
 }
 
 // GuardStances is the resolver for the guardStances field.
 func (r *queryResolver) GuardStances(ctx context.Context) ([]*model.GuardStance, error) {
-	return r.Store.GuardStances(ctx)
+	return r.Guard.GuardStances(ctx)
 }
 
 // GuardAccount is the resolver for the guardAccount field.
 func (r *queryResolver) GuardAccount(ctx context.Context) (*model.GuardAccount, error) {
-	return r.Store.GuardAccount(ctx)
+	return r.Guard.GuardAccount(ctx)
 }
 
 // GuardCurve is the resolver for the guardCurve field.
 func (r *queryResolver) GuardCurve(ctx context.Context, since *float64) ([]*model.GuardPoint, error) {
-	return r.Store.GuardCurve(ctx, since)
+	return r.Guard.GuardCurve(ctx, since)
 }
 
 // GuardPast is the resolver for the guardPast field.
 func (r *queryResolver) GuardPast(ctx context.Context) (*model.GuardPast, error) {
-	return r.Store.GuardPast(ctx)
+	return r.Guard.GuardPast(ctx)
 }
 
 // DollarRates is the resolver for the dollarRates field.
 func (r *queryResolver) DollarRates(ctx context.Context, since *float64) (*model.DollarRates, error) {
-	return r.Store.DollarRates(ctx, since)
+	return r.Guard.DollarRates(ctx, since)
 }
 
 // Holdings is the resolver for the holdings field.
 func (r *queryResolver) Holdings(ctx context.Context) ([]*model.Holding, error) {
-	return r.Store.Holdings(ctx)
+	return r.Owner.Holdings(ctx)
 }
 
 // Mutation returns generated.MutationResolver implementation.

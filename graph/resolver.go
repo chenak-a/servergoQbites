@@ -6,7 +6,8 @@ import (
 	"github.com/chenak/hackernews/graph/model"
 )
 
-type marketReader interface {
+// MarketReader provides the market-data queries served by GraphQL.
+type MarketReader interface {
 	Data(context.Context, string) (*model.Crypto, error)
 	Candles(context.Context, string, *float64, int) (*model.CandlePage, error)
 	CryptoMeta(context.Context, string) (*model.CryptoMeta, error)
@@ -17,12 +18,14 @@ type marketReader interface {
 	TradeBook(context.Context, string) (*model.TradeBook, error)
 }
 
-type paperReader interface {
+// PaperReader provides the simulated-account queries.
+type PaperReader interface {
 	PaperBot(context.Context) (*model.PaperBot, error)
 	PaperChallenger(context.Context) (*model.PaperBot, error)
 }
 
-type guardReader interface {
+// GuardReader provides the Fall Guard and currency-rate queries.
+type GuardReader interface {
 	FallGuard(context.Context, string) (*model.GuardPanel, error)
 	GuardStances(context.Context) ([]*model.GuardStance, error)
 	GuardAccount(context.Context) (*model.GuardAccount, error)
@@ -31,7 +34,8 @@ type guardReader interface {
 	DollarRates(context.Context, *float64) (*model.DollarRates, error)
 }
 
-type holdingStore interface {
+// HoldingStore provides the owner's holding queries and mutations.
+type HoldingStore interface {
 	Holdings(context.Context) ([]*model.Holding, error)
 	SetHolding(context.Context, model.HoldingInput) ([]*model.Holding, error)
 	ImportHoldings(context.Context, []*model.HoldingInput, *float64) ([]*model.Holding, error)
@@ -39,15 +43,12 @@ type holdingStore interface {
 	RemoveHolding(context.Context, string) ([]*model.Holding, error)
 }
 
-// Store describes the storage capabilities used by the GraphQL resolvers.
-type Store interface {
-	marketReader
-	paperReader
-	guardReader
-	holdingStore
-}
-
-// Resolver connects the GraphQL schema to its storage capabilities.
+// Resolver connects each GraphQL capability to its storage dependency. Keeping
+// these independent lets callers and tests provide only the capabilities they
+// need; a single implementation may still satisfy all four.
 type Resolver struct {
-	Store Store
+	Market MarketReader
+	Paper  PaperReader
+	Guard  GuardReader
+	Owner  HoldingStore
 }
