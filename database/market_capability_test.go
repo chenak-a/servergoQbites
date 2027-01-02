@@ -1,0 +1,77 @@
+package database
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/chenak/hackernews/graph"
+	"github.com/chenak/hackernews/internal/httpapi"
+	"go.mongodb.org/mongo-driver/bson"
+	"go.mongodb.org/mongo-driver/mongo/integration/mtest"
+)
+
+var _ graph.MarketReader = (*MarketStore)(nil)
+var _ graph.MarketReader = (*Store)(nil)
+
+func TestMarketSymbolsAcrossDatabases(t *testing.T) {
+	runMocked(t, "held IDs filter the registry", []bson.D{
+		distinct("BTCUSDT", "AAPL", 42),
+		distinct("BTCUSDT", "AAPL"),
+	}, func(mt *mtest.T, s *Store) {
+		s.market, s.desk = mt.Client.Database("market"), mt.Client.Database("desk")
+		crypto, stocks, err := s.MarketData().ListSymbols(context.Background())
+		if err != nil || !slices.Equal(crypto, []string{"BTCUSDT"}) || !slices.Equal(stocks, []string{"AAPL"}) {
+			mt.Fatalf("crypto = %v, stocks = %v, error = %v", crypto, stocks, err)
+		}
+		events := mt.GetAllStartedEvents()
+		if len(events) != 2 || events[0].Command.Lookup("$db").StringValue() != "desk" ||
+			events[0].Command.Lookup("distinct").StringValue() != "holdings" ||
+			events[1].Command.Lookup("$db").StringValue() != "market" ||
+			events[1].Command.Lookup("distinct").StringValue() != "datastore" {
+			mt.Fatalf("unexpected commands: %v", events)
+		}
+		values, err := events[1].Command.Lookup("query", "name", "$in").Array().Values()
+		if err != nil || len(values) != 3 || values[0].StringValue() != "BTCUSDT" ||
+			values[1].StringValue() != "AAPL" || values[2].AsInt64() != 42 {
+			mt.Fatalf("held IDs in registry filter = %v, error = %v", values, err)
+		}
+	})
+}
+
+func TestMarketSymbolsPropagatesOwnerAndMarketFailures(t *testing.T) {
+	failure := mtest.CreateCommandErrorResponse(mtest.CommandError{Code: 13, Name: "Unauthorized", Message: "denied"})
+	for _, tt := range []struct {
+		name    string
+		replies []bson.D
+		calls   int
+	}{
+		{"owner denied", []bson.D{failure}, 1},
+		{"market denied", []bson.D{distinct("BTCUSDT"), failure}, 2},
+	} {
+		runMocked(t, tt.name, tt.replies, func(mt *mtest.T, s *Store) {
+			_, _, err := s.MarketData().ListSymbols(context.Background())
+			if err == nil || errors.Is(err, ErrNotFound) || len(mt.GetAllStartedEvents()) != tt.calls {
+				mt.Fatalf("error = %v, command count = %d", err, len(mt.GetAllStartedEvents()))
+			}
+		})
+	}
+}
+
+func TestMarketCapabilityGraphQLSymbols(t *testing.T) {
+	runMocked(t, "public query with no holdings", []bson.D{distinct(), distinct()}, func(mt *mtest.T, s *Store) {
+		s.market, s.desk = mt.Client.Database("market"), mt.Client.Database("desk")
+		h := httpapi.New(&graph.Resolver{Market: s.MarketData()}, nil, nil, false)
+		req := httptest.NewRequest(http.MethodPost, "/query", strings.NewReader(`{"query":"{ symbols { crypto stocks } }"}`))
+		req.Header.Set("Content-Type", "application/json")
+		response := httptest.NewRecorder()
+		h.ServeHTTP(response, req)
+		if response.Code != http.StatusOK || strings.TrimSpace(response.Body.String()) != `{"data":{"symbols":{"crypto":[],"stocks":[]}}}` {
+			mt.Fatalf("status = %d, body = %s", response.Code, response.Body.String())
+		}
+	})
+}

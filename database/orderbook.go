@@ -22,7 +22,7 @@ const (
 // there is none: equities have no book, and a pair has none until the
 // collector has run for it. A book the collector stopped updating is still
 // returned, marked stale.
-func (s *Store) OrderBook(ctx context.Context, name string) (*model.OrderBook, error) {
+func (s *MarketStore) OrderBook(ctx context.Context, name string) (*model.OrderBook, error) {
 	if !isCrypto(name) {
 		return nil, nil
 	}

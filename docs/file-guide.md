@@ -34,7 +34,7 @@ nexora-api/
 ├── cmd/gendocs/
 │   └── main.go                       # Command to regenerate the API reference and OpenAPI document
 ├── database/
-│   ├── database.go                   # Mongo connection, explicit market/owner database selection, and market queries
+│   ├── database.go                   # Mongo connection and market/owner database selection
 │   ├── desk_test.go                  # Tests isolation of owner data in the configured desk database
 │   ├── dto.go                        # Typed Mongo documents and conversion to GraphQL models
 │   ├── dto_test.go                   # Tests document-to-model conversions
@@ -44,6 +44,9 @@ nexora-api/
 │   ├── holding_trades_test.go        # Tests trade imports and invalid input handling
 │   ├── holdings.go                   # Reads and updates the owner's holdings
 │   ├── holdings_test.go              # Tests holding changes and imports
+│   ├── market_capability.go          # Market capability and original Store compatibility methods
+│   ├── market_capability_test.go     # Market/owner boundary and GraphQL symbol listing tests
+│   ├── market_data.go                # Market registry, candles, bots and user reads
 │   ├── owner_holdings.go             # Owner-database capability for holding persistence
 │   ├── orderbook.go                  # Reads crypto order books and assesses freshness
 │   ├── orderbook_test.go             # Tests book decoding, absence, errors and freshness
