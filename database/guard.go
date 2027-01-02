@@ -13,6 +13,8 @@ import (
 	"go.mongodb.org/mongo-driver/mongo/options"
 )
 
+const dayMs = 86_400_000
+
 const (
 	guardPanelColl = "guard_panels"
 	guardPastColl  = "paperbot_past"

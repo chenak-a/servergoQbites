@@ -1,4 +1,4 @@
-package database
+package holdings
 
 import (
 	"context"
@@ -7,7 +7,6 @@ import (
 	"slices"
 	"time"
 
-	"github.com/chenak/hackernews/graph/model"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo"
 )
@@ -23,7 +22,7 @@ const (
 
 // ImportTrades records what a broker's list says about the held assets for the days
 // from one to another, and returns every holding.
-func (s *HoldingsStore) ImportTrades(ctx context.Context, from, until float64, assets []*model.AssetTradesInput) ([]*model.Holding, error) {
+func (s *Store) ImportTrades(ctx context.Context, from, until float64, assets []*AssetTradesInput) ([]*Holding, error) {
 	now := float64(time.Now().UnixMilli())
 	if !isPastDay(from, now) || !isPastDay(until, now) || from > until {
 		return nil, fmt.Errorf("a list must cover UTC days since 2005")
@@ -47,7 +46,7 @@ func (s *HoldingsStore) ImportTrades(ctx context.Context, from, until float64, a
 			}
 		}
 		// Without trades it says less than a day typed in, or than the list of another account.
-		if len(a.Trades) == 0 && (h.BoughtOn() != nil || slices.ContainsFunc(h.Trades, func(t *model.HoldingTradeInput) bool { return t.Day >= from && t.Day <= until })) {
+		if len(a.Trades) == 0 && (h.BoughtOn() != nil || slices.ContainsFunc(h.Trades, func(t *HoldingTradeInput) bool { return t.Day >= from && t.Day <= until })) {
 			continue
 		}
 		addList(h, from, until, a.Trades)
@@ -64,7 +63,7 @@ func (s *HoldingsStore) ImportTrades(ctx context.Context, from, until float64, a
 
 // addList puts the trades of a list in place of those known for its days. The days
 // covered grow with it, or stay the latest ones when the two lists are far apart.
-func addList(h *model.Holding, from, until float64, trades []*model.HoldingTradeInput) {
+func addList(h *Holding, from, until float64, trades []*HoldingTradeInput) {
 	if h.TradesFrom != nil {
 		for _, t := range h.Trades {
 			if t.Day < from || t.Day > until {
@@ -81,7 +80,7 @@ func addList(h *model.Holding, from, until float64, trades []*model.HoldingTrade
 	h.Trades, h.TradesFrom, h.TradesUntil = trades, &from, &until
 }
 
-func checkTrade(t *model.HoldingTradeInput, from, until float64) error {
+func checkTrade(t *HoldingTradeInput, from, until float64) error {
 	switch {
 	case t.Day < from || t.Day > until || !isDay(t.Day):
 		return fmt.Errorf("a trade must be on a UTC day of the list")

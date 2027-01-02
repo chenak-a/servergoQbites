@@ -17,6 +17,10 @@ nexora-api/
 │   ├── http.go                       # HTTP routes, query handler, body limit and CORS
 │   ├── http_test.go                  # HTTP, query guard and CORS tests
 │   └── paper_test.go                 # Paper-account GraphQL response contract
+├── holdings/
+│   ├── model.go                      # Owner holding, trade and live-view domain models
+│   ├── store.go                      # Owner-database holding reads and writes
+│   └── trades.go                     # Broker trade imports
 ├── market/
 │   ├── dto.go, dto_test.go           # Mongo document decoding into market models
 │   ├── model.go                      # Market metadata, candle, bot and user domain types
@@ -45,15 +49,15 @@ nexora-api/
 │   ├── desk_test.go                  # Tests isolation of owner data in the configured desk database
 │   ├── guard.go                      # Reads Fall Guard results, accounts, curves and dollar rates
 │   ├── guard_test.go                 # Tests Fall Guard and rate reads
-│   ├── holding_trades.go             # Records imported broker trades against holdings
 │   ├── holding_trades_test.go        # Tests trade imports and invalid input handling
-│   ├── holdings.go                   # Reads and updates the owner's holdings
+│   ├── holdings_adapter.go           # Holding domain to GraphQL model conversion
+│   ├── holdings_adapter_test.go      # Adapter, wire contract and domain database isolation
 │   ├── holdings_test.go              # Tests holding changes and imports
 │   ├── market_adapter.go             # Market domain to GraphQL candle, bot and metadata conversion
 │   ├── market_adapter_test.go        # Domain conversion and GraphQL market wire-contract tests
 │   ├── market_capability.go          # Market construction and original Store compatibility methods
 │   ├── market_capability_test.go     # Market/owner boundary and GraphQL symbol listing tests
-│   ├── owner_holdings.go             # Owner-database capability for holding persistence
+│   ├── owner_holdings.go             # Holdings capability construction and compatibility methods
 │   ├── orderbook_test.go             # Tests book decoding, absence and errors
 │   ├── paperbot.go                   # Paper capability access and compatibility methods
 │   ├── paperbot_test.go              # Tests paper-account reads
