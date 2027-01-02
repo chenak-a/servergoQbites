@@ -24,6 +24,34 @@ type holdingWriter struct {
 	holding model.HoldingInput
 }
 
+type paperReader struct {
+	bot, challenger *model.PaperBot
+	err             error
+}
+
+func (p *paperReader) PaperBot(context.Context) (*model.PaperBot, error) {
+	return p.bot, p.err
+}
+
+func (p *paperReader) PaperChallenger(context.Context) (*model.PaperBot, error) {
+	return p.challenger, p.err
+}
+
+func TestPaperResolverUsesPaperCapability(t *testing.T) {
+	reader := &paperReader{bot: &model.PaperBot{Equity: 10}, challenger: &model.PaperBot{Equity: 20}}
+	resolver := &Resolver{Paper: reader}
+	if got, err := resolver.Query().PaperBot(context.Background()); err != nil || got != reader.bot {
+		t.Fatalf("bot = %+v, error = %v", got, err)
+	}
+	if got, err := resolver.Query().PaperChallenger(context.Background()); err != nil || got != reader.challenger {
+		t.Fatalf("challenger = %+v, error = %v", got, err)
+	}
+	reader.err = errors.New("paper unavailable")
+	if _, err := resolver.Query().PaperChallenger(context.Background()); !errors.Is(err, reader.err) {
+		t.Fatalf("challenger error = %v, want %v", err, reader.err)
+	}
+}
+
 func (s *holdingWriter) SetHolding(_ context.Context, holding model.HoldingInput) ([]*model.Holding, error) {
 	s.holding = holding
 	return nil, s.err

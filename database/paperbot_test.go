@@ -23,7 +23,7 @@ func paperDocs(updated time.Time) []bson.D {
 
 func TestPaperBot(t *testing.T) {
 	runMocked(t, "running", paperDocs(time.Now()), func(mt *mtest.T, s *Store) {
-		bot, err := s.PaperBot(context.Background())
+		bot, err := s.PaperAccounts().PaperBot(context.Background())
 		if err != nil || bot == nil {
 			mt.Fatalf("bot = %+v, err = %v", bot, err)
 		}
@@ -41,13 +41,13 @@ func TestPaperBot(t *testing.T) {
 			mt.Error("the curve must run forward in time")
 		}
 	})
-	runMocked(t, "stopped", paperDocs(time.Now().Add(-paperFresh-time.Second)), func(mt *mtest.T, s *Store) {
+	runMocked(t, "stopped", paperDocs(time.Now().Add(-6*time.Minute)), func(mt *mtest.T, s *Store) {
 		if bot, err := s.PaperBot(context.Background()); err != nil || !bot.Stale {
 			mt.Errorf("a stopped bot looks live: %+v, %v", bot, err)
 		}
 	})
 	runMocked(t, "challenger", paperDocs(time.Now()), func(mt *mtest.T, s *Store) {
-		bot, err := s.PaperChallenger(context.Background())
+		bot, err := s.PaperAccounts().PaperChallenger(context.Background())
 		if err != nil || bot == nil || bot.RivalStart == nil || *bot.RivalStart != 9_900 {
 			mt.Fatalf("bot = %+v, err = %v", bot, err)
 		}

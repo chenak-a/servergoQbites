@@ -15,7 +15,11 @@ nexora-api/
 ├── gqlgen.yml                        # GraphQL code generation and model bindings
 ├── internal/httpapi/
 │   ├── http.go                       # HTTP routes, query handler, body limit and CORS
-│   └── http_test.go                  # HTTP, query guard and CORS tests
+│   ├── http_test.go                  # HTTP, query guard and CORS tests
+│   └── paper_test.go                 # Paper-account GraphQL response contract
+├── paper/
+│   ├── model.go                      # Practice-account models and list normalization
+│   └── store.go                      # Owner-database practice-account reads
 ├── querylimits/limits.go             # Shared query load and cost bounds
 ├── redocly.yaml                      # OpenAPI lint and rendering configuration
 ├── server.go                         # Server lifecycle, connection setup and healthcheck command
@@ -43,8 +47,9 @@ nexora-api/
 │   ├── owner_holdings.go             # Owner-database capability for holding persistence
 │   ├── orderbook.go                  # Reads crypto order books and assesses freshness
 │   ├── orderbook_test.go             # Tests book decoding, absence, errors and freshness
-│   ├── paperbot.go                   # Reads paper accounts, trades and curves
+│   ├── paperbot.go                   # Paper capability access and compatibility methods
 │   ├── paperbot_test.go              # Tests paper-account reads
+│   ├── paper_capability_test.go      # Tests bounded reads and error propagation
 │   ├── store_test.go                 # Tests market reads, paging and errors with mocked Mongo
 │   ├── tradebook.go                  # Reads stock trade-book data
 │   ├── tradebook_test.go             # Tests stock trade-book reads
@@ -63,7 +68,7 @@ nexora-api/
     │   ├── guard.go                  # Fall Guard and holding model types
     │   ├── models_gen.go             # Generated GraphQL model types
     │   ├── orderbook.go              # Order-book model types and list normalization
-    │   ├── paperbot.go               # Paper-account model types and list normalization
+    │   ├── paperbot.go               # Compatibility aliases to paper-account models
     │   ├── tradebook.go              # Trade-book model types and list normalization
     │   └── validation.go             # Signal-validation model types and list normalization
     ├── query_guard.go                # Bounds costly GraphQL document structures
