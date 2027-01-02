@@ -72,12 +72,21 @@ func TestHoldingsShowOnlyTheirOwnView(t *testing.T) {
 		found(view("BTCUSDT", before, 1, 1), view("NVDA", before-1, 9, 1)),
 	}
 	runMocked(t, "joined", replies, func(mt *mtest.T, s *Store) {
-		got, err := s.Holdings(context.Background())
+		got, err := s.OwnerHoldings().Holdings(context.Background())
 		if err != nil || len(got) != 3 {
 			mt.Fatalf("holdings = %v, err = %v", got, err)
 		}
 		if got[0].Live == nil || got[1].Live != nil || got[2].Live != nil {
 			mt.Errorf("views = %v, %v, %v; want only the first", got[0].Live, got[1].Live, got[2].Live)
+		}
+	})
+}
+
+func TestStoreRetainsTheHoldingsFacade(t *testing.T) {
+	runMocked(t, "delegates to owner holdings", []bson.D{found(own("NVDA", 5, "hand")), found()}, func(mt *mtest.T, s *Store) {
+		got, err := s.Holdings(context.Background())
+		if err != nil || len(got) != 1 || got[0].Symbol != "NVDA" {
+			mt.Fatalf("holdings = %v, err = %v", got, err)
 		}
 	})
 }
@@ -99,7 +108,7 @@ func TestSetHoldingStartsTheRuleOnlyForAnotherAmount(t *testing.T) {
 		{"an asset nothing follows yet", entry("SPCX", 0.5, 60, "CAD"), 0.5, true},
 	} {
 		runMocked(t, tt.name, ledger(holdings, views, 1), func(mt *mtest.T, s *Store) {
-			if _, err := s.SetHolding(context.Background(), *tt.in); err != nil {
+			if _, err := s.OwnerHoldings().SetHolding(context.Background(), *tt.in); err != nil {
 				mt.Fatal(err)
 			}
 			saved, deleted := written(mt)
@@ -126,7 +135,7 @@ func TestSetHoldingWithNothingLeft(t *testing.T) {
 		stays  bool
 	}{{"BTCUSDT", false}, {"NVDA", true}, {"TSLA", false}} {
 		runMocked(t, tt.symbol, ledger(holdings, views, 1), func(mt *mtest.T, s *Store) {
-			if _, err := s.SetHolding(context.Background(), *entry(tt.symbol, 0, 50, "USD")); err != nil {
+			if _, err := s.OwnerHoldings().SetHolding(context.Background(), *entry(tt.symbol, 0, 50, "USD")); err != nil {
 				mt.Fatal(err)
 			}
 			saved, deleted := written(mt)
@@ -143,7 +152,7 @@ func TestSetHoldingWithNothingLeft(t *testing.T) {
 		})
 	}
 	runMocked(t, "not held", ledger(holdings, views, 0), func(mt *mtest.T, s *Store) {
-		if _, err := s.SetHolding(context.Background(), *entry("ETHUSDT", 0, 50, "USD")); err == nil {
+		if _, err := s.OwnerHoldings().SetHolding(context.Background(), *entry("ETHUSDT", 0, 50, "USD")); err == nil {
 			mt.Error("a sale of nothing was accepted")
 		}
 	})
@@ -155,7 +164,7 @@ func TestImportHoldingsReplacesTheLastReport(t *testing.T) {
 	views := found(view("AMD", before, 3, 1), view("ETHUSDT", before, 0, 0), view("NVDA", before, 5, 1))
 	runMocked(t, "second report", ledger(holdings, views, 3), func(mt *mtest.T, s *Store) {
 		report := []*model.HoldingInput{entry("NVDA", 5, 70, "USD"), entry("TSLA", 1, 300, "USD")}
-		if _, err := s.ImportHoldings(context.Background(), report, nil); err != nil {
+		if _, err := s.OwnerHoldings().ImportHoldings(context.Background(), report, nil); err != nil {
 			mt.Fatal(err)
 		}
 		saved, deleted := written(mt)
@@ -173,11 +182,11 @@ func TestRecordingAgainKeepsWhatIsKnown(t *testing.T) {
 		{Key: "tradesFrom", Value: day(1)}, {Key: "tradesUntil", Value: day(9)}}
 	typed := []bson.E{{Key: "trades", Value: bson.A{trade(day(3), 10, 500)}}}
 	setHolding := func(s *Store, e *model.HoldingInput) error {
-		_, err := s.SetHolding(context.Background(), *e)
+		_, err := s.OwnerHoldings().SetHolding(context.Background(), *e)
 		return err
 	}
 	importHoldings := func(s *Store, e *model.HoldingInput) error {
-		_, err := s.ImportHoldings(context.Background(), []*model.HoldingInput{e}, nil)
+		_, err := s.OwnerHoldings().ImportHoldings(context.Background(), []*model.HoldingInput{e}, nil)
 		return err
 	}
 	on, paid := day(5), 710.0
@@ -236,7 +245,7 @@ func TestImportHoldingsCountsFromTheDayOfTheReport(t *testing.T) {
 	replies := ledger(found(own("NVDA", 10, "wealthsimple")), found(view("NVDA", before, 10, 1)), 1)
 	runMocked(t, "an old one", replies, func(mt *mtest.T, s *Store) {
 		made := day(7) + 5000
-		if _, err := s.ImportHoldings(context.Background(), report, &made); err != nil {
+		if _, err := s.OwnerHoldings().ImportHoldings(context.Background(), report, &made); err != nil {
 			mt.Fatal(err)
 		}
 		if saved, _ := written(mt); saved["NVDA"].Lookup("unitsAt").Double() != made {
@@ -245,7 +254,7 @@ func TestImportHoldingsCountsFromTheDayOfTheReport(t *testing.T) {
 	})
 	runMocked(t, "one from the future", ledger(found(), found(), 0), func(mt *mtest.T, s *Store) {
 		made := float64(time.Now().UnixMilli() + 2*dayMs)
-		if _, err := s.ImportHoldings(context.Background(), report, &made); err == nil {
+		if _, err := s.OwnerHoldings().ImportHoldings(context.Background(), report, &made); err == nil {
 			mt.Error("the report was accepted")
 		}
 	})
@@ -280,7 +289,7 @@ func TestInvalidHoldingsChangeNothing(t *testing.T) {
 		{"too many entries", slices.Repeat([]*model.HoldingInput{good}, MaxHoldings+1)},
 	} {
 		runMocked(t, tt.name, ledger(found(), found(), 0), func(mt *mtest.T, s *Store) {
-			if _, err := s.ImportHoldings(context.Background(), tt.report, nil); err == nil {
+			if _, err := s.OwnerHoldings().ImportHoldings(context.Background(), tt.report, nil); err == nil {
 				mt.Error("the report was accepted")
 			}
 			if saved, deleted := written(mt); len(saved)+len(deleted) != 0 {

@@ -40,6 +40,7 @@ nexora-api/
 │   ├── holding_trades_test.go        # Tests trade imports and invalid input handling
 │   ├── holdings.go                   # Reads and updates the owner's holdings
 │   ├── holdings_test.go              # Tests holding changes and imports
+│   ├── owner_holdings.go             # Owner-database capability for holding persistence
 │   ├── orderbook.go                  # Reads crypto order books and assesses freshness
 │   ├── orderbook_test.go             # Tests book decoding, absence, errors and freshness
 │   ├── paperbot.go                   # Reads paper accounts, trades and curves

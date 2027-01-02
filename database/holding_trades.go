@@ -23,7 +23,7 @@ const (
 
 // ImportTrades records what a broker's list says about the held assets for the days
 // from one to another, and returns every holding.
-func (s *Store) ImportTrades(ctx context.Context, from, until float64, assets []*model.AssetTradesInput) ([]*model.Holding, error) {
+func (s *HoldingsStore) ImportTrades(ctx context.Context, from, until float64, assets []*model.AssetTradesInput) ([]*model.Holding, error) {
 	now := float64(time.Now().UnixMilli())
 	if !isPastDay(from, now) || !isPastDay(until, now) || from > until {
 		return nil, fmt.Errorf("a list must cover UTC days since 2005")
@@ -55,7 +55,7 @@ func (s *Store) ImportTrades(ctx context.Context, from, until float64, assets []
 			SetUpdate(bson.M{"$set": bson.M{"trades": h.Trades, "tradesFrom": h.TradesFrom, "tradesUntil": h.TradesUntil}}))
 	}
 	if len(writes) > 0 {
-		if _, err := s.deskCollection(holdingsColl).BulkWrite(ctx, writes); err != nil {
+		if _, err := s.desk.Collection(holdingsColl).BulkWrite(ctx, writes); err != nil {
 			return nil, err
 		}
 	}

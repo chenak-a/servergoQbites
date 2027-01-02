@@ -55,7 +55,7 @@ func TestImportTradesAddsUpTheLists(t *testing.T) {
 		{"a day typed in", typed, day(100), day(130), []*model.HoldingTradeInput{bought}, map[float64]float64{day(120): 2}, day(100), day(130)},
 	} {
 		runMocked(t, tt.name, ledger(found(own("NVDA", 2, "hand", tt.known...)), found(), 1), func(mt *mtest.T, s *Store) {
-			if _, err := s.ImportTrades(context.Background(), tt.from, tt.until, []*model.AssetTradesInput{list("NVDA", tt.sent...)}); err != nil {
+			if _, err := s.OwnerHoldings().ImportTrades(context.Background(), tt.from, tt.until, []*model.AssetTradesInput{list("NVDA", tt.sent...)}); err != nil {
 				mt.Fatal(err)
 			}
 			saved, _ := written(mt)
@@ -86,7 +86,7 @@ func TestImportTradesWithoutTrades(t *testing.T) {
 	other := []bson.E{{Key: "trades", Value: bson.A{trade(day(110), 7, 70)}}, {Key: "tradesFrom", Value: day(90)}, {Key: "tradesUntil", Value: day(140)}}
 	held := found(own("AMD", 7, "hand", typed), own("NVDA", 7, "hand", other...), own("TSLA", 7, "hand"))
 	runMocked(t, "says only that nothing is known better", ledger(held, found(), 1), func(mt *mtest.T, s *Store) {
-		if _, err := s.ImportTrades(context.Background(), day(100), day(130), []*model.AssetTradesInput{list("AMD"), list("NVDA"), list("TSLA")}); err != nil {
+		if _, err := s.OwnerHoldings().ImportTrades(context.Background(), day(100), day(130), []*model.AssetTradesInput{list("AMD"), list("NVDA"), list("TSLA")}); err != nil {
 			mt.Fatal(err)
 		}
 		if saved, _ := written(mt); len(saved) != 1 || saved["TSLA"] == nil {
@@ -117,7 +117,7 @@ func TestInvalidTradesChangeNothing(t *testing.T) {
 		{"a list of the future", day(1), tomorrow, []*model.AssetTradesInput{good}},
 	} {
 		runMocked(t, tt.name, ledger(found(own("AMD", 1, "hand"), own("NVDA", 1, "hand")), found(), 0), func(mt *mtest.T, s *Store) {
-			if _, err := s.ImportTrades(context.Background(), tt.from, tt.until, tt.assets); err == nil {
+			if _, err := s.OwnerHoldings().ImportTrades(context.Background(), tt.from, tt.until, tt.assets); err == nil {
 				mt.Error("the list was accepted")
 			}
 			if saved, _ := written(mt); len(saved) != 0 {
