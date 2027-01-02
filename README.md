@@ -77,14 +77,14 @@ not change public access rules or provide authorization. Resolver tests and
 other callers can provide only the capabilities they exercise.
 `holdings` owns the portfolio models and Mongo reads and writes without a
 GraphQL dependency. `Store.HoldingsDomain()` exposes this owner-only capability;
-`Store.OwnerHoldings()` and the original `Store` methods adapt its inputs and
-results to the existing GraphQL-shaped Go API. Stored BSON fields and the
-paper bot's live-view join remain unchanged.
+GraphQL model aliases share its holding and trade result types. `Store.OwnerHoldings()`
+adapts the distinct GraphQL input types and retains the original `Store` methods
+for Go callers. The input types keep their existing JSON representations; stored
+BSON fields and the paper bot's live-view join remain unchanged.
 `fallguard` owns the rule, account, curve and currency-rate models and Mongo
 reads without GraphQL dependencies. GraphQL uses those models directly, with
 aliases preserving the previous Go model names. Holdings live views reuse the
-same Fall Guard order and trade types; their remaining GraphQL holding inputs
-and outputs still require adaptation. `Store.GuardData()` and the original
+same Fall Guard order and trade types. `Store.GuardData()` and the original
 `Store` methods remain available for Go callers. Fall Guard reads panels and
 rates from the market database, and accounts, curves and past results from
 the owner database. It delegates asset validation and symbol listing to the

@@ -2,6 +2,7 @@ package database
 
 import (
 	"context"
+	"slices"
 
 	"github.com/chenak/hackernews/graph/model"
 	"github.com/chenak/hackernews/holdings"
@@ -33,13 +34,11 @@ func (s *Store) OwnerHoldings() *HoldingsStore {
 }
 
 func (s *HoldingsStore) Holdings(ctx context.Context) ([]*model.Holding, error) {
-	h, err := s.store.Holdings(ctx)
-	return adaptHoldings(h, err)
+	return ownerResult(s.store.Holdings(ctx))
 }
 
 func (s *HoldingsStore) SetHolding(ctx context.Context, input model.HoldingInput) ([]*model.Holding, error) {
-	h, err := s.store.SetHolding(ctx, holdingInput(input))
-	return adaptHoldings(h, err)
+	return ownerResult(s.store.SetHolding(ctx, holdingInput(input)))
 }
 
 func (s *HoldingsStore) ImportHoldings(ctx context.Context, report []*model.HoldingInput, asOf *float64) ([]*model.Holding, error) {
@@ -53,8 +52,7 @@ func (s *HoldingsStore) ImportHoldings(ctx context.Context, report []*model.Hold
 			}
 		}
 	}
-	h, err := s.store.ImportHoldings(ctx, inputs, asOf)
-	return adaptHoldings(h, err)
+	return ownerResult(s.store.ImportHoldings(ctx, inputs, asOf))
 }
 
 func (s *HoldingsStore) ImportTrades(ctx context.Context, from, until float64, assets []*model.AssetTradesInput) ([]*model.Holding, error) {
@@ -62,28 +60,29 @@ func (s *HoldingsStore) ImportTrades(ctx context.Context, from, until float64, a
 	if assets != nil {
 		inputs = make([]*holdings.AssetTradesInput, len(assets))
 		for i, asset := range assets {
-			if asset == nil {
-				continue
-			}
-			inputs[i] = &holdings.AssetTradesInput{Symbol: asset.Symbol}
-			if asset.Trades != nil {
-				inputs[i].Trades = make([]*holdings.HoldingTradeInput, len(asset.Trades))
-				for j, trade := range asset.Trades {
-					if trade != nil {
-						v := holdings.HoldingTradeInput(*trade)
-						inputs[i].Trades[j] = &v
-					}
-				}
+			if asset != nil {
+				// Merging older trades may append into the slice's spare capacity.
+				inputs[i] = &holdings.AssetTradesInput{Symbol: asset.Symbol, Trades: slices.Clone(asset.Trades)}
 			}
 		}
 	}
-	h, err := s.store.ImportTrades(ctx, from, until, inputs)
-	return adaptHoldings(h, err)
+	return ownerResult(s.store.ImportTrades(ctx, from, until, inputs))
 }
 
 func (s *HoldingsStore) RemoveHolding(ctx context.Context, symbol string) ([]*model.Holding, error) {
-	h, err := s.store.RemoveHolding(ctx, symbol)
-	return adaptHoldings(h, err)
+	return ownerResult(s.store.RemoveHolding(ctx, symbol))
+}
+
+func holdingInput(h model.HoldingInput) holdings.HoldingInput {
+	return holdings.HoldingInput{Symbol: h.Symbol, Units: h.Units, Price: h.Price,
+		Currency: h.Currency, PaidCad: h.PaidCad, BoughtOn: h.BoughtOn}
+}
+
+func ownerResult(h []*holdings.Holding, err error) ([]*model.Holding, error) {
+	if err != nil {
+		return nil, err
+	}
+	return h, nil
 }
 
 func (s *Store) Holdings(ctx context.Context) ([]*model.Holding, error) {

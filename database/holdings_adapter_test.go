@@ -21,48 +21,41 @@ import (
 var _ graph.HoldingStore = (*HoldingsStore)(nil)
 var _ graph.HoldingStore = (*Store)(nil)
 
-func TestHoldingsAdapterPreservesStoredAndLiveFields(t *testing.T) {
-	n := 42.0
-	live := &holdings.HoldingLive{
-		Symbol: "NVDA", AddedAt: 1, UpdatedAt: 2, StartedAt: 3, StartPrice: 4,
-		Held: 5, Paid: 6, Price: 7, PriceAt: 8, Value: 9, Hold: 10, Part: 11,
-		Joined: true, KeepUntil: &n, Since: 12, Reason: "rule", RulePart: 13, RuleSince: &n,
-		Orders: []*holdings.GuardOrder{{Symbol: "NVDA", Side: "buy", Value: 14, Reason: "r", At: 15}, nil},
-		Trades: []*holdings.GuardTrade{{Symbol: "NVDA", Side: "sell", T: 16, Price: 17, Value: 18, Fee: 19, Reason: "r", Gain: &n}, nil},
-		Curve:  []*holdings.HoldingPoint{{T: 20, Value: 21, Hold: 22}, nil},
-		Bought: &holdings.Bought{Days: []float64{23}, Before: &n, Complete: true},
-		Gains:  &holdings.HoldingGains{Day: &holdings.Money{Usd: 24, Cad: 25}, All: &holdings.Money{Usd: 26, Cad: 27}},
-	}
-	in := &holdings.Holding{Symbol: "NVDA", Units: 28, Taken: 29, Price: 30, Currency: "USD",
-		PaidCad: &n, Source: "hand", AddedAt: 1, UnitsAt: 31, TradesFrom: &n, TradesUntil: &n,
-		Trades: []*holdings.HoldingTradeInput{{Day: 32, Units: 33, Money: 34, Currency: "CAD", Given: true}, nil}, Live: live}
-	out, err := adaptHoldings([]*holdings.Holding{in, nil}, nil)
-	if err != nil || len(out) != 2 || out[1] != nil {
-		t.Fatalf("adapt = %#v, %v", out, err)
-	}
-	// BSON compares all stored fields, including those hidden from GraphQL.
-	for _, pair := range [][2]any{{in, out[0]}, {live, out[0].Live}} {
-		a, err := bson.Marshal(pair[0])
-		if err != nil {
-			t.Fatal(err)
-		}
-		b, err := bson.Marshal(pair[1])
-		if err != nil || !reflect.DeepEqual(a, b) {
-			t.Fatalf("BSON differs: %v / %v (err %v)", bson.Raw(a), bson.Raw(b), err)
-		}
-	}
-	if out[0].Live.Symbol != live.Symbol || out[0].Live.AddedAt != live.AddedAt {
-		t.Fatal("live identity was lost")
-	}
-	if got, err := adaptHoldings(nil, nil); err != nil || got != nil {
-		t.Fatalf("nil list = %v, %v", got, err)
-	}
-	if got, err := adaptHoldings([]*holdings.Holding{}, nil); err != nil || got == nil {
-		t.Fatalf("empty list = %v, %v", got, err)
-	}
+type failingHoldings struct {
+	holdingsDomain
+	err error
+}
+
+func (s failingHoldings) Holdings(context.Context) ([]*holdings.Holding, error) {
+	return []*holdings.Holding{{Symbol: "NVDA"}}, s.err
+}
+
+func TestHoldingsFacadeSuppressesPartialResultsOnError(t *testing.T) {
 	failure := errors.New("owner unavailable")
-	if got, err := adaptHoldings([]*holdings.Holding{in}, failure); got != nil || !errors.Is(err, failure) {
-		t.Fatalf("failure = %v, %v", got, err)
+	store := &HoldingsStore{store: failingHoldings{err: failure}}
+	got, err := store.Holdings(context.Background())
+	if got != nil || !errors.Is(err, failure) {
+		t.Fatalf("holdings = %v, error = %v", got, err)
+	}
+}
+
+func TestLegacyHoldingInputJSON(t *testing.T) {
+	paid, day := 42.0, 100.0
+	for _, tt := range []struct {
+		value any
+		want  string
+	}{
+		{model.HoldingInput{Symbol: "AAPL", Units: 2, Price: 3, Currency: "CAD"}, `{"symbol":"AAPL","units":2,"price":3,"currency":"CAD"}`},
+		{model.HoldingInput{Symbol: "AAPL", Units: 2, Price: 3, Currency: "CAD", PaidCad: &paid, BoughtOn: &day}, `{"symbol":"AAPL","units":2,"price":3,"currency":"CAD","paidCad":42,"boughtOn":100}`},
+		{model.AssetTradesInput{Symbol: "AAPL"}, `{"symbol":"AAPL","trades":null}`},
+		{model.AssetTradesInput{Symbol: "AAPL", Trades: []*model.HoldingTradeInput{{Day: 100, Units: -2, Money: 3, Currency: "CAD", Given: true}}}, `{"symbol":"AAPL","trades":[{"day":100,"units":-2,"money":3,"currency":"CAD","given":true}]}`},
+		{holdings.HoldingInput{Symbol: "AAPL", Units: 2, Price: 3, Currency: "CAD"}, `{"Symbol":"AAPL","Units":2,"Price":3,"Currency":"CAD","PaidCad":null,"BoughtOn":null}`},
+		{holdings.AssetTradesInput{Symbol: "AAPL"}, `{"Symbol":"AAPL","Trades":null}`},
+	} {
+		got, err := json.Marshal(tt.value)
+		if err != nil || string(got) != tt.want {
+			t.Errorf("JSON = %s, error = %v; want %s", got, err, tt.want)
+		}
 	}
 }
 
@@ -175,15 +168,6 @@ func TestHoldingsDomainUsesOwnerDatabase(t *testing.T) {
 	}
 }
 
-func TestHoldingInputConversion(t *testing.T) {
-	paid, day := 42.0, 100.0
-	in := model.HoldingInput{Symbol: "AAPL", Units: 2, Price: 3, Currency: "CAD", PaidCad: &paid, BoughtOn: &day}
-	want := holdings.HoldingInput{Symbol: "AAPL", Units: 2, Price: 3, Currency: "CAD", PaidCad: &paid, BoughtOn: &day}
-	if got := holdingInput(in); !reflect.DeepEqual(got, want) {
-		t.Fatalf("input = %+v, want %+v", got, want)
-	}
-}
-
 func TestHoldingsAdapterImportTradeFields(t *testing.T) {
 	runMocked(t, "trade input", ledger(found(own("NVDA", 1, "hand")), found(), 1), func(mt *mtest.T, s *Store) {
 		input := []*model.AssetTradesInput{{Symbol: "NVDA", Trades: []*model.HoldingTradeInput{{
@@ -201,6 +185,24 @@ func TestHoldingsAdapterImportTradeFields(t *testing.T) {
 		}
 		if !reflect.DeepEqual(got.Trades, input[0].Trades) {
 			mt.Fatalf("trades = %+v, want %+v", got.Trades, input[0].Trades)
+		}
+	})
+}
+
+func TestHoldingsTradeImportDoesNotOverwriteCallerSlice(t *testing.T) {
+	record := own("NVDA", 1, "hand",
+		bson.E{Key: "trades", Value: bson.A{trade(day(20), 1, 10)}},
+		bson.E{Key: "tradesFrom", Value: day(20)},
+		bson.E{Key: "tradesUntil", Value: day(20)})
+	runMocked(t, "caller slice", ledger(found(record), found(), 1), func(mt *mtest.T, s *Store) {
+		sentinel := sent(day(30), 7, 70)
+		backing := []*model.HoldingTradeInput{sent(day(5), 1, 10), sentinel}
+		input := []*model.AssetTradesInput{{Symbol: "NVDA", Trades: backing[:1]}}
+		if _, err := s.OwnerHoldings().ImportTrades(context.Background(), day(1), day(9), input); err != nil {
+			mt.Fatal(err)
+		}
+		if backing[1] != sentinel {
+			mt.Fatal("import overwrote the caller's backing slice")
 		}
 	})
 }
@@ -230,4 +232,91 @@ func TestHoldingsAdapterGraphQLMutation(t *testing.T) {
 			mt.Fatalf("stored holding = %+v", got)
 		}
 	})
+}
+
+func TestHoldingsGraphQLImportVariables(t *testing.T) {
+	tests := []struct {
+		name      string
+		query     string
+		variables map[string]any
+		replies   []bson.D
+		check     func(*mtest.T, bson.Raw)
+	}{
+		{
+			name:  "report",
+			query: `mutation($holdings:[HoldingInput!]!, $asOf:Float) { importHoldings(holdings:$holdings,asOf:$asOf) { symbol } }`,
+			variables: map[string]any{
+				"holdings": []any{map[string]any{"symbol": "NVDA", "units": 2, "price": 50, "currency": "CAD", "paidCad": 110, "boughtOn": day(3)}},
+				"asOf":     nil,
+			},
+			replies: ledger(found(), found(), 1),
+			check: func(mt *mtest.T, raw bson.Raw) {
+				var got holdings.Holding
+				if err := bson.Unmarshal(raw, &got); err != nil {
+					mt.Fatal(err)
+				}
+				if got.Source != "wealthsimple" || got.PaidCad == nil || *got.PaidCad != 110 || got.BoughtOn() == nil || *got.BoughtOn() != day(3) {
+					mt.Fatalf("stored report = %+v", got)
+				}
+			},
+		},
+		{
+			name:  "trades",
+			query: `mutation($from:Float!, $until:Float!, $assets:[AssetTradesInput!]!) { importTrades(from:$from,until:$until,assets:$assets) { symbol } }`,
+			variables: map[string]any{
+				"from": day(1), "until": day(9),
+				"assets": []any{map[string]any{"symbol": "NVDA", "trades": []any{
+					map[string]any{"day": day(4), "units": 2, "money": 30, "currency": "USD"},
+					map[string]any{"day": day(5), "units": -1, "money": 20, "currency": "CAD", "given": true},
+				}}},
+			},
+			replies: ledger(found(own("NVDA", 1, "hand")), found(), 1),
+			check: func(mt *mtest.T, raw bson.Raw) {
+				var got struct {
+					Trades []*holdings.HoldingTradeInput `bson:"trades"`
+				}
+				if err := bson.Unmarshal(raw.Lookup("$set").Document(), &got); err != nil {
+					mt.Fatal(err)
+				}
+				want := []*holdings.HoldingTradeInput{
+					{Day: day(4), Units: 2, Money: 30, Currency: "USD"},
+					{Day: day(5), Units: -1, Money: 20, Currency: "CAD", Given: true},
+				}
+				if !reflect.DeepEqual(got.Trades, want) {
+					mt.Fatalf("stored trades = %+v, want %+v", got.Trades, want)
+				}
+			},
+		},
+	}
+	for _, tt := range tests {
+		runMocked(t, tt.name, tt.replies, func(mt *mtest.T, s *Store) {
+			s.market, s.desk = mt.Client.Database("market"), mt.Client.Database("desk")
+			handler := httpapi.New(&graph.Resolver{Owner: s.OwnerHoldings()}, nil, nil, false)
+			body, err := json.Marshal(map[string]any{"query": tt.query, "variables": tt.variables})
+			if err != nil {
+				mt.Fatal(err)
+			}
+			req := httptest.NewRequest(http.MethodPost, "/query", strings.NewReader(string(body)))
+			req.Header.Set("Content-Type", "application/json")
+			rec := httptest.NewRecorder()
+			handler.ServeHTTP(rec, req)
+			var response struct {
+				Errors []any `json:"errors"`
+			}
+			if err := json.Unmarshal(rec.Body.Bytes(), &response); err != nil || rec.Code != http.StatusOK || len(response.Errors) != 0 {
+				mt.Fatalf("status %d: %s (decode error %v)", rec.Code, rec.Body.String(), err)
+			}
+			saved, _ := written(mt)
+			raw, ok := saved["NVDA"]
+			if !ok {
+				mt.Fatalf("holding not written: %s", rec.Body.String())
+			}
+			tt.check(mt, raw)
+			for _, event := range mt.GetAllStartedEvents() {
+				if db := event.Command.Lookup("$db").StringValue(); db != "desk" {
+					mt.Fatalf("command %s used database %s", event.CommandName, db)
+				}
+			}
+		})
+	}
 }

@@ -11,27 +11,28 @@ import (
 	"github.com/chenak/hackernews/fallguard"
 	"github.com/chenak/hackernews/graph/generated"
 	"github.com/chenak/hackernews/graph/model"
+	"github.com/chenak/hackernews/holdings"
 	"github.com/chenak/hackernews/market"
 	"github.com/chenak/hackernews/paper"
 )
 
 // SetHolding is the resolver for the setHolding field.
-func (r *mutationResolver) SetHolding(ctx context.Context, holding model.HoldingInput) ([]*model.Holding, error) {
+func (r *mutationResolver) SetHolding(ctx context.Context, holding model.HoldingInput) ([]*holdings.Holding, error) {
 	return r.Owner.SetHolding(ctx, holding)
 }
 
 // ImportHoldings is the resolver for the importHoldings field.
-func (r *mutationResolver) ImportHoldings(ctx context.Context, holdings []*model.HoldingInput, asOf *float64) ([]*model.Holding, error) {
+func (r *mutationResolver) ImportHoldings(ctx context.Context, holdings []*model.HoldingInput, asOf *float64) ([]*holdings.Holding, error) {
 	return r.Owner.ImportHoldings(ctx, holdings, asOf)
 }
 
 // ImportTrades is the resolver for the importTrades field.
-func (r *mutationResolver) ImportTrades(ctx context.Context, from float64, until float64, assets []*model.AssetTradesInput) ([]*model.Holding, error) {
+func (r *mutationResolver) ImportTrades(ctx context.Context, from float64, until float64, assets []*model.AssetTradesInput) ([]*holdings.Holding, error) {
 	return r.Owner.ImportTrades(ctx, from, until, assets)
 }
 
 // RemoveHolding is the resolver for the removeHolding field.
-func (r *mutationResolver) RemoveHolding(ctx context.Context, symbol string) ([]*model.Holding, error) {
+func (r *mutationResolver) RemoveHolding(ctx context.Context, symbol string) ([]*holdings.Holding, error) {
 	return r.Owner.RemoveHolding(ctx, symbol)
 }
 
@@ -120,7 +121,7 @@ func (r *queryResolver) DollarRates(ctx context.Context, since *float64) (*fallg
 }
 
 // Holdings is the resolver for the holdings field.
-func (r *queryResolver) Holdings(ctx context.Context) ([]*model.Holding, error) {
+func (r *queryResolver) Holdings(ctx context.Context) ([]*holdings.Holding, error) {
 	return r.Owner.Holdings(ctx)
 }
 

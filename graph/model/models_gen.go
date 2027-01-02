@@ -3,6 +3,7 @@
 package model
 
 import (
+	"github.com/chenak/hackernews/holdings"
 	"github.com/chenak/hackernews/market"
 )
 
@@ -35,7 +36,7 @@ type AssetTradesInput struct {
 	// Symbol of a holding.
 	Symbol string `json:"symbol"`
 	// Its trades in the days the list covers, in any order.
-	Trades []*HoldingTradeInput `json:"trades"`
+	Trades []*holdings.HoldingTradeInput `json:"trades"`
 }
 
 // Retired DNN buy-model outputs. Every field is always 0.

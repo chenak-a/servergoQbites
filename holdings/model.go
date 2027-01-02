@@ -45,29 +45,30 @@ type HoldingTradeInput struct {
 }
 
 type HoldingLive struct {
-	Symbol     string          `json:"-" bson:"_id"`
-	AddedAt    float64         `json:"-" bson:"addedAt"`
-	UpdatedAt  float64         `json:"updatedAt" bson:"updatedAt"`
-	StartedAt  float64         `json:"startedAt" bson:"startedAt"`
-	StartPrice float64         `json:"startPrice" bson:"startPrice"`
-	Held       float64         `json:"held" bson:"held"`
-	Paid       float64         `json:"paid" bson:"paid"`
-	Price      float64         `json:"price" bson:"price"`
-	PriceAt    float64         `json:"priceAt" bson:"priceAt"`
-	Value      float64         `json:"value" bson:"value"`
-	Hold       float64         `json:"hold" bson:"hold"`
-	Part       float64         `json:"part" bson:"part"`
-	Joined     bool            `json:"joined" bson:"joined"`
-	KeepUntil  *float64        `json:"keepUntil" bson:"keepUntil"`
-	Since      float64         `json:"since" bson:"since"`
-	Reason     string          `json:"reason" bson:"reason"`
-	RulePart   float64         `json:"rulePart" bson:"rulePart"`
-	RuleSince  *float64        `json:"ruleSince" bson:"ruleSince"`
-	Orders     []*GuardOrder   `json:"orders" bson:"orders"`
-	Trades     []*GuardTrade   `json:"trades" bson:"trades"`
-	Curve      []*HoldingPoint `json:"curve" bson:"curve"`
-	Bought     *Bought         `json:"bought" bson:"bought"`
-	Gains      *HoldingGains   `json:"gains" bson:"gains"`
+	Symbol     string   `json:"-" bson:"_id"`
+	AddedAt    float64  `json:"-" bson:"addedAt"`
+	UpdatedAt  float64  `json:"updatedAt" bson:"updatedAt"`
+	StartedAt  float64  `json:"startedAt" bson:"startedAt"`
+	StartPrice float64  `json:"startPrice" bson:"startPrice"`
+	Held       float64  `json:"held" bson:"held"`
+	Paid       float64  `json:"paid" bson:"paid"`
+	Price      float64  `json:"price" bson:"price"`
+	PriceAt    float64  `json:"priceAt" bson:"priceAt"`
+	Value      float64  `json:"value" bson:"value"`
+	Hold       float64  `json:"hold" bson:"hold"`
+	Part       float64  `json:"part" bson:"part"`
+	Joined     bool     `json:"joined" bson:"joined"`
+	KeepUntil  *float64 `json:"keepUntil" bson:"keepUntil"`
+	Since      float64  `json:"since" bson:"since"`
+	Reason     string   `json:"reason" bson:"reason"`
+	RulePart   float64  `json:"rulePart" bson:"rulePart"`
+	RuleSince  *float64 `json:"ruleSince" bson:"ruleSince"`
+	// Use canonical types so gqlgen consistently selects the same bindings.
+	Orders []*fallguard.GuardOrder `json:"orders" bson:"orders"`
+	Trades []*fallguard.GuardTrade `json:"trades" bson:"trades"`
+	Curve  []*HoldingPoint         `json:"curve" bson:"curve"`
+	Bought *Bought                 `json:"bought" bson:"bought"`
+	Gains  *HoldingGains           `json:"gains" bson:"gains"`
 }
 
 type Bought struct {
