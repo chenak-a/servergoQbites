@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"sort"
-	"strings"
 	"time"
 
 	"github.com/chenak/hackernews/graph/model"
@@ -48,7 +47,7 @@ var botDocKey = bson.M{"_key": "bot"}
 // connection pool for the life of the process and is safe for concurrent use.
 type Store struct {
 	// market has everything the pipeline stores, and desk what belongs to the
-	// owner: the holdings and the practice accounts. Queries take collection.
+	// owner: holdings and practice accounts. Queries select one explicitly.
 	market, desk *mongo.Database
 }
 
@@ -68,13 +67,14 @@ func Connect(ctx context.Context, uri, desk string) (*Store, func(context.Contex
 	return &Store{market: client.Database(databaseName), desk: client.Database(cmp.Or(desk, databaseName))}, client.Disconnect, nil
 }
 
-// collection opens a collection in the database it belongs to. Every query goes
-// through it, so none can read the owner's data from the wrong one.
-func (s *Store) collection(name string) *mongo.Collection {
-	if name == holdingsColl || name == holdingsLiveColl || strings.HasPrefix(name, paperPrefix) {
-		return s.desk.Collection(name)
-	}
+// marketCollection and deskCollection make data ownership explicit at each
+// query site rather than inferring it from collection names.
+func (s *Store) marketCollection(name string) *mongo.Collection {
 	return s.market.Collection(name)
+}
+
+func (s *Store) deskCollection(name string) *mongo.Collection {
+	return s.desk.Collection(name)
 }
 
 // Ping reports whether the database is currently reachable.
@@ -85,7 +85,7 @@ func (s *Store) Ping(ctx context.Context) error {
 // loadDatastore fetches the asset-registry document for an asset.
 func (s *Store) loadDatastore(ctx context.Context, name string) (datastoreDoc, error) {
 	var ds datastoreDoc
-	err := s.collection(datastoreColl).FindOne(ctx, bson.M{"name": name}).Decode(&ds)
+	err := s.marketCollection(datastoreColl).FindOne(ctx, bson.M{"name": name}).Decode(&ds)
 	if errors.Is(err, mongo.ErrNoDocuments) {
 		return ds, fmt.Errorf("asset %q: %w", name, ErrNotFound)
 	}
@@ -149,7 +149,7 @@ func (s *Store) Candles(ctx context.Context, name string, before *float64, limit
 	if err != nil {
 		return nil, err
 	}
-	coll := s.collection(ds.TimeFrame.CandleColl)
+	coll := s.marketCollection(ds.TimeFrame.CandleColl)
 
 	var first candleDoc
 	err = coll.FindOne(ctx, bson.M{},
@@ -195,7 +195,7 @@ func (s *Store) Bot(ctx context.Context, name string) (*model.Bot, error) {
 		return &model.Bot{Stance: stanceUnknown}, nil
 	}
 	var bot botDoc
-	err = s.collection(ds.TimeFrame.BotColl).FindOne(ctx, botDocKey).Decode(&bot)
+	err = s.marketCollection(ds.TimeFrame.BotColl).FindOne(ctx, botDocKey).Decode(&bot)
 	if errors.Is(err, mongo.ErrNoDocuments) {
 		return &model.Bot{Stance: stanceUnknown}, nil
 	}
@@ -208,7 +208,7 @@ func (s *Store) Bot(ctx context.Context, name string) (*model.Bot, error) {
 // User returns a user's crypto balances.
 func (s *Store) User(ctx context.Context, name string) (*model.User, error) {
 	var u userDoc
-	err := s.collection(userColl).FindOne(ctx, bson.M{"UserName": name}).Decode(&u)
+	err := s.marketCollection(userColl).FindOne(ctx, bson.M{"UserName": name}).Decode(&u)
 	if errors.Is(err, mongo.ErrNoDocuments) {
 		return nil, fmt.Errorf("user %q: %w", name, ErrNotFound)
 	}
@@ -223,7 +223,7 @@ func (s *Store) User(ctx context.Context, name string) (*model.User, error) {
 // pairs are quoted in USDT, everything else is an equity/ETF. Both slices are
 // non-nil so the GraphQL fields marshal as [] rather than null.
 func (s *Store) ListSymbols(ctx context.Context) (crypto []string, stocks []string, err error) {
-	held, err := s.collection(holdingsColl).Distinct(ctx, "_id", bson.M{})
+	held, err := s.deskCollection(holdingsColl).Distinct(ctx, "_id", bson.M{})
 	if err != nil {
 		return nil, nil, err
 	}
@@ -231,7 +231,7 @@ func (s *Store) ListSymbols(ctx context.Context) (crypto []string, stocks []stri
 	if len(held) > 0 {
 		shown["name"] = bson.M{"$in": held}
 	}
-	names, err := s.collection(datastoreColl).Distinct(ctx, "name", shown)
+	names, err := s.marketCollection(datastoreColl).Distinct(ctx, "name", shown)
 	if err != nil {
 		return nil, nil, err
 	}

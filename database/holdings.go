@@ -42,10 +42,10 @@ var ticker = regexp.MustCompile(`^[A-Z0-9]{1,12}$`)
 // Holdings returns what the owner holds, sorted by symbol, with the paper bot's view of each.
 func (s *Store) Holdings(ctx context.Context) ([]*model.Holding, error) {
 	holdings, live := []*model.Holding{}, []*model.HoldingLive{}
-	if err := s.all(ctx, holdingsColl, bson.M{}, &holdings, options.Find().SetSort(bson.M{"_id": 1})); err != nil {
+	if err := s.all(ctx, s.deskCollection(holdingsColl), bson.M{}, &holdings, options.Find().SetSort(bson.M{"_id": 1})); err != nil {
 		return nil, err
 	}
-	if err := s.all(ctx, holdingsLiveColl, bson.M{}, &live); err != nil {
+	if err := s.all(ctx, s.deskCollection(holdingsLiveColl), bson.M{}, &live); err != nil {
 		return nil, err
 	}
 	for _, h := range holdings {
@@ -75,7 +75,7 @@ func (s *Store) sellAll(ctx context.Context, symbol string, at float64) ([]*mode
 	if old == nil {
 		return nil, fmt.Errorf("%s: units must be above 0, none are held yet", symbol)
 	}
-	if _, err := s.collection(holdingsColl).BulkWrite(ctx, []mongo.WriteModel{takeOff(old, at)}); err != nil {
+	if _, err := s.deskCollection(holdingsColl).BulkWrite(ctx, []mongo.WriteModel{takeOff(old, at)}); err != nil {
 		return nil, err
 	}
 	return s.Holdings(ctx)
@@ -109,7 +109,7 @@ func (s *Store) ImportHoldings(ctx context.Context, report []*model.HoldingInput
 
 // RemoveHolding forgets a holding and returns the others.
 func (s *Store) RemoveHolding(ctx context.Context, symbol string) ([]*model.Holding, error) {
-	if _, err := s.collection(holdingsColl).DeleteOne(ctx, bson.M{"_id": symbol}); err != nil {
+	if _, err := s.deskCollection(holdingsColl).DeleteOne(ctx, bson.M{"_id": symbol}); err != nil {
 		return nil, err
 	}
 	return s.Holdings(ctx)
@@ -154,7 +154,7 @@ func (s *Store) record(ctx context.Context, source string, entries []*model.Hold
 			}
 		}
 	}
-	if _, err := s.collection(holdingsColl).BulkWrite(ctx, writes); err != nil {
+	if _, err := s.deskCollection(holdingsColl).BulkWrite(ctx, writes); err != nil {
 		return nil, err
 	}
 	return s.Holdings(ctx)

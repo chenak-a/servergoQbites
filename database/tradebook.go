@@ -21,7 +21,7 @@ func (s *Store) TradeBook(ctx context.Context, name string) (*model.TradeBook, e
 		return nil, nil
 	}
 	var book model.TradeBook
-	err := s.collection(tradeBookColl).FindOne(ctx, bson.M{"_id": name}).Decode(&book)
+	err := s.marketCollection(tradeBookColl).FindOne(ctx, bson.M{"_id": name}).Decode(&book)
 	if errors.Is(err, mongo.ErrNoDocuments) {
 		return nil, nil
 	}

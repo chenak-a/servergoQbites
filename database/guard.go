@@ -36,7 +36,7 @@ func (s *Store) FallGuard(ctx context.Context, name string) (*model.GuardPanel, 
 	if _, err := s.loadDatastore(ctx, name); err != nil {
 		return nil, err
 	}
-	return findByID[model.GuardPanel](ctx, s, guardPanelColl, name)
+	return findByID[model.GuardPanel](ctx, s.marketCollection(guardPanelColl), name)
 }
 
 // GuardStances returns where the rule stands on every asset of ListSymbols it has
@@ -53,14 +53,14 @@ func (s *Store) GuardStances(ctx context.Context) ([]*model.GuardStance, error) 
 	}
 	stances := []*model.GuardStance{}
 	shown := bson.M{"_id": bson.M{"$in": append(crypto, stocks...)}}
-	err = s.all(ctx, guardPanelColl, shown, &stances, options.Find().SetSort(bson.M{"_id": 1}).SetProjection(fields))
+	err = s.all(ctx, s.marketCollection(guardPanelColl), shown, &stances, options.Find().SetSort(bson.M{"_id": 1}).SetProjection(fields))
 	return stances, err
 }
 
 // liveAccount names the account to show: the owner's holdings, or the practice
 // money while the bot has taken none over.
 func (s *Store) liveAccount(ctx context.Context) (string, error) {
-	n, err := s.collection(paperAccountColl).CountDocuments(ctx, bson.M{"_id": portfolioID})
+	n, err := s.deskCollection(paperAccountColl).CountDocuments(ctx, bson.M{"_id": portfolioID})
 	if err != nil {
 		return "", err
 	}
@@ -76,7 +76,7 @@ func (s *Store) GuardAccount(ctx context.Context) (*model.GuardAccount, error) {
 	if err != nil {
 		return nil, err
 	}
-	account, err := findByID[model.GuardAccount](ctx, s, paperAccountColl, id)
+	account, err := findByID[model.GuardAccount](ctx, s.deskCollection(paperAccountColl), id)
 	if account != nil {
 		account.Own = id == portfolioID
 		account.Stale = float64(time.Now().UnixMilli())-account.UpdatedAt > float64(guardFresh.Milliseconds())
@@ -86,7 +86,7 @@ func (s *Store) GuardAccount(ctx context.Context) (*model.GuardAccount, error) {
 
 // GuardPast returns the practice money replayed over history, or nil when the bot has never run.
 func (s *Store) GuardPast(ctx context.Context) (*model.GuardPast, error) {
-	return findByID[model.GuardPast](ctx, s, guardPastColl, guardID)
+	return findByID[model.GuardPast](ctx, s.deskCollection(guardPastColl), guardID)
 }
 
 // GuardCurve returns the points of the live account from since on, oldest first.
@@ -100,7 +100,7 @@ func (s *Store) GuardCurve(ctx context.Context, since *float64) ([]*model.GuardP
 		filter["_id"] = bson.M{"$gte": *since}
 	}
 	points := []*model.GuardPoint{}
-	err = s.all(ctx, guardCurveColl+id, filter, &points, options.Find().SetSort(bson.M{"_id": 1}).SetLimit(MaxGuardPoints))
+	err = s.all(ctx, s.deskCollection(guardCurveColl+id), filter, &points, options.Find().SetSort(bson.M{"_id": 1}).SetLimit(MaxGuardPoints))
 	return points, err
 }
 
@@ -108,7 +108,7 @@ func (s *Store) GuardCurve(ctx context.Context, since *float64) ([]*model.GuardP
 // pipeline has stored one. A day without trading has no entry, so it begins with
 // the last day before since.
 func (s *Store) DollarRates(ctx context.Context, since *float64) (*model.DollarRates, error) {
-	stored, err := findByID[model.DollarRates](ctx, s, ruleInputsColl, dollarID)
+	stored, err := findByID[model.DollarRates](ctx, s.marketCollection(ruleInputsColl), dollarID)
 	if err != nil || stored == nil {
 		return nil, err
 	}
@@ -132,9 +132,9 @@ func (s *Store) DollarRates(ctx context.Context, since *float64) (*model.DollarR
 }
 
 // findByID decodes one document, or returns nil when it does not exist.
-func findByID[T any](ctx context.Context, s *Store, collection, id string) (*T, error) {
+func findByID[T any](ctx context.Context, collection *mongo.Collection, id string) (*T, error) {
 	var doc T
-	err := s.collection(collection).FindOne(ctx, bson.M{"_id": id}).Decode(&doc)
+	err := collection.FindOne(ctx, bson.M{"_id": id}).Decode(&doc)
 	if errors.Is(err, mongo.ErrNoDocuments) {
 		return nil, nil
 	}
@@ -144,8 +144,8 @@ func findByID[T any](ctx context.Context, s *Store, collection, id string) (*T, 
 	return &doc, nil
 }
 
-func (s *Store) all(ctx context.Context, collection string, filter bson.M, out any, opts ...*options.FindOptions) error {
-	cursor, err := s.collection(collection).Find(ctx, filter, opts...)
+func (s *Store) all(ctx context.Context, collection *mongo.Collection, filter bson.M, out any, opts ...*options.FindOptions) error {
+	cursor, err := collection.Find(ctx, filter, opts...)
 	if err != nil {
 		return err
 	}

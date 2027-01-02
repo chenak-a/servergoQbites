@@ -62,6 +62,8 @@ GraphQL resolvers depend on the storage capabilities defined in
 `graph/resolver.go`. The server wires `database.Store` into the market, paper,
 Fall Guard, and owner-holdings capabilities separately, so resolver tests and
 other callers can provide only the capabilities they exercise.
+Database queries explicitly select the market-data or owner-data database;
+storage placement does not depend on collection names or prefixes.
 The `querylimits` package supplies the same load bounds to storage and
 query-cost configuration, keeping those safeguards in step.
 

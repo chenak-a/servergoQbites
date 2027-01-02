@@ -30,7 +30,7 @@ nexora-api/
 ├── cmd/gendocs/
 │   └── main.go                       # Command to regenerate the API reference and OpenAPI document
 ├── database/
-│   ├── database.go                   # Mongo connection, market data, candles and symbol queries
+│   ├── database.go                   # Mongo connection, explicit market/owner database selection, and market queries
 │   ├── desk_test.go                  # Tests isolation of owner data in the configured desk database
 │   ├── dto.go                        # Typed Mongo documents and conversion to GraphQL models
 │   ├── dto_test.go                   # Tests document-to-model conversions
