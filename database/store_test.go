@@ -10,6 +10,11 @@ import (
 	"go.mongodb.org/mongo-driver/mongo/integration/mtest"
 )
 
+const (
+	openTimeField = "Open time"
+	stanceUnknown = "UNKNOWN"
+)
+
 // runMocked runs a subtest against the driver's in-memory mock, which replays
 // the given replies in order. No server is contacted.
 func runMocked(t *testing.T, name string, replies []bson.D, check func(mt *mtest.T, s *Store)) {
@@ -231,15 +236,5 @@ func TestListSymbolsShowsOnlyWhatIsHeld(t *testing.T) {
 				}
 			}
 		})
-	}
-}
-
-func TestIsCrypto(t *testing.T) {
-	for name, want := range map[string]bool{
-		"BTCUSDT": true, "AAPL": false, "USDT": false, "USDTBTC": false, "btcusdt": false, "": false,
-	} {
-		if got := isCrypto(name); got != want {
-			t.Errorf("isCrypto(%q) = %t, want %t", name, got, want)
-		}
 	}
 }

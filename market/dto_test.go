@@ -1,22 +1,21 @@
-package database
+package market
 
 import (
 	"testing"
 
-	"github.com/chenak/hackernews/graph/model"
 	"go.mongodb.org/mongo-driver/bson"
 )
 
 func TestToModelCarriesAction(t *testing.T) {
 	d := candleDoc{Action: 2, ActionConf: 0.73, ActionRef: 1790000000000}
-	o := d.toModel().Ai.Other
-	if o.Action != 2 || o.ACTIONconf != 0.73 || o.ACTIONref != 1790000000000 {
+	o := d.toModel().Signal
+	if o.Action != 2 || o.ActionConfidence != 0.73 || o.ActionReference != 1790000000000 {
 		t.Fatalf("action fields not mapped: %+v", o)
 	}
 }
 
 func TestToModelDefaultsMissingActionToHold(t *testing.T) {
-	if o := (candleDoc{}).toModel().Ai.Other; o.Action != 0 || o.ACTIONref != 0 {
+	if o := (candleDoc{}).toModel().Signal; o.Action != 0 || o.ActionReference != 0 {
 		t.Fatalf("want HOLD for documents without ACTION, got %+v", o)
 	}
 }
@@ -38,18 +37,12 @@ func TestCandleColumnsReachTheirFields(t *testing.T) {
 		t.Fatal(err)
 	}
 	d := c.toModel()
-	for _, tt := range []struct{ got, want any }{
-		{*d.Hcl, model.Hcl{Opentime: 1, Open: 2, High: 3, Low: 4, Close: 5, Volume: 6}},
-		{*d.Formula.Rsi, model.Rsi{Value: 7, K: 8, D: 9}},
-		{*d.Formula.Aroon, model.Aroon{Up: 10, Down: 11}},
-		{*d.Formula.Macd, model.Macd{Line: 12, Histogram: 13}},
-		{*d.Formula.Z, model.Zscore{Value: 14, Mid: 15, Hi: 16, Lo: 17}},
-		{d.Formula.Ema, 18.0},
-		{*d.Ai.Other, model.Other{Buysell: 19, BUYSELLevel: "zbuy", BUYSELLconf: 20}},
-	} {
-		if tt.got != tt.want {
-			t.Errorf("got %+v, want %+v", tt.got, tt.want)
-		}
+	want := Candle{OpenTime: 1, Open: 2, High: 3, Low: 4, Close: 5, Volume: 6,
+		RSI: 7, RSIK: 8, RSID: 9, AroonUp: 10, AroonDown: 11, MACD: 12, MACDSignal: 13,
+		Z: 14, ZMid: 15, ZHigh: 16, ZLow: 17, EMA: 18,
+		Signal: Signal{Value: 19, Label: "zbuy", Confidence: 20}}
+	if d != want {
+		t.Errorf("got %+v, want %+v", d, want)
 	}
 }
 
@@ -63,12 +56,9 @@ func TestBotSeriesAreWidenedAndNeverNullInStrategies(t *testing.T) {
 	}
 }
 
-func TestUserBalancesBecomeAList(t *testing.T) {
+func TestUserBalancesRemainDomainData(t *testing.T) {
 	u := userDoc{UserName: "ana", Balance: map[string]float64{"BTCUSDT": 7}}.toModel()
-	if u.Nameuser != "ana" || len(u.Balance) != 1 || *u.Balance[0] != (model.Balance{CryptoName: "BTCUSDT", Totale: 7}) {
+	if u.Name != "ana" || len(u.Balances) != 1 || u.Balances["BTCUSDT"] != 7 {
 		t.Errorf("user = %+v", u)
-	}
-	if empty := (userDoc{}).toModel(); empty.Balance == nil {
-		t.Error("want an empty non-nil balance list")
 	}
 }

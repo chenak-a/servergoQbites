@@ -4,28 +4,90 @@ import (
 	"context"
 
 	"github.com/chenak/hackernews/graph/model"
-	"go.mongodb.org/mongo-driver/mongo"
+	"github.com/chenak/hackernews/market"
 )
 
-// heldSymbolReader supplies only the owner data needed by the symbol listing.
-type heldSymbolReader interface {
-	heldSymbols(context.Context) ([]any, error)
-}
+const (
+	DefaultCandleLimit = market.DefaultCandleLimit
+	MaxCandleLimit     = market.MaxCandleLimit
+)
 
-// MarketStore reads pipeline data. Its only owner-data dependency is the
-// narrow held-symbol reader used to filter the public symbol listing.
+var ErrNotFound = market.ErrNotFound
+
+func EffectiveCandleLimit(limit int) int { return market.EffectiveCandleLimit(limit) }
+
+// MarketStore adapts the independent market capability to the historical
+// GraphQL-shaped Go API.
 type MarketStore struct {
-	market      *mongo.Database
-	heldSymbols heldSymbolReader
+	store *market.Store
 }
 
 // MarketData returns the market-data capability configured for this store.
 func (s *Store) MarketData() *MarketStore {
-	return &MarketStore{market: s.market, heldSymbols: s.OwnerHoldings()}
+	return &MarketStore{store: s.MarketDomain()}
 }
 
-func (s *MarketStore) marketCollection(name string) *mongo.Collection {
-	return s.market.Collection(name)
+// MarketDomain returns the GraphQL-independent market capability.
+func (s *Store) MarketDomain() *market.Store {
+	return market.NewStore(s.market, s.OwnerHoldings().heldSymbols)
+}
+
+func (s *MarketStore) Data(ctx context.Context, name string) (*model.Crypto, error) {
+	asset, err := s.store.Data(ctx, name)
+	if err != nil {
+		return nil, err
+	}
+	meta := marketMeta(asset.Metadata)
+	return &model.Crypto{Name: meta.Name, Time: meta.Time, Projection: meta.Projection,
+		Gainlose: meta.Gainlose, Data: marketCandles(asset.Candles)}, nil
+}
+
+func (s *MarketStore) CryptoMeta(ctx context.Context, name string) (*model.CryptoMeta, error) {
+	meta, err := s.store.CryptoMeta(ctx, name)
+	if err != nil {
+		return nil, err
+	}
+	return marketMeta(*meta), nil
+}
+
+func (s *MarketStore) Candles(ctx context.Context, name string, before *float64, limit int) (*model.CandlePage, error) {
+	page, err := s.store.Candles(ctx, name, before, limit)
+	if err != nil {
+		return nil, err
+	}
+	return &model.CandlePage{Data: marketCandles(page.Candles), HasMore: page.HasMore, Earliest: page.Earliest}, nil
+}
+
+func (s *MarketStore) Bot(ctx context.Context, name string) (*model.Bot, error) {
+	bot, err := s.store.Bot(ctx, name)
+	if err != nil {
+		return nil, err
+	}
+	return marketBot(bot), nil
+}
+
+func (s *MarketStore) User(ctx context.Context, name string) (*model.User, error) {
+	user, err := s.store.User(ctx, name)
+	if err != nil {
+		return nil, err
+	}
+	balances := make([]*model.Balance, 0, len(user.Balances))
+	for symbol, total := range user.Balances {
+		balances = append(balances, &model.Balance{CryptoName: symbol, Totale: total})
+	}
+	return &model.User{Nameuser: user.Name, Balance: balances}, nil
+}
+
+func (s *MarketStore) ListSymbols(ctx context.Context) ([]string, []string, error) {
+	return s.store.ListSymbols(ctx)
+}
+
+func (s *MarketStore) OrderBook(ctx context.Context, name string) (*model.OrderBook, error) {
+	return s.store.OrderBook(ctx, name)
+}
+
+func (s *MarketStore) TradeBook(ctx context.Context, name string) (*model.TradeBook, error) {
+	return s.store.TradeBook(ctx, name)
 }
 
 // These methods preserve the original Store API for existing callers.

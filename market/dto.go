@@ -1,6 +1,4 @@
-package database
-
-import "github.com/chenak/hackernews/graph/model"
+package market
 
 // Typed BSON views over the Mongo documents. Decoding into these structs (via
 // the driver's bson tags) keeps the rest of the package from reaching into
@@ -22,8 +20,8 @@ type gainLose struct {
 	Month float64 `bson:"1M"`
 }
 
-func (g gainLose) toModel() *model.GainLoss {
-	return &model.GainLoss{M: g.Month, W: g.Week, D: g.Day}
+func (g gainLose) toModel() Returns {
+	return Returns{Month: g.Month, Week: g.Week, Day: g.Day}
 }
 
 // datastoreDoc is a document in the `datastore` collection (the asset registry).
@@ -83,38 +81,20 @@ type candleDoc struct {
 	ActionRef   float64     `bson:"ACTIONREF"`
 }
 
-func (c candleDoc) toModel() *model.Data {
-	return &model.Data{
-		Hcl: &model.Hcl{
-			Opentime: c.OpenTime, Open: c.Open, High: c.High,
-			Low: c.Low, Close: c.Close, Volume: c.Volume,
-		},
-		Formula: &model.Formula{
-			Rsi:   &model.Rsi{Value: c.Rsi.Value, K: c.Rsi.K, D: c.Rsi.D},
-			Aroon: &model.Aroon{Up: c.Aroon.Up, Down: c.Aroon.Down},
-			Macd:  &model.Macd{Line: c.Macd.Line, Histogram: c.Macd.Histogram},
-			Z:     &model.Zscore{Value: c.Z.Value, Mid: c.Z.Mid, Hi: c.Z.Hi, Lo: c.Z.Lo},
-			Ema:   c.Ema,
-		},
-		// The DNN ensemble columns (amb*, BUY*, ww*, ...) were retired; only the
-		// BUYSELL signal and its label remain, exposed under Ai.Other.
-		Ai: &model.Ai{
-			Bigmome:   &model.Bigmome{},
-			Sell:      &model.Sell{},
-			Smallmome: &model.Smallmome{},
-			Buy:       &model.Buy{},
-			Mome:      &model.Mome{},
-			Other: &model.Other{
-				Buysell: c.Signal, BUYSELLevel: c.SignalLabel, BUYSELLconf: c.Confidence,
-				Action: c.Action, ACTIONconf: c.ActionConf, ACTIONref: c.ActionRef,
-			},
-		},
+func (c candleDoc) toModel() Candle {
+	return Candle{
+		OpenTime: c.OpenTime, Open: c.Open, High: c.High, Low: c.Low, Close: c.Close, Volume: c.Volume,
+		RSI: c.Rsi.Value, RSIK: c.Rsi.K, RSID: c.Rsi.D, AroonUp: c.Aroon.Up, AroonDown: c.Aroon.Down,
+		MACD: c.Macd.Line, MACDSignal: c.Macd.Histogram,
+		Z: c.Z.Value, ZMid: c.Z.Mid, ZHigh: c.Z.Hi, ZLow: c.Z.Lo, EMA: c.Ema,
+		Signal: Signal{Value: c.Signal, Label: c.SignalLabel, Confidence: c.Confidence,
+			Action: c.Action, ActionConfidence: c.ActionConf, ActionReference: c.ActionRef},
 	}
 }
 
 // botDoc is the precomputed bot state stored under {_key:"bot"}. Bar-index and
 // timestamp arrays are stored as integers, so they are typed as such here and
-// widened to float64 where the GraphQL model expects it.
+// widened to float64 for consumers of the time series.
 type botDoc struct {
 	Stance     string             `bson:"stance"`
 	BotMult    float64            `bson:"botMult"`
@@ -137,7 +117,7 @@ type botDoc struct {
 	CycleDay   int                `bson:"cycleDay"`
 	PaperT     []int64            `bson:"paperT"`
 	Strategies []paperStrategyDoc `bson:"strategies"`
-	Validation *model.Validation  `bson:"validation"`
+	Validation *Validation        `bson:"validation"`
 }
 
 type paperStrategyDoc struct {
@@ -148,15 +128,15 @@ type paperStrategyDoc struct {
 	Position []float64 `bson:"position"`
 }
 
-func (b botDoc) toModel() *model.Bot {
-	strategies := make([]*model.PaperStrategy, len(b.Strategies))
+func (b botDoc) toModel() *Bot {
+	strategies := make([]*PaperStrategy, len(b.Strategies))
 	for i, s := range b.Strategies {
-		strategies[i] = &model.PaperStrategy{
+		strategies[i] = &PaperStrategy{
 			Name: s.Name, Mult: s.Mult, Reason: s.Reason,
 			Equity: nonNil(s.Equity), Position: nonNil(s.Position),
 		}
 	}
-	return &model.Bot{
+	return &Bot{
 		PaperT:     int64sToFloats(b.PaperT),
 		Strategies: strategies,
 		Stance:     b.Stance,
@@ -188,12 +168,8 @@ type userDoc struct {
 	Balance  map[string]float64 `bson:"balance"`
 }
 
-func (u userDoc) toModel() *model.User {
-	balances := make([]*model.Balance, 0, len(u.Balance))
-	for name, total := range u.Balance {
-		balances = append(balances, &model.Balance{CryptoName: name, Totale: total})
-	}
-	return &model.User{Nameuser: u.UserName, Balance: balances}
+func (u userDoc) toModel() *User {
+	return &User{Name: u.UserName, Balances: u.Balance}
 }
 
 func nonNil(in []float64) []float64 {

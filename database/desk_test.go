@@ -22,6 +22,9 @@ func TestDeskHasWhatBelongsToTheOwner(t *testing.T) {
 		{"candles", []bson.D{btc, found(bar(1)), found(bar(1))},
 			func(s *Store) error { _, err := s.MarketData().Candles(ctx, "BTCUSDT", nil, 3); return err },
 			[]string{"market.btc_candles", "market.datastore"}},
+		{"domain metadata", []bson.D{btc},
+			func(s *Store) error { _, err := s.MarketDomain().CryptoMeta(ctx, "BTCUSDT"); return err },
+			[]string{"market.datastore"}},
 		{"market user", []bson.D{found()},
 			func(s *Store) error {
 				_, err := s.MarketData().User(ctx, "unknown")
