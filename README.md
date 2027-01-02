@@ -55,9 +55,11 @@ Query costs and their budget are in `graph/complexity.go`
 ([documented here](docs/README.md#query-cost)). A new query that loads lists
 needs a cost there; without one it counts as one point per field.
 
-HTTP route assembly is in `newHTTPHandler` in `server.go`, separate from
+HTTP route assembly is in `newHTTPHandler` in `http.go`, separate from
 connection and server lifecycle setup in `main`. Its route tests use a stub
 health check and resolvers, so they do not require MongoDB.
+Both files remain in the same Go package; this layout does not enforce an
+import boundary between them.
 GraphQL resolvers depend on the storage capabilities defined in
 `graph/resolver.go`; `database.Store` provides them in the running server.
 The `querylimits` package supplies the same load bounds to storage and
