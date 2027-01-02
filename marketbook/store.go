@@ -6,6 +6,7 @@ import (
 	"errors"
 	"time"
 
+	"github.com/chenak/hackernews/internal/assetclass"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo"
 )
@@ -65,8 +66,7 @@ func (s *Store) TradeBook(ctx context.Context, name string) (*TradeBook, error) 
 
 // IsCrypto reports whether a symbol is a crypto pair quoted in USDT.
 func IsCrypto(name string) bool {
-	const quote = "USDT"
-	return len(name) > len(quote) && name[len(name)-len(quote):] == quote
+	return assetclass.IsCrypto(name)
 }
 
 func withAge(book OrderBook, now time.Time) OrderBook {

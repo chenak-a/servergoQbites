@@ -1,4 +1,4 @@
-package market
+package candles
 
 // Typed BSON views over the Mongo documents. Decoding into these structs (via
 // the driver's bson tags) keeps the rest of the package from reaching into

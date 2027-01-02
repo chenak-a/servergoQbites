@@ -3,6 +3,7 @@ package database
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/chenak/hackernews/graph"
 	"github.com/chenak/hackernews/internal/httpapi"
+	"github.com/chenak/hackernews/market"
 	"github.com/chenak/hackernews/symbolregistry"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo/integration/mtest"
@@ -37,9 +39,29 @@ func TestMarketCandlesPropagatesRegistryErrors(t *testing.T) {
 			if err == nil || errors.Is(err, ErrNotFound) != tt.notFound {
 				mt.Fatalf("error = %v, want not-found = %v", err, tt.notFound)
 			}
+
 			events := mt.GetAllStartedEvents()
 			if len(events) != 1 || events[0].Command.Lookup("$db").StringValue() != "market" {
 				mt.Fatalf("commands = %v", events)
+			}
+		})
+	}
+}
+
+func TestCandleCompatibilityUsesCurrentMarketSentinel(t *testing.T) {
+	old := market.ErrNotFound
+	market.ErrNotFound = errors.New("replacement")
+	defer func() { market.ErrNotFound = old }()
+	for _, legacy := range []bool{false, true} {
+		runMocked(t, fmt.Sprintf("legacy=%t", legacy), []bson.D{found()}, func(mt *mtest.T, s *Store) {
+			var err error
+			if legacy {
+				_, err = s.MarketDomain().CryptoMeta(context.Background(), "UNKNOWN")
+			} else {
+				_, err = s.MarketCandles().CryptoMeta(context.Background(), "UNKNOWN")
+			}
+			if !errors.Is(err, market.ErrNotFound) || err.Error() != `asset "UNKNOWN": replacement` {
+				mt.Fatalf("error = %v", err)
 			}
 		})
 	}

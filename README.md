@@ -61,18 +61,25 @@ bounded Mongo readiness handler and the in-container healthcheck probe; the
 HTTP API mounts that handler and `main` retains the CLI exit-code wrapper.
 Route and health tests use stub probes, so they do not require MongoDB.
 GraphQL resolvers depend on the storage capabilities defined in
-`graph/resolver.go`. The server wires `database.Store.MarketData()` into
-market reads, `database.Store.FallGuardDomain()` into Fall Guard reads,
+`graph/resolver.go`. The server wires independent candle, user, bot, rate,
+book and symbol readers, `database.Store.FallGuardDomain()` into Fall Guard reads,
 `database.Store.PaperAccounts()` into the `paper` capability,
 and `database.Store.OwnerHoldings()` into the owner's portfolio capability.
 Paper owns its models and Mongo reads independently of GraphQL; GraphQL model
 aliases and the original `database.Store` market, paper and portfolio methods
-preserve existing Go callers. `market` owns candle and asset-market reads
-without depending on GraphQL; `Store.MarketDomain()` exposes this capability.
-`Store.MarketData()` adapts it to the existing GraphQL-shaped interface, including
-legacy candle and user fields; bot models use compatibility aliases.
+preserve existing Go callers. `candles` owns candle and asset metadata reads,
+with an injected registry and no dependency on bots, books, users or holdings.
+`Store.CandleDomain()` exposes the raw capability; registry errors, including
+`mongo.ErrNoDocuments`, pass through unchanged. `Store.MarketCandles()` adapts
+it to GraphQL and maps missing assets to the historical `market.ErrNotFound`.
+`market.Store` and `Store.MarketData()` retain the combined legacy API and
+candle model aliases, including the same missing-asset behavior. The aliases
+preserve Go source compatibility, but reflection reports `candles` as the
+defining package for those types.
 `bot` independently owns precomputed strategy, backtest and validation models
-and market-database reads. `Store.BotDomain()` exposes it directly,
+and market-database reads. `bot.NewStoreWithRegistry` accepts an independent
+asset registry; `bot.NewStore` retains the Mongo-backed default.
+`Store.BotDomain()` exposes it directly,
 `Store.BotData()` adapts its results to the existing GraphQL types, and
 `graph.WithBots` wires it without changing the legacy market resolver or
 `database.Store.Bot` method. Missing-asset errors retain the established
@@ -106,6 +113,11 @@ instead of exposing every symbol. Guard stances use the same listing. This
 organizational boundary does not change public access rules or provide
 authorization. Resolver tests and other callers can provide only the
 capabilities they exercise.
+Registry listing and live books share the USDT classification rule via a
+small internal package, rather than making registry reads depend on book storage.
+The legacy market facade still composes multiple capabilities, and holdings'
+live view still shares Fall Guard order and trade types. These boundaries do
+not isolate the underlying Mongo databases or pipeline-owned collections.
 `holdings` owns the portfolio models and Mongo reads and writes without a
 GraphQL dependency. `Store.HoldingsDomain()` exposes this owner-only capability;
 GraphQL model aliases share its holding and trade result types. `Store.OwnerHoldings()`

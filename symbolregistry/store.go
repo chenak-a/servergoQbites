@@ -5,7 +5,7 @@ import (
 	"context"
 	"sort"
 
-	"github.com/chenak/hackernews/marketbook"
+	"github.com/chenak/hackernews/internal/assetclass"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo"
 )
@@ -61,7 +61,7 @@ func (s *Store) ListSymbols(ctx context.Context) (crypto []string, stocks []stri
 		if !ok || name == "" {
 			continue
 		}
-		if marketbook.IsCrypto(name) {
+		if assetclass.IsCrypto(name) {
 			crypto = append(crypto, name)
 		} else {
 			stocks = append(stocks, name)

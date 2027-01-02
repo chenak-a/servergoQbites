@@ -18,6 +18,11 @@ nexora-api/
 │   ├── model.go                      # Backtest and paper-strategy result models
 │   ├── store.go, store_test.go       # Registry-routed bot reads from the market database
 │   └── validation.go                 # Strategy validation and sensitivity models
+├── candles/
+│   ├── dto.go, dto_test.go           # Candle BSON decoding
+│   ├── model.go                      # Candle and asset metadata models
+│   └── store.go, store_test.go       # Registry-injected candle reads and boundary tests
+├── internal/assetclass/symbol.go     # Shared market symbol classification
 ├── internal/httpapi/
 │   ├── http.go                       # HTTP routes, query handler, body limit and CORS
 │   ├── http_test.go                  # HTTP, query guard and CORS tests
@@ -35,10 +40,9 @@ nexora-api/
 │   ├── store.go                      # Owner-database holding reads/writes and presence-aware typed symbol lookup
 │   └── trades.go                     # Broker trade imports
 ├── market/
-│   ├── dto.go, dto_test.go           # Mongo document decoding into market models
-│   ├── model.go                      # Market metadata, candles and compatibility aliases
+│   ├── model.go                      # Candle, bot and user compatibility aliases
 │   ├── orderbook.go, orderbook_model.go  # Compatibility methods and aliases for live books
-│   ├── store.go, store_test.go       # Candle reads; registry and legacy user/bot delegation
+│   ├── store.go, store_test.go       # Combined legacy market capability and delegation
 │   ├── tradebook.go, tradebook_model.go # Compatibility methods and aliases for trade books
 ├── marketbook/
 │   ├── orderbook.go                  # Live crypto order-book model and list normalization

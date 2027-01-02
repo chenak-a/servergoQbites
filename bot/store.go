@@ -14,13 +14,24 @@ const stanceUnknown = "UNKNOWN"
 
 var botDocKey = bson.M{"_key": "bot"}
 
-type Store struct {
-	market  *mongo.Database
-	symbols *symbolregistry.Store
+// Registry supplies the asset's precomputed-bot collection routing.
+type Registry interface {
+	Asset(context.Context, string) (symbolregistry.Asset, error)
 }
 
+type Store struct {
+	market  *mongo.Database
+	symbols Registry
+}
+
+// NewStore uses the Mongo-backed asset registry.
 func NewStore(marketDB *mongo.Database) *Store {
-	return &Store{market: marketDB, symbols: symbolregistry.NewStore(marketDB, nil)}
+	return NewStoreWithRegistry(marketDB, symbolregistry.NewStore(marketDB, nil))
+}
+
+// NewStoreWithRegistry supplies asset routing independently of registry storage.
+func NewStoreWithRegistry(marketDB *mongo.Database, registry Registry) *Store {
+	return &Store{market: marketDB, symbols: registry}
 }
 
 // Bot reads one asset's precomputed backtest. Unknown assets return the raw

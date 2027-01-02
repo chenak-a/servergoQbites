@@ -2,9 +2,14 @@ package database
 
 import (
 	"context"
+	"errors"
+	"fmt"
 
+	"github.com/chenak/hackernews/candles"
 	"github.com/chenak/hackernews/graph/model"
 	"github.com/chenak/hackernews/market"
+	"github.com/chenak/hackernews/symbolregistry"
+	"go.mongodb.org/mongo-driver/mongo"
 )
 
 const (
@@ -24,24 +29,39 @@ type MarketStore struct {
 
 // CandleStore exposes only market metadata and candle reads.
 type CandleStore struct {
-	market *MarketStore
+	store *candles.Store
+}
+
+// CandleDomain returns candle reads without constructing other market capabilities.
+func (s *Store) CandleDomain() *candles.Store {
+	return candles.NewStore(s.market, symbolregistry.NewStore(s.market, nil))
 }
 
 // MarketCandles returns a market-only capability with no owner dependency.
 func (s *Store) MarketCandles() *CandleStore {
-	return &CandleStore{market: &MarketStore{store: market.NewStore(s.market, nil)}}
+	return &CandleStore{store: s.CandleDomain()}
 }
 
 func (s *CandleStore) Data(ctx context.Context, name string) (*model.Crypto, error) {
-	return s.market.Data(ctx, name)
+	result, err := candleData(ctx, s.store, name)
+	return result, candleError(name, err)
 }
 
 func (s *CandleStore) Candles(ctx context.Context, name string, before *float64, limit int) (*model.CandlePage, error) {
-	return s.market.Candles(ctx, name, before, limit)
+	result, err := candlePage(ctx, s.store, name, before, limit)
+	return result, candleError(name, err)
 }
 
 func (s *CandleStore) CryptoMeta(ctx context.Context, name string) (*model.CryptoMeta, error) {
-	return s.market.CryptoMeta(ctx, name)
+	result, err := candleMeta(ctx, s.store, name)
+	return result, candleError(name, err)
+}
+
+func candleError(name string, err error) error {
+	if errors.Is(err, mongo.ErrNoDocuments) {
+		return fmt.Errorf("asset %q: %w", name, market.ErrNotFound)
+	}
+	return err
 }
 
 // MarketData returns the market-data capability configured for this store.
@@ -55,7 +75,17 @@ func (s *Store) MarketDomain() *market.Store {
 }
 
 func (s *MarketStore) Data(ctx context.Context, name string) (*model.Crypto, error) {
-	asset, err := s.store.Data(ctx, name)
+	return candleData(ctx, s.store, name)
+}
+
+type candleReader interface {
+	Data(context.Context, string) (*candles.Asset, error)
+	CryptoMeta(context.Context, string) (*candles.Metadata, error)
+	Candles(context.Context, string, *float64, int) (*candles.CandlePage, error)
+}
+
+func candleData(ctx context.Context, reader candleReader, name string) (*model.Crypto, error) {
+	asset, err := reader.Data(ctx, name)
 	if err != nil {
 		return nil, err
 	}
@@ -65,7 +95,11 @@ func (s *MarketStore) Data(ctx context.Context, name string) (*model.Crypto, err
 }
 
 func (s *MarketStore) CryptoMeta(ctx context.Context, name string) (*model.CryptoMeta, error) {
-	meta, err := s.store.CryptoMeta(ctx, name)
+	return candleMeta(ctx, s.store, name)
+}
+
+func candleMeta(ctx context.Context, reader candleReader, name string) (*model.CryptoMeta, error) {
+	meta, err := reader.CryptoMeta(ctx, name)
 	if err != nil {
 		return nil, err
 	}
@@ -73,7 +107,11 @@ func (s *MarketStore) CryptoMeta(ctx context.Context, name string) (*model.Crypt
 }
 
 func (s *MarketStore) Candles(ctx context.Context, name string, before *float64, limit int) (*model.CandlePage, error) {
-	page, err := s.store.Candles(ctx, name, before, limit)
+	return candlePage(ctx, s.store, name, before, limit)
+}
+
+func candlePage(ctx context.Context, reader candleReader, name string, before *float64, limit int) (*model.CandlePage, error) {
+	page, err := reader.Candles(ctx, name, before, limit)
 	if err != nil {
 		return nil, err
 	}

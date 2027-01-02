@@ -6,52 +6,43 @@ import (
 	"fmt"
 
 	"github.com/chenak/hackernews/bot"
+	"github.com/chenak/hackernews/candles"
 	"github.com/chenak/hackernews/marketbook"
-	"github.com/chenak/hackernews/querylimits"
 	"github.com/chenak/hackernews/symbolregistry"
 	"github.com/chenak/hackernews/users"
-	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo"
-	"go.mongodb.org/mongo-driver/mongo/options"
 )
 
 const (
-	openTimeField = "Open time"
-)
-
-const (
-	// DefaultCandleLimit is the page size when a caller asks for no bars or fewer.
-	DefaultCandleLimit = querylimits.DefaultCandles
+	// DefaultCandleLimit is the page size for non-positive requests.
+	DefaultCandleLimit = candles.DefaultCandleLimit
 	// MaxCandleLimit caps how many candles one query field loads.
-	MaxCandleLimit = querylimits.MaxCandles
+	MaxCandleLimit = candles.MaxCandleLimit
 )
 
-// EffectiveCandleLimit returns how many candles a requested limit really loads.
-// The complexity budget prices queries with it, so both must share this rule.
-func EffectiveCandleLimit(limit int) int {
-	return querylimits.Candles(limit)
-}
+// EffectiveCandleLimit returns the number of candles a request loads.
+func EffectiveCandleLimit(limit int) int { return candles.EffectiveCandleLimit(limit) }
 
 // ErrNotFound is returned when an asset is not registered in the datastore.
 var ErrNotFound = users.ErrNotFound
 
-// Store reads market data and requests holding IDs for symbol filtering.
+// Store preserves the historical combined market entry points.
 type Store struct {
 	market  *mongo.Database
 	books   *marketbook.Store
 	bots    *bot.Store
 	symbols *symbolregistry.Store
+	candles *candles.Store
 }
 
 // NewStore preserves the original raw-ID callback contract.
 func NewStore(marketDB *mongo.Database, heldSymbols func(context.Context) ([]any, error)) *Store {
-	return &Store{market: marketDB, books: marketbook.NewStore(marketDB), bots: bot.NewStore(marketDB), symbols: symbolregistry.NewStore(marketDB, heldSymbols)}
+	return newStore(marketDB, symbolregistry.NewStore(marketDB, heldSymbols))
 }
 
-// NewStoreWithHeldSymbols uses a typed owner-capability callback to filter
-// market symbols without exposing MongoDB's untyped Distinct values. An empty
-// result means no holdings; use NewStoreWithHeldSymbolState when the source
-// distinguishes empty holdings from non-string IDs.
+// NewStoreWithHeldSymbols uses typed owner symbols to filter the registry.
+// An empty result means no holdings; use NewStoreWithHeldSymbolState when the
+// source distinguishes empty holdings from non-string IDs.
 func NewStoreWithHeldSymbols(marketDB *mongo.Database, heldSymbols func(context.Context) ([]string, error)) *Store {
 	return NewStoreWithHeldSymbolState(marketDB, func(ctx context.Context) ([]string, bool, error) {
 		names, err := heldSymbols(ctx)
@@ -59,118 +50,39 @@ func NewStoreWithHeldSymbols(marketDB *mongo.Database, heldSymbols func(context.
 	})
 }
 
-// NewStoreWithHeldSymbolState accepts typed names and a separate presence
-// flag, so nonempty source IDs that are not strings still enable filtering.
+// NewStoreWithHeldSymbolState accepts typed names and a separate presence flag,
+// so nonempty source IDs that are not strings still enable filtering.
 func NewStoreWithHeldSymbolState(marketDB *mongo.Database, heldSymbols func(context.Context) ([]string, bool, error)) *Store {
-	return &Store{market: marketDB, books: marketbook.NewStore(marketDB), bots: bot.NewStore(marketDB), symbols: symbolregistry.NewStoreWithHeldSymbolState(marketDB, heldSymbols)}
+	return newStore(marketDB, symbolregistry.NewStoreWithHeldSymbolState(marketDB, heldSymbols))
 }
 
-func (s *Store) marketCollection(name string) *mongo.Collection {
-	return s.market.Collection(name)
+func newStore(db *mongo.Database, symbols *symbolregistry.Store) *Store {
+	return &Store{market: db, books: marketbook.NewStore(db), bots: bot.NewStore(db), symbols: symbols, candles: candles.NewStore(db, symbols)}
 }
 
-// loadDatastore fetches the asset-registry document for an asset.
-func (s *Store) loadDatastore(ctx context.Context, name string) (symbolregistry.Asset, error) {
-	ds, err := s.symbols.Asset(ctx, name)
+func candleError(name string, err error) error {
 	if errors.Is(err, mongo.ErrNoDocuments) {
-		return ds, fmt.Errorf("asset %q: %w", name, ErrNotFound)
+		return fmt.Errorf("asset %q: %w", name, ErrNotFound)
 	}
-	return ds, err
+	return err
 }
 
-func metadataOf(ds symbolregistry.Asset) Metadata {
-	return Metadata{
-		Name:       ds.Name,
-		Timeframe:  ds.TimeFrame.Label,
-		Projection: ds.Projection,
-		Returns:    Returns{Day: ds.GainLose.Day, Week: ds.GainLose.Week, Month: ds.GainLose.Month},
-	}
-}
-
-func decodeCandles(ctx context.Context, cursor *mongo.Cursor) ([]Candle, error) {
-	defer cursor.Close(ctx)
-	var out []Candle
-	for cursor.Next(ctx) {
-		var c candleDoc
-		if err := cursor.Decode(&c); err != nil {
-			return nil, err
-		}
-		out = append(out, c.toModel())
-	}
-	return out, cursor.Err()
-}
-
-// Data returns an asset's header metadata together with its most recent
-// `MaxCandleLimit` candles (ascending).
 func (s *Store) Data(ctx context.Context, name string) (*Asset, error) {
-	ds, err := s.loadDatastore(ctx, name)
-	if err != nil {
-		return nil, err
-	}
-	page, err := s.Candles(ctx, name, nil, MaxCandleLimit)
-	if err != nil {
-		return nil, err
-	}
-	return &Asset{Metadata: metadataOf(ds), Candles: page.Candles}, nil
+	result, err := s.candles.Data(ctx, name)
+	return result, candleError(name, err)
 }
 
-// CryptoMeta returns just the per-asset header metadata (name, timeframe,
-// projection, gain/loss) without loading any candles.
 func (s *Store) CryptoMeta(ctx context.Context, name string) (*Metadata, error) {
-	ds, err := s.loadDatastore(ctx, name)
-	if err != nil {
-		return nil, err
-	}
-	metadata := metadataOf(ds)
-	return &metadata, nil
+	result, err := s.candles.CryptoMeta(ctx, name)
+	return result, candleError(name, err)
 }
 
-// Candles returns a page of candles for lazy / infinite-scroll loading. With
-// `before == nil` it returns the most recent `limit` bars; pass the oldest
-// loaded opentime as `before` to backfill the next older page. Sort and limit
-// run in Mongo on the "Open time" index the pipeline maintains.
 func (s *Store) Candles(ctx context.Context, name string, before *float64, limit int) (*CandlePage, error) {
-	ds, err := s.loadDatastore(ctx, name)
-	if err != nil {
-		return nil, err
-	}
-	coll := s.marketCollection(ds.TimeFrame.CandleColl)
-
-	var first candleDoc
-	err = coll.FindOne(ctx, bson.M{},
-		options.FindOne().SetSort(bson.D{{Key: openTimeField, Value: 1}})).Decode(&first)
-	if errors.Is(err, mongo.ErrNoDocuments) {
-		return &CandlePage{Candles: []Candle{}}, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-
-	filter := bson.M{}
-	if before != nil {
-		filter = bson.M{openTimeField: bson.M{"$lt": *before}}
-	}
-	cursor, err := coll.Find(ctx, filter, options.Find().
-		SetSort(bson.D{{Key: openTimeField, Value: -1}}).
-		SetLimit(int64(EffectiveCandleLimit(limit))))
-	if err != nil {
-		return nil, err
-	}
-	desc, err := decodeCandles(ctx, cursor)
-	if err != nil {
-		return nil, err
-	}
-	// The query is newest-first; reverse to ascending for the chart.
-	data := make([]Candle, len(desc))
-	for i := range desc {
-		data[len(desc)-1-i] = desc[i]
-	}
-	hasMore := len(data) > 0 && data[0].OpenTime > first.OpenTime
-	return &CandlePage{Candles: data, HasMore: hasMore, Earliest: first.OpenTime}, nil
+	result, err := s.candles.Candles(ctx, name, before, limit)
+	return result, candleError(name, err)
 }
 
-// Bot returns the backend-computed trading-bot state for an asset, or an
-// UNKNOWN stance when the pipeline has not produced one.
+// Bot returns the backend-computed trading-bot state for an asset.
 func (s *Store) Bot(ctx context.Context, name string) (*Bot, error) {
 	result, err := s.bots.Bot(ctx, name)
 	if errors.Is(err, mongo.ErrNoDocuments) {
@@ -188,10 +100,7 @@ func (s *Store) User(ctx context.Context, name string) (*User, error) {
 	return user, err
 }
 
-// ListSymbols returns the registered assets the owner holds, or all of them
-// while no holding is recorded, split by class: crypto
-// pairs are quoted in USDT, everything else is an equity/ETF. Both slices are
-// non-nil even when no symbols match.
-func (s *Store) ListSymbols(ctx context.Context) (crypto []string, stocks []string, err error) {
+// ListSymbols returns the owner's registered crypto and stock symbols.
+func (s *Store) ListSymbols(ctx context.Context) ([]string, []string, error) {
 	return s.symbols.ListSymbols(ctx)
 }
