@@ -80,6 +80,15 @@ func (s *Store) loadDatastore(ctx context.Context, name string) (symbolregistry.
 	return ds, err
 }
 
+func metadataOf(ds symbolregistry.Asset) Metadata {
+	return Metadata{
+		Name:       ds.Name,
+		Timeframe:  ds.TimeFrame.Label,
+		Projection: ds.Projection,
+		Returns:    Returns{Day: ds.GainLose.Day, Week: ds.GainLose.Week, Month: ds.GainLose.Month},
+	}
+}
+
 func decodeCandles(ctx context.Context, cursor *mongo.Cursor) ([]Candle, error) {
 	defer cursor.Close(ctx)
 	var out []Candle
@@ -104,11 +113,7 @@ func (s *Store) Data(ctx context.Context, name string) (*Asset, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Asset{
-		Metadata: Metadata{Name: ds.Name, Timeframe: ds.TimeFrame.Label,
-			Projection: ds.Projection, Returns: Returns{Day: ds.GainLose.Day, Week: ds.GainLose.Week, Month: ds.GainLose.Month}},
-		Candles: page.Candles,
-	}, nil
+	return &Asset{Metadata: metadataOf(ds), Candles: page.Candles}, nil
 }
 
 // CryptoMeta returns just the per-asset header metadata (name, timeframe,
@@ -118,12 +123,8 @@ func (s *Store) CryptoMeta(ctx context.Context, name string) (*Metadata, error) 
 	if err != nil {
 		return nil, err
 	}
-	return &Metadata{
-		Name:       ds.Name,
-		Timeframe:  ds.TimeFrame.Label,
-		Projection: ds.Projection,
-		Returns:    Returns{Day: ds.GainLose.Day, Week: ds.GainLose.Week, Month: ds.GainLose.Month},
-	}, nil
+	metadata := metadataOf(ds)
+	return &metadata, nil
 }
 
 // Candles returns a page of candles for lazy / infinite-scroll loading. With
