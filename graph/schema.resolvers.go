@@ -8,6 +8,7 @@ package graph
 import (
 	"context"
 
+	"github.com/chenak/hackernews/fallguard"
 	"github.com/chenak/hackernews/graph/generated"
 	"github.com/chenak/hackernews/graph/model"
 	"github.com/chenak/hackernews/market"
@@ -89,32 +90,32 @@ func (r *queryResolver) PaperChallenger(ctx context.Context) (*paper.PaperBot, e
 }
 
 // FallGuard is the resolver for the fallGuard field.
-func (r *queryResolver) FallGuard(ctx context.Context, name string) (*model.GuardPanel, error) {
+func (r *queryResolver) FallGuard(ctx context.Context, name string) (*fallguard.GuardPanel, error) {
 	return r.Guard.FallGuard(ctx, name)
 }
 
 // GuardStances is the resolver for the guardStances field.
-func (r *queryResolver) GuardStances(ctx context.Context) ([]*model.GuardStance, error) {
+func (r *queryResolver) GuardStances(ctx context.Context) ([]*fallguard.GuardStance, error) {
 	return r.Guard.GuardStances(ctx)
 }
 
 // GuardAccount is the resolver for the guardAccount field.
-func (r *queryResolver) GuardAccount(ctx context.Context) (*model.GuardAccount, error) {
+func (r *queryResolver) GuardAccount(ctx context.Context) (*fallguard.GuardAccount, error) {
 	return r.Guard.GuardAccount(ctx)
 }
 
 // GuardCurve is the resolver for the guardCurve field.
-func (r *queryResolver) GuardCurve(ctx context.Context, since *float64) ([]*model.GuardPoint, error) {
+func (r *queryResolver) GuardCurve(ctx context.Context, since *float64) ([]*fallguard.GuardPoint, error) {
 	return r.Guard.GuardCurve(ctx, since)
 }
 
 // GuardPast is the resolver for the guardPast field.
-func (r *queryResolver) GuardPast(ctx context.Context) (*model.GuardPast, error) {
+func (r *queryResolver) GuardPast(ctx context.Context) (*fallguard.GuardPast, error) {
 	return r.Guard.GuardPast(ctx)
 }
 
 // DollarRates is the resolver for the dollarRates field.
-func (r *queryResolver) DollarRates(ctx context.Context, since *float64) (*model.DollarRates, error) {
+func (r *queryResolver) DollarRates(ctx context.Context, since *float64) (*fallguard.DollarRates, error) {
 	return r.Guard.DollarRates(ctx, since)
 }
 
