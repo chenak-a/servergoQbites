@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/chenak/hackernews/fallguard"
+	"github.com/chenak/hackernews/graph/generated"
 	"github.com/chenak/hackernews/graph/model"
 )
 
@@ -17,6 +18,38 @@ type MarketReader interface {
 	Bot(context.Context, string) (*model.Bot, error)
 	OrderBook(context.Context, string) (*model.OrderBook, error)
 	TradeBook(context.Context, string) (*model.TradeBook, error)
+}
+
+// UserReader provides legacy user-balance queries independently of market data.
+type UserReader interface {
+	User(context.Context, string) (*model.User, error)
+}
+
+// WithUsers overrides user queries without changing the legacy Resolver API.
+// A nil reader leaves the original root unchanged.
+func WithUsers(root generated.ResolverRoot, users UserReader) generated.ResolverRoot {
+	if users == nil {
+		return root
+	}
+	return userRoot{ResolverRoot: root, users: users}
+}
+
+type userRoot struct {
+	generated.ResolverRoot
+	users UserReader
+}
+
+func (r userRoot) Query() generated.QueryResolver {
+	return userQuery{QueryResolver: r.ResolverRoot.Query(), users: r.users}
+}
+
+type userQuery struct {
+	generated.QueryResolver
+	users UserReader
+}
+
+func (r userQuery) User(ctx context.Context, name string) (*model.User, error) {
+	return r.users.User(ctx, name)
 }
 
 // PaperReader provides the simulated-account queries.

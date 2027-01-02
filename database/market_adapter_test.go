@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/chenak/hackernews/graph"
+	"github.com/chenak/hackernews/graph/generated"
 	"github.com/chenak/hackernews/graph/model"
 	"github.com/chenak/hackernews/internal/httpapi"
 	"github.com/chenak/hackernews/market"
@@ -84,6 +85,9 @@ func TestMarketAdapterGraphQLWire(t *testing.T) {
 		{"user", `{ User(nameuser:"ana") { nameuser balance { cryptoName totale } } }`,
 			`{"data":{"User":{"nameuser":"ana","balance":[{"cryptoName":"BTCUSDT","totale":7}]}}}`,
 			[]bson.D{found(bson.D{{Key: "UserName", Value: "ana"}, {Key: "balance", Value: bson.D{{Key: "BTCUSDT", Value: 7.0}}}})}},
+		{"empty user", `{ User(nameuser:"ana") { nameuser balance { cryptoName totale } } }`,
+			`{"data":{"User":{"nameuser":"ana","balance":[]}}}`,
+			[]bson.D{found(bson.D{{Key: "UserName", Value: "ana"}})}},
 		{"order book", `{ orderBook(name:"BTCUSDT") { name source bids { price size total } groups { bids { price } asks { price } } } }`,
 			`{"data":{"orderBook":{"name":"BTCUSDT","source":"coinbase","bids":[{"price":100,"size":2,"total":2}],"groups":[{"bids":[{"price":50}],"asks":[]}]}}}`,
 			[]bson.D{found(bson.D{{Key: "_id", Value: "BTCUSDT"}, {Key: "source", Value: "coinbase"},
@@ -95,7 +99,11 @@ func TestMarketAdapterGraphQLWire(t *testing.T) {
 				{Key: "ranges", Value: bson.A{bson.M{"days": 5, "groups": bson.A{bson.M{"rows": bson.A{bson.M{"price": 10.0, "shares": 12.0}}}}}}}})}},
 	} {
 		runMocked(t, tt.name, tt.replies, func(mt *mtest.T, s *Store) {
-			h := httpapi.New(&graph.Resolver{Market: s.MarketData()}, nil, nil, false)
+			var resolver generated.ResolverRoot = &graph.Resolver{Market: s.MarketData()}
+			if tt.name == "user" || tt.name == "empty user" {
+				resolver = graph.WithUsers(&graph.Resolver{}, s.UserData())
+			}
+			h := httpapi.New(resolver, nil, nil, false)
 			body, err := json.Marshal(map[string]string{"query": tt.query})
 			if err != nil {
 				mt.Fatal(err)

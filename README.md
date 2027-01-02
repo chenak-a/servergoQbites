@@ -105,6 +105,16 @@ of Fall Guard and GraphQL; `Store.ExchangeRates()` exposes it directly. The
 existing Fall Guard and `database.Store` rate methods and model aliases remain
 available, including the GraphQL resolver's existing Guard contract. Rate
 filtering and the `rule_inputs` document format are unchanged.
+`users` owns legacy user-balance models and reads from the market database,
+independently of market data and GraphQL. `Store.UserDomain()` exposes the
+domain store and `Store.UserData()` adapts it for GraphQL, which is wired
+separately in the server. Existing `market.Store.User`, `database.Store.User`,
+`MarketStore.User`, and `market.User` callers remain supported. `graph.WithUsers`
+overrides the legacy `Market.User` resolver without changing `graph.Resolver`;
+older resolver roots continue to use `Market.User`. Missing users retain the
+shared `ErrNotFound` identity, and empty
+GraphQL balances remain non-null. This does not change authorization or move
+the legacy `usercrypto` collection to the owner database.
 Database queries explicitly select the market-data or owner-data database;
 storage placement does not depend on collection names or prefixes.
 The `querylimits` package supplies the same load bounds to storage and

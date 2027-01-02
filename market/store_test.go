@@ -30,6 +30,22 @@ func TestStoreReadsDomainDataWithoutOwnerAccess(t *testing.T) {
 	})
 }
 
+func TestLegacyUserUsesMarketNotFoundSentinel(t *testing.T) {
+	old := ErrNotFound
+	ErrNotFound = errors.New("replacement")
+	defer func() { ErrNotFound = old }()
+
+	mt := mtest.New(t, mtest.NewOptions().ClientType(mtest.Mock))
+	mt.Run("missing user", func(mt *mtest.T) {
+		mt.AddMockResponses(mtest.CreateCursorResponse(0, "market.usercrypto", mtest.FirstBatch))
+		store := NewStore(mt.DB, nil)
+		got, err := store.User(context.Background(), "ana")
+		if got != nil || !errors.Is(err, ErrNotFound) || err.Error() != `user "ana": replacement` {
+			mt.Fatalf("user = %+v, error = %v", got, err)
+		}
+	})
+}
+
 func TestStoreDoesNotQueryRegistryWhenOwnerReadFails(t *testing.T) {
 	mt := mtest.New(t, mtest.NewOptions().ClientType(mtest.Mock))
 	mt.Run("owner failure", func(mt *mtest.T) {

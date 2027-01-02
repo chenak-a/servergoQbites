@@ -1,6 +1,8 @@
 // Package market owns market data models and persistence.
 package market
 
+import "github.com/chenak/hackernews/users"
+
 // Asset is the registry metadata and a page of recent candles.
 type Asset struct {
 	Metadata Metadata
@@ -60,7 +62,5 @@ type PaperStrategy struct {
 	Equity, Position []float64
 }
 
-type User struct {
-	Name     string
-	Balances map[string]float64
-}
+// User preserves the legacy market model name.
+type User = users.User

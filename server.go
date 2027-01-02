@@ -71,7 +71,7 @@ func main() {
 		Guard:  store.FallGuardDomain(),
 		Owner:  store.OwnerHoldings(),
 	}
-	mux := httpapi.New(resolver, store.Ping, origins, os.Getenv("ENABLE_PLAYGROUND") == "true")
+	mux := httpapi.New(graph.WithUsers(resolver, store.UserData()), store.Ping, origins, os.Getenv("ENABLE_PLAYGROUND") == "true")
 
 	port := getenv("PORT", defaultPort)
 	server := &http.Server{

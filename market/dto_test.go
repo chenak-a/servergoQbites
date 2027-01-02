@@ -55,10 +55,3 @@ func TestBotSeriesAreWidenedAndNeverNullInStrategies(t *testing.T) {
 		t.Errorf("want non-nil series, got %+v", s)
 	}
 }
-
-func TestUserBalancesRemainDomainData(t *testing.T) {
-	u := userDoc{UserName: "ana", Balance: map[string]float64{"BTCUSDT": 7}}.toModel()
-	if u.Name != "ana" || len(u.Balances) != 1 || u.Balances["BTCUSDT"] != 7 {
-		t.Errorf("user = %+v", u)
-	}
-}

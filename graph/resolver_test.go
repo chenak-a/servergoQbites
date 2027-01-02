@@ -14,6 +14,48 @@ type symbolReader struct {
 	err error
 }
 
+type userReader struct {
+	user *model.User
+	err  error
+	name string
+}
+
+func (u *userReader) User(_ context.Context, name string) (*model.User, error) {
+	u.name = name
+	return u.user, u.err
+}
+
+type legacyUserReader struct {
+	MarketReader
+	reader *userReader
+}
+
+func (l *legacyUserReader) User(ctx context.Context, name string) (*model.User, error) {
+	return l.reader.User(ctx, name)
+}
+
+func TestUserResolverCapabilityAndLegacyFallback(t *testing.T) {
+	modern := &userReader{user: &model.User{Nameuser: "modern"}}
+	legacy := &userReader{user: &model.User{Nameuser: "legacy"}}
+	resolver := &Resolver{Market: &legacyUserReader{MarketReader: &symbolReader{}, reader: legacy}}
+	root := WithUsers(resolver, modern)
+	got, err := root.Query().User(context.Background(), "ana")
+	if err != nil || got != modern.user || modern.name != "ana" || legacy.name != "" {
+		t.Fatalf("modern user = %+v, error = %v", got, err)
+	}
+	if symbols, err := root.Query().Symbols(context.Background()); err != nil ||
+		!reflect.DeepEqual(symbols, &model.Symbols{Crypto: []string{"BTC"}, Stocks: []string{"AMD"}}) {
+		t.Fatalf("symbols = %+v, error = %v", symbols, err)
+	}
+	modern.err = errors.New("unavailable")
+	if _, err := root.Query().User(context.Background(), "ana"); !errors.Is(err, modern.err) {
+		t.Fatalf("error = %v", err)
+	}
+	if got, err := WithUsers(resolver, nil).Query().User(context.Background(), "old"); err != nil || got != legacy.user || legacy.name != "old" {
+		t.Fatalf("legacy user = %+v, error = %v", got, err)
+	}
+}
+
 func (s *symbolReader) ListSymbols(context.Context) ([]string, []string, error) {
 	return []string{"BTC"}, []string{"AMD"}, s.err
 }
