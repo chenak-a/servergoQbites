@@ -1,4 +1,4 @@
-package database
+package fallguard
 
 import (
 	"context"
@@ -6,7 +6,6 @@ import (
 	"math"
 	"time"
 
-	"github.com/chenak/hackernews/graph/model"
 	"github.com/chenak/hackernews/querylimits"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo"
@@ -16,8 +15,9 @@ import (
 const dayMs = 86_400_000
 
 const (
-	guardPanelColl = "guard_panels"
-	guardPastColl  = "paperbot_past"
+	guardPanelColl   = "guard_panels"
+	guardPastColl    = "paperbot_past"
+	paperAccountColl = "paperbot_account"
 	// The accounts in paperAccountColl; guardID is also the replay in guardPastColl.
 	// The curve of each is in guardCurveColl + its id.
 	guardID        = "guard"
@@ -32,19 +32,36 @@ const (
 	MaxGuardPoints = querylimits.MaxGuardPoints
 )
 
+// Symbols supplies the market registry and its existing held-symbol filtering.
+type Symbols interface {
+	ValidateSymbol(context.Context, string) error
+	ListSymbols(context.Context) ([]string, []string, error)
+}
+
+// Store reads market-produced rule data and owner-produced account data.
+type Store struct {
+	market  *mongo.Database
+	desk    *mongo.Database
+	symbols Symbols
+}
+
+func NewStore(market, desk *mongo.Database, symbols Symbols) *Store {
+	return &Store{market: market, desk: desk, symbols: symbols}
+}
+
 // FallGuard returns the trading rule replayed on one asset, or nil when the
 // pipeline has not computed it yet.
-func (s *Store) FallGuard(ctx context.Context, name string) (*model.GuardPanel, error) {
-	if _, err := s.MarketDomain().CryptoMeta(ctx, name); err != nil {
+func (s *Store) FallGuard(ctx context.Context, name string) (*GuardPanel, error) {
+	if err := s.symbols.ValidateSymbol(ctx, name); err != nil {
 		return nil, err
 	}
-	return findByID[model.GuardPanel](ctx, s.marketCollection(guardPanelColl), name)
+	return findByID[GuardPanel](ctx, s.market.Collection(guardPanelColl), name)
 }
 
 // GuardStances returns where the rule stands on every asset of ListSymbols it has
 // been computed for, sorted by symbol.
-func (s *Store) GuardStances(ctx context.Context) ([]*model.GuardStance, error) {
-	crypto, stocks, err := s.MarketDomain().ListSymbols(ctx)
+func (s *Store) GuardStances(ctx context.Context) ([]*GuardStance, error) {
+	crypto, stocks, err := s.symbols.ListSymbols(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -53,16 +70,16 @@ func (s *Store) GuardStances(ctx context.Context) ([]*model.GuardStance, error) 
 		"since": 1, "reason": 1, "keepUntil": 1, "inBadYear": 1, "start": 1, "drop": 1, "holdDrop": 1,
 		"from": at("t", 0), "part": at("part", -1), "equity": at("equity", -1), "hold": at("hold", -1),
 	}
-	stances := []*model.GuardStance{}
+	stances := []*GuardStance{}
 	shown := bson.M{"_id": bson.M{"$in": append(crypto, stocks...)}}
-	err = all(ctx, s.marketCollection(guardPanelColl), shown, &stances, options.Find().SetSort(bson.M{"_id": 1}).SetProjection(fields))
+	err = all(ctx, s.market.Collection(guardPanelColl), shown, &stances, options.Find().SetSort(bson.M{"_id": 1}).SetProjection(fields))
 	return stances, err
 }
 
 // liveAccount names the account to show: the owner's holdings, or the practice
 // money while the bot has taken none over.
 func (s *Store) liveAccount(ctx context.Context) (string, error) {
-	n, err := s.deskCollection(paperAccountColl).CountDocuments(ctx, bson.M{"_id": portfolioID})
+	n, err := s.desk.Collection(paperAccountColl).CountDocuments(ctx, bson.M{"_id": portfolioID})
 	if err != nil {
 		return "", err
 	}
@@ -73,12 +90,12 @@ func (s *Store) liveAccount(ctx context.Context) (string, error) {
 }
 
 // GuardAccount returns the rule's live practice account, or nil when the bot has never run.
-func (s *Store) GuardAccount(ctx context.Context) (*model.GuardAccount, error) {
+func (s *Store) GuardAccount(ctx context.Context) (*GuardAccount, error) {
 	id, err := s.liveAccount(ctx)
 	if err != nil {
 		return nil, err
 	}
-	account, err := findByID[model.GuardAccount](ctx, s.deskCollection(paperAccountColl), id)
+	account, err := findByID[GuardAccount](ctx, s.desk.Collection(paperAccountColl), id)
 	if account != nil {
 		account.Own = id == portfolioID
 		account.Stale = float64(time.Now().UnixMilli())-account.UpdatedAt > float64(guardFresh.Milliseconds())
@@ -87,12 +104,12 @@ func (s *Store) GuardAccount(ctx context.Context) (*model.GuardAccount, error) {
 }
 
 // GuardPast returns the practice money replayed over history, or nil when the bot has never run.
-func (s *Store) GuardPast(ctx context.Context) (*model.GuardPast, error) {
-	return findByID[model.GuardPast](ctx, s.deskCollection(guardPastColl), guardID)
+func (s *Store) GuardPast(ctx context.Context) (*GuardPast, error) {
+	return findByID[GuardPast](ctx, s.desk.Collection(guardPastColl), guardID)
 }
 
 // GuardCurve returns the points of the live account from since on, oldest first.
-func (s *Store) GuardCurve(ctx context.Context, since *float64) ([]*model.GuardPoint, error) {
+func (s *Store) GuardCurve(ctx context.Context, since *float64) ([]*GuardPoint, error) {
 	id, err := s.liveAccount(ctx)
 	if err != nil {
 		return nil, err
@@ -101,20 +118,20 @@ func (s *Store) GuardCurve(ctx context.Context, since *float64) ([]*model.GuardP
 	if since != nil {
 		filter["_id"] = bson.M{"$gte": *since}
 	}
-	points := []*model.GuardPoint{}
-	err = all(ctx, s.deskCollection(guardCurveColl+id), filter, &points, options.Find().SetSort(bson.M{"_id": 1}).SetLimit(MaxGuardPoints))
+	points := []*GuardPoint{}
+	err = all(ctx, s.desk.Collection(guardCurveColl+id), filter, &points, options.Find().SetSort(bson.M{"_id": 1}).SetLimit(MaxGuardPoints))
 	return points, err
 }
 
 // DollarRates returns the US dollar's daily rate from since on, or nil until the
 // pipeline has stored one. A day without trading has no entry, so it begins with
 // the last day before since.
-func (s *Store) DollarRates(ctx context.Context, since *float64) (*model.DollarRates, error) {
-	stored, err := findByID[model.DollarRates](ctx, s.marketCollection(ruleInputsColl), dollarID)
+func (s *Store) DollarRates(ctx context.Context, since *float64) (*DollarRates, error) {
+	stored, err := findByID[DollarRates](ctx, s.market.Collection(ruleInputsColl), dollarID)
 	if err != nil || stored == nil {
 		return nil, err
 	}
-	rates, now := &model.DollarRates{}, float64(time.Now().UnixMilli())
+	rates, now := &DollarRates{}, float64(time.Now().UnixMilli())
 	for i := range min(len(stored.T), len(stored.Cad)) {
 		day, cad := stored.T[i], stored.Cad[i]
 		// The day that is still running is stored too.

@@ -60,7 +60,7 @@ connection and server lifecycle setup in `main`. Its route tests use a stub
 health check and resolvers, so they do not require MongoDB.
 GraphQL resolvers depend on the storage capabilities defined in
 `graph/resolver.go`. The server wires `database.Store.MarketData()` into
-market reads, `database.Store` into Fall Guard reads,
+market reads, `database.Store.GuardData()` into Fall Guard reads,
 `database.Store.PaperAccounts()` into the `paper` capability,
 and `database.Store.OwnerHoldings()` into the owner's portfolio capability.
 Paper owns its models and Mongo reads independently of GraphQL; GraphQL model
@@ -79,8 +79,14 @@ other callers can provide only the capabilities they exercise.
 GraphQL dependency. `Store.HoldingsDomain()` exposes this owner-only capability;
 `Store.OwnerHoldings()` and the original `Store` methods adapt its inputs and
 results to the existing GraphQL-shaped Go API. Stored BSON fields and the
-paper bot's live-view join remain unchanged. Other capabilities, including
-Fall Guard, have not been moved to independent domain models.
+paper bot's live-view join remain unchanged.
+`fallguard` owns the rule, account, curve and currency-rate models and Mongo
+reads without GraphQL dependencies. `Store.FallGuardDomain()` provides that
+capability; `Store.GuardData()` converts to the existing GraphQL models, and
+the original `Store` methods remain available. Fall Guard reads panels and
+rates from the market database, and accounts, curves and past results from
+the owner database. It delegates asset validation and symbol listing to the
+market capability; symbol listing may read owner holdings.
 Database queries explicitly select the market-data or owner-data database;
 storage placement does not depend on collection names or prefixes.
 The `querylimits` package supplies the same load bounds to storage and

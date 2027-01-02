@@ -12,6 +12,13 @@ import (
 	"go.mongodb.org/mongo-driver/mongo/integration/mtest"
 )
 
+const (
+	dayMs       = 86_400_000
+	guardID     = "guard"
+	portfolioID = "portfolio"
+	guardFresh  = 2 * time.Minute
+)
+
 // accounts replies to the question whether the bot runs the owner's portfolio.
 func accounts(portfolios int) bson.D {
 	return found(bson.D{{Key: "n", Value: portfolios}})
