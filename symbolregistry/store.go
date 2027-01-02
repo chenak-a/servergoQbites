@@ -1,4 +1,4 @@
-// Package symbolregistry lists registered market symbols filtered by owner holdings.
+// Package symbolregistry reads the market asset registry.
 package symbolregistry
 
 import (
@@ -17,6 +17,7 @@ type Store struct {
 }
 
 // NewStore preserves raw held IDs, including non-string IDs, for legacy callers.
+// The held callback may be nil when only Asset is used.
 func NewStore(market *mongo.Database, held func(context.Context) ([]any, error)) *Store {
 	return &Store{market: market, held: func(ctx context.Context) ([]any, bool, error) {
 		ids, err := held(ctx)

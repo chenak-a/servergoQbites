@@ -30,7 +30,7 @@ nexora-api/
 │   ├── dto.go, dto_test.go           # Mongo document decoding into market models
 │   ├── model.go                      # Market metadata, candle, bot and compatibility user types
 │   ├── orderbook.go, orderbook_model.go  # Compatibility methods and aliases for live books
-│   ├── store.go, store_test.go       # Registry, candle and bot reads; symbol and legacy user delegation
+│   ├── store.go, store_test.go       # Candle and bot reads; registry and legacy user delegation
 │   ├── tradebook.go, tradebook_model.go # Compatibility methods and aliases for trade books
 │   └── validation.go, validation_test.go # Signal validation models and decoding tests
 ├── marketbook/
@@ -41,7 +41,9 @@ nexora-api/
 │   ├── model.go                      # Practice-account models and list normalization
 │   └── store.go                      # Owner-database practice-account reads
 ├── querylimits/limits.go             # Shared query load and cost bounds
-├── symbolregistry/store.go           # Owner-filtered market symbol listing
+├── symbolregistry/
+│   ├── asset.go, asset_test.go       # Market asset metadata and collection routing lookup
+│   └── store.go                      # Owner-filtered market symbol listing
 ├── users/
 │   └── store.go, store_test.go       # Legacy user-balance domain and market-database reads
 ├── redocly.yaml                      # OpenAPI lint and rendering configuration
@@ -60,7 +62,7 @@ nexora-api/
 │   ├── database.go                   # Mongo connection and market/owner database selection
 │   ├── desk_test.go                  # Tests isolation of owner data in the configured desk database
 │   ├── exchangerates.go              # Rate capability construction and Store compatibility method
-│   ├── fallguard.go                  # Fall Guard construction and compatibility methods
+│   ├── fallguard.go                  # Fall Guard construction, registry adapter and compatibility methods
 │   ├── fallguard_adapter_test.go     # Guard GraphQL wire contract and error propagation
 │   ├── guard_test.go                 # Tests Fall Guard and rate reads
 │   ├── holding_trades_test.go        # Tests trade imports and invalid input handling

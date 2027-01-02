@@ -15,7 +15,6 @@ import (
 )
 
 const (
-	datastoreColl = "datastore"
 	openTimeField = "Open time"
 	stanceUnknown = "UNKNOWN"
 )
@@ -73,9 +72,8 @@ func (s *Store) marketCollection(name string) *mongo.Collection {
 }
 
 // loadDatastore fetches the asset-registry document for an asset.
-func (s *Store) loadDatastore(ctx context.Context, name string) (datastoreDoc, error) {
-	var ds datastoreDoc
-	err := s.marketCollection(datastoreColl).FindOne(ctx, bson.M{"name": name}).Decode(&ds)
+func (s *Store) loadDatastore(ctx context.Context, name string) (symbolregistry.Asset, error) {
+	ds, err := s.symbols.Asset(ctx, name)
 	if errors.Is(err, mongo.ErrNoDocuments) {
 		return ds, fmt.Errorf("asset %q: %w", name, ErrNotFound)
 	}
@@ -108,7 +106,7 @@ func (s *Store) Data(ctx context.Context, name string) (*Asset, error) {
 	}
 	return &Asset{
 		Metadata: Metadata{Name: ds.Name, Timeframe: ds.TimeFrame.Label,
-			Projection: ds.Projection, Returns: ds.GainLose.toModel()},
+			Projection: ds.Projection, Returns: Returns{Day: ds.GainLose.Day, Week: ds.GainLose.Week, Month: ds.GainLose.Month}},
 		Candles: page.Candles,
 	}, nil
 }
@@ -124,7 +122,7 @@ func (s *Store) CryptoMeta(ctx context.Context, name string) (*Metadata, error) 
 		Name:       ds.Name,
 		Timeframe:  ds.TimeFrame.Label,
 		Projection: ds.Projection,
-		Returns:    ds.GainLose.toModel(),
+		Returns:    Returns{Day: ds.GainLose.Day, Week: ds.GainLose.Week, Month: ds.GainLose.Month},
 	}, nil
 }
 

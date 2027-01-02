@@ -6,32 +6,6 @@ package market
 // missing/renamed fields by leaving zero values — so a Python-side schema
 // migration can't panic the API.
 
-// timeFrame routes an asset to its candle/bot collections and carries its label.
-type timeFrame struct {
-	Label      string `bson:"heur"`
-	CandleColl string `bson:"dataid"`
-	BotColl    string `bson:"botid"`
-}
-
-// gainLose holds the trailing return figures shown in the header/watchlist.
-type gainLose struct {
-	Day   float64 `bson:"24h"`
-	Week  float64 `bson:"1w"`
-	Month float64 `bson:"1M"`
-}
-
-func (g gainLose) toModel() Returns {
-	return Returns{Month: g.Month, Week: g.Week, Day: g.Day}
-}
-
-// datastoreDoc is a document in the `datastore` collection (the asset registry).
-type datastoreDoc struct {
-	Name       string    `bson:"name"`
-	Projection float64   `bson:"projection"`
-	TimeFrame  timeFrame `bson:"TimeFrame"`
-	GainLose   gainLose  `bson:"gainlose"`
-}
-
 // candleDoc is one OHLCV bar plus the indicators and signal the API exposes.
 // Indicator families are grouped into their own typed blocks rather than a flat
 // list of floats. Mongo stores the columns flat, so each block is decoded with
