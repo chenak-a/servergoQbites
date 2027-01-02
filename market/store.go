@@ -44,10 +44,25 @@ type Store struct {
 	heldSymbols func(context.Context) ([]any, error)
 }
 
-// NewStore uses marketDB for market reads. heldSymbols must be non-nil; it
-// returns the owner's raw holding IDs for each symbol listing.
+// NewStore preserves the original raw-ID callback contract.
 func NewStore(marketDB *mongo.Database, heldSymbols func(context.Context) ([]any, error)) *Store {
 	return &Store{market: marketDB, heldSymbols: heldSymbols}
+}
+
+// NewStoreWithHeldSymbols uses a typed owner-capability callback to filter
+// market symbols without exposing MongoDB's untyped Distinct values.
+func NewStoreWithHeldSymbols(marketDB *mongo.Database, heldSymbols func(context.Context) ([]string, error)) *Store {
+	return &Store{market: marketDB, heldSymbols: func(ctx context.Context) ([]any, error) {
+		names, err := heldSymbols(ctx)
+		if err != nil {
+			return nil, err
+		}
+		values := make([]any, len(names))
+		for i, name := range names {
+			values[i] = name
+		}
+		return values, nil
+	}}
 }
 
 func (s *Store) marketCollection(name string) *mongo.Collection {

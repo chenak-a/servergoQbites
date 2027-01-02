@@ -50,6 +50,21 @@ func (s *Store) HeldSymbols(ctx context.Context) ([]any, error) {
 	return s.desk.Collection(holdingsColl).Distinct(ctx, "_id", bson.M{})
 }
 
+// HeldSymbolNames returns string holding IDs for capability consumers.
+func (s *Store) HeldSymbolNames(ctx context.Context) ([]string, error) {
+	held, err := s.HeldSymbols(ctx)
+	if err != nil {
+		return nil, err
+	}
+	names := make([]string, 0, len(held))
+	for _, value := range held {
+		if name, ok := value.(string); ok {
+			names = append(names, name)
+		}
+	}
+	return names, nil
+}
+
 func all(ctx context.Context, collection *mongo.Collection, filter bson.M, out any, opts ...*options.FindOptions) error {
 	cursor, err := collection.Find(ctx, filter, opts...)
 	if err != nil {

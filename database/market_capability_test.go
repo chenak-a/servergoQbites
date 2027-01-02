@@ -36,8 +36,8 @@ func TestMarketSymbolsAcrossDatabases(t *testing.T) {
 			mt.Fatalf("unexpected commands: %v", events)
 		}
 		values, err := events[1].Command.Lookup("query", "name", "$in").Array().Values()
-		if err != nil || len(values) != 3 || values[0].StringValue() != "BTCUSDT" ||
-			values[1].StringValue() != "AAPL" || values[2].AsInt64() != 42 {
+		if err != nil || len(values) != 2 || values[0].StringValue() != "BTCUSDT" ||
+			values[1].StringValue() != "AAPL" {
 			mt.Fatalf("held IDs in registry filter = %v, error = %v", values, err)
 		}
 	})
