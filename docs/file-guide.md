@@ -81,7 +81,7 @@ nexora-api/
 │   ├── market_adapter_test.go        # Domain conversion and GraphQL market wire-contract tests
 │   ├── market_books.go               # Direct market-only live-book capability construction
 │   ├── market_books_test.go          # Book GraphQL contracts and database isolation
-│   ├── market_capability.go          # Market construction and original Store compatibility methods
+│   ├── market_capability.go          # Market-only candle capability and original Store compatibility methods
 │   ├── market_capability_test.go     # Market/owner boundary and GraphQL symbol listing tests
 │   ├── owner_holdings.go             # Holdings capability construction and compatibility methods
 │   ├── orderbook_test.go             # Tests book decoding, absence and errors
@@ -111,7 +111,7 @@ nexora-api/
     │   └── validation.go             # Compatibility aliases to market validation models
     ├── query_guard.go                # Bounds costly GraphQL document structures
     ├── query_guard_test.go           # Tests accepted and rejected documents
-    ├── resolver.go                   # Resolver capability contracts and book/user/rate compatibility wrappers
+    ├── resolver.go                   # Resolver capability contracts and compatibility wrappers
     ├── resolver_test.go              # Tests resolver use of storage capabilities
     ├── schema.graphqls               # GraphQL operations, types and their descriptions
     ├── schema.resolvers.go           # GraphQL resolvers connecting operations to the store

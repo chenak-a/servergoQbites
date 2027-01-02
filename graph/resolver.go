@@ -22,6 +22,48 @@ type MarketReader interface {
 	TradeBook(context.Context, string) (*model.TradeBook, error)
 }
 
+// CandleReader provides market metadata and candles independently of other queries.
+type CandleReader interface {
+	Data(context.Context, string) (*model.Crypto, error)
+	Candles(context.Context, string, *float64, int) (*model.CandlePage, error)
+	CryptoMeta(context.Context, string) (*model.CryptoMeta, error)
+}
+
+// WithCandles overrides market-data queries while retaining the legacy Resolver API.
+// A nil reader leaves the original root unchanged.
+func WithCandles(root generated.ResolverRoot, candles CandleReader) generated.ResolverRoot {
+	if candles == nil {
+		return root
+	}
+	return candleRoot{ResolverRoot: root, candles: candles}
+}
+
+type candleRoot struct {
+	generated.ResolverRoot
+	candles CandleReader
+}
+
+func (r candleRoot) Query() generated.QueryResolver {
+	return candleQuery{QueryResolver: r.ResolverRoot.Query(), candles: r.candles}
+}
+
+type candleQuery struct {
+	generated.QueryResolver
+	candles CandleReader
+}
+
+func (r candleQuery) Crypto(ctx context.Context, name string) (*model.Crypto, error) {
+	return r.candles.Data(ctx, name)
+}
+
+func (r candleQuery) Candles(ctx context.Context, name string, before *float64, limit int) (*model.CandlePage, error) {
+	return r.candles.Candles(ctx, name, before, limit)
+}
+
+func (r candleQuery) CryptoMeta(ctx context.Context, name string) (*model.CryptoMeta, error) {
+	return r.candles.CryptoMeta(ctx, name)
+}
+
 // BotReader provides precomputed strategy and backtest results.
 type BotReader interface {
 	Bot(context.Context, string) (*model.Bot, error)

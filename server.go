@@ -60,12 +60,12 @@ func main() {
 
 	origins := httpapi.ParseOrigins(os.Getenv("CORS_ALLOWED_ORIGINS"))
 	resolver := &graph.Resolver{
-		Market: store.MarketData(),
-		Paper:  store.PaperAccounts(),
-		Guard:  store.FallGuardDomain(),
-		Owner:  store.OwnerHoldings(),
+		Paper: store.PaperAccounts(),
+		Guard: store.FallGuardDomain(),
+		Owner: store.OwnerHoldings(),
 	}
-	root := graph.WithUsers(resolver, store.UserData())
+	root := graph.WithCandles(resolver, store.MarketCandles())
+	root = graph.WithUsers(root, store.UserData())
 	root = graph.WithBots(root, store.BotData())
 	root = graph.WithRates(root, store.ExchangeRates())
 	root = graph.WithBooks(root, store.MarketBooks())

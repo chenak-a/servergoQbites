@@ -11,6 +11,91 @@ import (
 	"github.com/chenak/hackernews/marketbook"
 )
 
+type candleReader struct {
+	crypto *model.Crypto
+	page   *model.CandlePage
+	meta   *model.CryptoMeta
+	ctx    context.Context
+	name   string
+	before *float64
+	limit  int
+	err    error
+}
+
+func (c *candleReader) Data(ctx context.Context, name string) (*model.Crypto, error) {
+	c.ctx, c.name = ctx, name
+	return c.crypto, c.err
+}
+
+func (c *candleReader) Candles(ctx context.Context, name string, before *float64, limit int) (*model.CandlePage, error) {
+	c.ctx, c.name, c.before, c.limit = ctx, name, before, limit
+	return c.page, c.err
+}
+
+func (c *candleReader) CryptoMeta(ctx context.Context, name string) (*model.CryptoMeta, error) {
+	c.ctx, c.name = ctx, name
+	return c.meta, c.err
+}
+
+type legacyCandleReader struct {
+	MarketReader
+	reader *candleReader
+}
+
+func (l *legacyCandleReader) Data(ctx context.Context, name string) (*model.Crypto, error) {
+	return l.reader.Data(ctx, name)
+}
+
+func (l *legacyCandleReader) Candles(ctx context.Context, name string, before *float64, limit int) (*model.CandlePage, error) {
+	return l.reader.Candles(ctx, name, before, limit)
+}
+
+func (l *legacyCandleReader) CryptoMeta(ctx context.Context, name string) (*model.CryptoMeta, error) {
+	return l.reader.CryptoMeta(ctx, name)
+}
+
+func TestCandleResolverCapabilityAndLegacyFallback(t *testing.T) {
+	modern := &candleReader{crypto: &model.Crypto{Name: "new"}, page: &model.CandlePage{}, meta: &model.CryptoMeta{Name: "new"}}
+	legacy := &candleReader{crypto: &model.Crypto{Name: "old"}, page: &model.CandlePage{}, meta: &model.CryptoMeta{Name: "old"}}
+	user := &userReader{user: &model.User{Nameuser: "ana"}}
+	resolver := &Resolver{Market: &legacyCandleReader{MarketReader: &symbolReader{}, reader: legacy}}
+	root := WithUsers(WithCandles(resolver, modern), user)
+	ctx := context.WithValue(context.Background(), struct{}{}, "request")
+	before := 123.0
+	if got, err := root.Query().Crypto(ctx, "BTC"); err != nil || got != modern.crypto || modern.name != "BTC" || modern.ctx != ctx || legacy.name != "" {
+		t.Fatalf("crypto = %+v, error = %v", got, err)
+	}
+	if got, err := root.Query().Candles(ctx, "ETH", &before, 7); err != nil || got != modern.page || modern.name != "ETH" || modern.before != &before || modern.limit != 7 || modern.ctx != ctx {
+		t.Fatalf("candles = %+v, error = %v", got, err)
+	}
+	if got, err := root.Query().CryptoMeta(ctx, "AAPL"); err != nil || got != modern.meta || modern.name != "AAPL" || modern.ctx != ctx {
+		t.Fatalf("metadata = %+v, error = %v", got, err)
+	}
+	if got, err := root.Query().User(ctx, "ana"); err != nil || got != user.user {
+		t.Fatalf("user = %+v, error = %v", got, err)
+	}
+	modern.err = errors.New("market unavailable")
+	if _, err := root.Query().Crypto(ctx, "BTC"); !errors.Is(err, modern.err) {
+		t.Fatalf("crypto error = %v", err)
+	}
+	if _, err := root.Query().Candles(ctx, "BTC", nil, 1); !errors.Is(err, modern.err) {
+		t.Fatalf("candles error = %v", err)
+	}
+	if _, err := root.Query().CryptoMeta(ctx, "BTC"); !errors.Is(err, modern.err) {
+		t.Fatalf("metadata error = %v", err)
+	}
+	fallback := WithCandles(resolver, nil).Query()
+	if got, err := fallback.Crypto(ctx, "BTC"); err != nil || got != legacy.crypto {
+		t.Fatalf("legacy crypto = %+v, error = %v", got, err)
+	}
+	if got, err := fallback.Candles(ctx, "BTC", &before, 7); err != nil || got != legacy.page || legacy.before != &before || legacy.limit != 7 {
+		t.Fatalf("legacy candles = %+v, error = %v", got, err)
+	}
+	if got, err := fallback.CryptoMeta(ctx, "BTC"); err != nil || got != legacy.meta {
+		t.Fatalf("legacy metadata = %+v, error = %v", got, err)
+	}
+}
+
 type bookReader struct {
 	order     *marketbook.OrderBook
 	trade     *marketbook.TradeBook

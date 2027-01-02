@@ -22,6 +22,28 @@ type MarketStore struct {
 	store *market.Store
 }
 
+// CandleStore exposes only market metadata and candle reads.
+type CandleStore struct {
+	market *MarketStore
+}
+
+// MarketCandles returns a market-only capability with no owner dependency.
+func (s *Store) MarketCandles() *CandleStore {
+	return &CandleStore{market: &MarketStore{store: market.NewStore(s.market, nil)}}
+}
+
+func (s *CandleStore) Data(ctx context.Context, name string) (*model.Crypto, error) {
+	return s.market.Data(ctx, name)
+}
+
+func (s *CandleStore) Candles(ctx context.Context, name string, before *float64, limit int) (*model.CandlePage, error) {
+	return s.market.Candles(ctx, name, before, limit)
+}
+
+func (s *CandleStore) CryptoMeta(ctx context.Context, name string) (*model.CryptoMeta, error) {
+	return s.market.CryptoMeta(ctx, name)
+}
+
 // MarketData returns the market-data capability configured for this store.
 func (s *Store) MarketData() *MarketStore {
 	return &MarketStore{store: s.MarketDomain()}

@@ -18,7 +18,32 @@ import (
 
 var _ graph.MarketReader = (*MarketStore)(nil)
 var _ graph.MarketReader = (*Store)(nil)
+var _ graph.CandleReader = (*CandleStore)(nil)
 var _ graph.SymbolReader = (*symbolregistry.Store)(nil)
+
+func TestMarketCandlesPropagatesRegistryErrors(t *testing.T) {
+	failure := mtest.CreateCommandErrorResponse(mtest.CommandError{Code: 13, Name: "Unauthorized", Message: "denied"})
+	for _, tt := range []struct {
+		name     string
+		reply    bson.D
+		notFound bool
+	}{
+		{"missing asset", found(), true},
+		{"database failure", failure, false},
+	} {
+		runMocked(t, tt.name, []bson.D{tt.reply}, func(mt *mtest.T, s *Store) {
+			s.market, s.desk = mt.Client.Database("market"), nil
+			_, err := s.MarketCandles().CryptoMeta(context.Background(), "UNKNOWN")
+			if err == nil || errors.Is(err, ErrNotFound) != tt.notFound {
+				mt.Fatalf("error = %v, want not-found = %v", err, tt.notFound)
+			}
+			events := mt.GetAllStartedEvents()
+			if len(events) != 1 || events[0].Command.Lookup("$db").StringValue() != "market" {
+				mt.Fatalf("commands = %v", events)
+			}
+		})
+	}
+}
 
 func TestAssetRegistryLookupUsesMarketDatabaseOnly(t *testing.T) {
 	runMocked(t, "asset lookup", []bson.D{btc}, func(mt *mtest.T, s *Store) {

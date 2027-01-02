@@ -98,31 +98,48 @@ func TestMarketAdapterGraphQLWire(t *testing.T) {
 			[]bson.D{found(bson.D{{Key: "_id", Value: "AAPL"},
 				{Key: "ranges", Value: bson.A{bson.M{"days": 5, "groups": bson.A{bson.M{"rows": bson.A{bson.M{"price": 10.0, "shares": 12.0}}}}}}}})}},
 	} {
-		runMocked(t, tt.name, tt.replies, func(mt *mtest.T, s *Store) {
-			var resolver generated.ResolverRoot = &graph.Resolver{Market: s.MarketData()}
-			if tt.name == "user" || tt.name == "empty user" {
-				resolver = graph.WithUsers(&graph.Resolver{}, s.UserData())
-			}
-			h := httpapi.New(resolver, nil, nil, false)
-			body, err := json.Marshal(map[string]string{"query": tt.query})
-			if err != nil {
-				mt.Fatal(err)
-			}
-			req := httptest.NewRequest(http.MethodPost, "/query", strings.NewReader(string(body)))
-			req.Header.Set("Content-Type", "application/json")
-			rec := httptest.NewRecorder()
-			h.ServeHTTP(rec, req)
-			var got, want any
-			if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
-				mt.Fatal(err)
-			}
-			if err := json.Unmarshal([]byte(tt.want), &want); err != nil {
-				mt.Fatal(err)
-			}
-			if rec.Code != http.StatusOK || !reflect.DeepEqual(got, want) {
-				mt.Fatalf("status %d, body %s, want %s", rec.Code, rec.Body.String(), tt.want)
-			}
-		})
+		modes := []string{"legacy"}
+		if tt.name == "metadata" || tt.name == "legacy crypto" || tt.name == "candles" {
+			modes = append(modes, "independent")
+		}
+		for _, mode := range modes {
+			runMocked(t, tt.name+"/"+mode, tt.replies, func(mt *mtest.T, s *Store) {
+				var resolver generated.ResolverRoot = &graph.Resolver{Market: s.MarketData()}
+				if mode == "independent" {
+					s.market, s.desk = mt.Client.Database("market"), nil
+					resolver = graph.WithCandles(&graph.Resolver{}, s.MarketCandles())
+				}
+				if tt.name == "user" || tt.name == "empty user" {
+					resolver = graph.WithUsers(&graph.Resolver{}, s.UserData())
+				}
+				h := httpapi.New(resolver, nil, nil, false)
+				body, err := json.Marshal(map[string]string{"query": tt.query})
+				if err != nil {
+					mt.Fatal(err)
+				}
+				req := httptest.NewRequest(http.MethodPost, "/query", strings.NewReader(string(body)))
+				req.Header.Set("Content-Type", "application/json")
+				rec := httptest.NewRecorder()
+				h.ServeHTTP(rec, req)
+				var got, want any
+				if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+					mt.Fatal(err)
+				}
+				if err := json.Unmarshal([]byte(tt.want), &want); err != nil {
+					mt.Fatal(err)
+				}
+				if rec.Code != http.StatusOK || !reflect.DeepEqual(got, want) {
+					mt.Fatalf("status %d, body %s, want %s", rec.Code, rec.Body.String(), tt.want)
+				}
+				if s.desk == nil {
+					for _, event := range mt.GetAllStartedEvents() {
+						if event.Command.Lookup("$db").StringValue() != "market" {
+							mt.Fatalf("unexpected database command: %v", event)
+						}
+					}
+				}
+			})
+		}
 	}
 }
 
