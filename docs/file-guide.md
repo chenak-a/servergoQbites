@@ -29,10 +29,14 @@ nexora-api/
 ├── market/
 │   ├── dto.go, dto_test.go           # Mongo document decoding into market models
 │   ├── model.go                      # Market metadata, candle, bot and user domain types
-│   ├── orderbook.go, orderbook_model.go, orderbook_test.go  # Live book reads, models and freshness tests
+│   ├── orderbook.go, orderbook_model.go  # Compatibility methods and aliases for live books
 │   ├── store.go, store_test.go       # Registry, candle, bot, user and symbol reads; presence-aware typed owner-symbol dependency
-│   ├── tradebook.go, tradebook_model.go # Trade-book reads and models
+│   ├── tradebook.go, tradebook_model.go # Compatibility methods and aliases for trade books
 │   └── validation.go, validation_test.go # Signal validation models and decoding tests
+├── marketbook/
+│   ├── orderbook.go                  # Live crypto order-book model and list normalization
+│   ├── store.go                      # Market-database live-book reads, instrument selection and freshness
+│   └── tradebook.go                  # Equity trade-book model and list normalization
 ├── paper/
 │   ├── model.go                      # Practice-account models and list normalization
 │   └── store.go                      # Owner-database practice-account reads

@@ -1,4 +1,4 @@
-package market
+package marketbook
 
 import (
 	"testing"
@@ -33,8 +33,8 @@ func TestIsCrypto(t *testing.T) {
 	for name, want := range map[string]bool{
 		"BTCUSDT": true, "AAPL": false, "USDT": false, "USDTBTC": false, "btcusdt": false, "": false,
 	} {
-		if got := isCrypto(name); got != want {
-			t.Errorf("isCrypto(%q) = %t, want %t", name, got, want)
+		if got := IsCrypto(name); got != want {
+			t.Errorf("IsCrypto(%q) = %t, want %t", name, got, want)
 		}
 	}
 }

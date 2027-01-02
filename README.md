@@ -69,15 +69,20 @@ preserve existing Go callers. `market` owns the market models and Mongo reads
 without depending on GraphQL; `Store.MarketDomain()` exposes this capability.
 `Store.MarketData()` adapts it to the existing GraphQL-shaped interface, including
 legacy candle and user fields; book and validation types use compatibility
-aliases. The market store holds only the market database and a held-symbol
-reader: `ListSymbols` reads typed symbol names from the configured owner
-database, then filters the market registry (or lists all registered symbols if
-no holdings exist). The market capability keeps a raw-ID constructor for
-compatibility, but its composition uses the typed reader so MongoDB's untyped
-`Distinct` values do not cross the owner/market boundary. That reader carries a
-separate presence flag: no held IDs leave the registry unfiltered, while
-nonempty holdings with no string IDs still apply an empty `$in` filter instead
-of exposing every symbol. Guard stances use the same listing. This
+aliases. `marketbook` independently owns live order-book and equity trade-book
+models and reads from the market database; `market.Store` and `database.Store`
+retain their existing book methods and model names as compatibility surfaces.
+Its database dependency is market-only, and it preserves the crypto/equity
+selection, missing-book behavior, empty-list normalization, and freshness rules.
+The market store's market database and live-book capability are paired with a
+held-symbol reader: `ListSymbols` reads typed symbol names from the configured
+owner database, then filters the market registry (or lists all registered
+symbols if no holdings exist). The market capability keeps a raw-ID constructor
+for compatibility, but its composition uses the typed reader so MongoDB's
+untyped `Distinct` values do not cross the owner/market boundary. That reader
+carries a separate presence flag: no held IDs leave the registry unfiltered,
+while nonempty holdings with no string IDs still apply an empty `$in` filter
+instead of exposing every symbol. Guard stances use the same listing. This
 organizational boundary does not change public access rules or provide
 authorization. Resolver tests and other callers can provide only the
 capabilities they exercise.

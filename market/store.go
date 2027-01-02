@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"sort"
 
+	"github.com/chenak/hackernews/marketbook"
 	"github.com/chenak/hackernews/querylimits"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo"
@@ -41,12 +42,13 @@ var botDocKey = bson.M{"_key": "bot"}
 // Store reads market data and requests holding IDs for symbol filtering.
 type Store struct {
 	market      *mongo.Database
+	books       *marketbook.Store
 	heldSymbols func(context.Context) ([]any, bool, error)
 }
 
 // NewStore preserves the original raw-ID callback contract.
 func NewStore(marketDB *mongo.Database, heldSymbols func(context.Context) ([]any, error)) *Store {
-	return &Store{market: marketDB, heldSymbols: func(ctx context.Context) ([]any, bool, error) {
+	return &Store{market: marketDB, books: marketbook.NewStore(marketDB), heldSymbols: func(ctx context.Context) ([]any, bool, error) {
 		ids, err := heldSymbols(ctx)
 		return ids, len(ids) > 0, err
 	}}
@@ -66,7 +68,7 @@ func NewStoreWithHeldSymbols(marketDB *mongo.Database, heldSymbols func(context.
 // NewStoreWithHeldSymbolState accepts typed names and a separate presence
 // flag, so nonempty source IDs that are not strings still enable filtering.
 func NewStoreWithHeldSymbolState(marketDB *mongo.Database, heldSymbols func(context.Context) ([]string, bool, error)) *Store {
-	return &Store{market: marketDB, heldSymbols: func(ctx context.Context) ([]any, bool, error) {
+	return &Store{market: marketDB, books: marketbook.NewStore(marketDB), heldSymbols: func(ctx context.Context) ([]any, bool, error) {
 		names, present, err := heldSymbols(ctx)
 		if err != nil {
 			return nil, false, err
@@ -240,7 +242,7 @@ func (s *Store) ListSymbols(ctx context.Context) (crypto []string, stocks []stri
 		if !ok || name == "" {
 			continue
 		}
-		if isCrypto(name) {
+		if marketbook.IsCrypto(name) {
 			crypto = append(crypto, name)
 		} else {
 			stocks = append(stocks, name)
@@ -249,9 +251,4 @@ func (s *Store) ListSymbols(ctx context.Context) (crypto []string, stocks []stri
 	sort.Strings(crypto)
 	sort.Strings(stocks)
 	return crypto, stocks, nil
-}
-
-func isCrypto(name string) bool {
-	const quote = "USDT"
-	return len(name) > len(quote) && name[len(name)-len(quote):] == quote
 }
