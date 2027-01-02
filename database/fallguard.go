@@ -48,6 +48,3 @@ func (s *Store) GuardCurve(ctx context.Context, since *float64) ([]*model.GuardP
 func (s *Store) GuardPast(ctx context.Context) (*model.GuardPast, error) {
 	return s.GuardData().GuardPast(ctx)
 }
-func (s *Store) DollarRates(ctx context.Context, since *float64) (*model.DollarRates, error) {
-	return s.GuardData().DollarRates(ctx, since)
-}

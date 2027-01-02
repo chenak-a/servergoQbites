@@ -1,5 +1,7 @@
 package fallguard
 
+import "github.com/chenak/hackernews/exchangerates"
+
 // These types describe pipeline and paper-bot documents. Own and Stale are
 // computed on read rather than stored.
 type GuardPanel struct {
@@ -161,7 +163,5 @@ type GuardLinePast struct {
 	Level []float64 `json:"level" bson:"level"`
 }
 
-type DollarRates struct {
-	T   []float64 `json:"t" bson:"day"`
-	Cad []float64 `json:"cad" bson:"close"`
-}
+// DollarRates preserves the original Fall Guard model name.
+type DollarRates = exchangerates.DollarRates

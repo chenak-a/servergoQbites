@@ -3,16 +3,14 @@ package fallguard
 import (
 	"context"
 	"errors"
-	"math"
 	"time"
 
+	"github.com/chenak/hackernews/exchangerates"
 	"github.com/chenak/hackernews/querylimits"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
 )
-
-const dayMs = 86_400_000
 
 const (
 	guardPanelColl   = "guard_panels"
@@ -23,9 +21,6 @@ const (
 	guardID        = "guard"
 	portfolioID    = "portfolio"
 	guardCurveColl = "paperbot_curve_"
-	// What the rule reads from outside; dollarID is the US dollar in Canadian dollars.
-	ruleInputsColl = "rule_inputs"
-	dollarID       = "CAD=X"
 	// The bot updates every few seconds.
 	guardFresh = 2 * time.Minute
 	// MaxGuardPoints caps the points of the live curve that are served.
@@ -123,31 +118,9 @@ func (s *Store) GuardCurve(ctx context.Context, since *float64) ([]*GuardPoint, 
 	return points, err
 }
 
-// DollarRates returns the US dollar's daily rate from since on, or nil until the
-// pipeline has stored one. A day without trading has no entry, so it begins with
-// the last day before since.
+// DollarRates preserves the original Fall Guard entry point for currency rates.
 func (s *Store) DollarRates(ctx context.Context, since *float64) (*DollarRates, error) {
-	stored, err := findByID[DollarRates](ctx, s.market.Collection(ruleInputsColl), dollarID)
-	if err != nil || stored == nil {
-		return nil, err
-	}
-	rates, now := &DollarRates{}, float64(time.Now().UnixMilli())
-	for i := range min(len(stored.T), len(stored.Cad)) {
-		day, cad := stored.T[i], stored.Cad[i]
-		// The day that is still running is stored too.
-		over := day+dayMs <= now
-		if !over || !(cad > 0) || math.IsInf(cad, 1) {
-			continue
-		}
-		if since != nil && day < *since { // Only the last of these days stays.
-			rates.T, rates.Cad = rates.T[:0], rates.Cad[:0]
-		}
-		rates.T, rates.Cad = append(rates.T, day), append(rates.Cad, cad)
-	}
-	if len(rates.T) == 0 {
-		return nil, nil
-	}
-	return rates, nil
+	return exchangerates.NewStore(s.market).DollarRates(ctx, since)
 }
 
 // findByID decodes one document, or returns nil when it does not exist.

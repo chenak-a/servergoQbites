@@ -87,14 +87,19 @@ GraphQL model aliases share its holding and trade result types. `Store.OwnerHold
 adapts the distinct GraphQL input types and retains the original `Store` methods
 for Go callers. The input types keep their existing JSON representations; stored
 BSON fields and the paper bot's live-view join remain unchanged.
-`fallguard` owns the rule, account, curve and currency-rate models and Mongo
-reads without GraphQL dependencies. GraphQL uses those models directly, with
+`fallguard` owns the rule, account and curve models and Mongo reads without
+GraphQL dependencies. GraphQL uses those models directly, with
 aliases preserving the previous Go model names. Holdings live views reuse the
 same Fall Guard order and trade types. `Store.GuardData()` and the original
-`Store` methods remain available for Go callers. Fall Guard reads panels and
-rates from the market database, and accounts, curves and past results from
+`Store` methods remain available for Go callers. Fall Guard reads panels from
+the market database, and accounts, curves and past results from
 the owner database. It delegates asset validation and symbol listing to the
 market capability; symbol listing may read owner holdings.
+`exchangerates` owns the USD/CAD rate model and market-database read independently
+of Fall Guard and GraphQL; `Store.ExchangeRates()` exposes it directly. The
+existing Fall Guard and `database.Store` rate methods and model aliases remain
+available, including the GraphQL resolver's existing Guard contract. Rate
+filtering and the `rule_inputs` document format are unchanged.
 Database queries explicitly select the market-data or owner-data database;
 storage placement does not depend on collection names or prefixes.
 The `querylimits` package supplies the same load bounds to storage and

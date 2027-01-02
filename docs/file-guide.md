@@ -17,9 +17,11 @@ nexora-api/
 │   ├── http.go                       # HTTP routes, query handler, body limit and CORS
 │   ├── http_test.go                  # HTTP, query guard and CORS tests
 │   └── paper_test.go                 # Paper-account GraphQL response contract
+├── exchangerates/
+│   └── store.go, store_test.go       # USD/CAD model and market-database read
 ├── fallguard/
-│   ├── model.go                      # Rule, account and currency-rate domain models
-│   ├── store.go, store_test.go       # Market/owner reads and domain boundary tests
+│   ├── model.go                      # Rule and account models; currency-rate compatibility alias
+│   ├── store.go, store_test.go       # Rule reads, rate delegation and domain boundary tests
 ├── holdings/
 │   ├── model.go                      # Owner holding and live-view models; shared Fall Guard orders and trades
 │   ├── store.go                      # Owner-database holding reads/writes and presence-aware typed symbol lookup
@@ -50,6 +52,7 @@ nexora-api/
 ├── database/
 │   ├── database.go                   # Mongo connection and market/owner database selection
 │   ├── desk_test.go                  # Tests isolation of owner data in the configured desk database
+│   ├── exchangerates.go              # Rate capability construction and Store compatibility method
 │   ├── fallguard.go                  # Fall Guard construction and compatibility methods
 │   ├── fallguard_adapter_test.go     # Guard GraphQL wire contract and error propagation
 │   ├── guard_test.go                 # Tests Fall Guard and rate reads
