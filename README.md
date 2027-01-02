@@ -115,9 +115,8 @@ authorization. Resolver tests and other callers can provide only the
 capabilities they exercise.
 Registry listing and live books share the USDT classification rule via a
 small internal package, rather than making registry reads depend on book storage.
-The legacy market facade still composes multiple capabilities, and holdings'
-live view still shares Fall Guard order and trade types. These boundaries do
-not isolate the underlying Mongo databases or pipeline-owned collections.
+The legacy market facade still composes multiple capabilities. These boundaries
+do not isolate the underlying Mongo databases or pipeline-owned collections.
 `holdings` owns the portfolio models and Mongo reads and writes without a
 GraphQL dependency. `Store.HoldingsDomain()` exposes this owner-only capability;
 GraphQL model aliases share its holding and trade result types. `Store.OwnerHoldings()`
@@ -126,8 +125,13 @@ for Go callers. The input types keep their existing JSON representations; stored
 BSON fields and the paper bot's live-view join remain unchanged.
 `fallguard` owns the rule, account and curve models and Mongo reads without
 GraphQL dependencies. GraphQL uses those models directly, with
-aliases preserving the previous Go model names. Holdings live views reuse the
-same Fall Guard order and trade types. `Store.GuardData()` and the original
+aliases preserving the previous Go model names. `guardexecution` owns the
+paper-bot order and trade document contract shared by Fall Guard accounts and
+holdings live views, so holdings no longer imports the Fall Guard capability.
+The old `fallguard`, `holdings` and GraphQL model names are aliases, preserving
+Go assignments and BSON/JSON fields; reflection reports `guardexecution` as
+the defining package. The two capabilities still share that document contract.
+`Store.GuardData()` and the original
 `Store` methods remain available for Go callers. Fall Guard reads panels from
 the market database, and accounts, curves and past results from
 the owner database. It delegates asset validation and symbol listing to the

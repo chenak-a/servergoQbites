@@ -35,8 +35,10 @@ nexora-api/
 ├── fallguard/
 │   ├── model.go                      # Rule and account models; currency-rate compatibility alias
 │   ├── store.go, store_test.go       # Rule reads, rate delegation and domain boundary tests
+├── guardexecution/
+│   └── model.go, model_test.go       # Shared execution document contract and compatibility tests
 ├── holdings/
-│   ├── model.go                      # Owner holding and live-view models; shared Fall Guard orders and trades
+│   ├── model.go                      # Owner holding and live-view models; shared execution aliases
 │   ├── store.go                      # Owner-database holding reads/writes and presence-aware typed symbol lookup
 │   └── trades.go                     # Broker trade imports
 ├── market/
